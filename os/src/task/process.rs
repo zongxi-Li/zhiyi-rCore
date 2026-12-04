@@ -148,7 +148,7 @@ impl ProcessControlBlock {
         let (memory_set, ustack_base, entry_point, context_base, context_size) =
             MemorySet::from_elf_with_agent_context(elf_data, config.context_pages)?;
         let pid_handle = pid_alloc();
-        let domain_binding = create_agent_domain(parent.getpid(), pid_handle.0).ok_or(-12)?;
+        let domain_binding = create_agent_domain(parent.getpid(), pid_handle.0).ok_or(-12isize)?;
         let agent = AgentControlBlock::new(config, context_base, context_size);
         let process = Arc::new(Self {
             pid: pid_handle,
