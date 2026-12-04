@@ -9,6 +9,7 @@ mod switch;
 mod task;
 
 use self::id::TaskUserRes;
+use crate::agent_domain::agent_domain_owner_exited;
 use crate::fs::{OpenFlags, open_file};
 use crate::sbi::shutdown;
 use alloc::{sync::Arc, vec::Vec};
@@ -123,6 +124,7 @@ pub fn exit_current_and_run_next(exit_code: i32) {
         if let Some(binding) = domain_binding {
             binding.detach_process(pid, exit_code);
         }
+        agent_domain_owner_exited(&process);
         recycle_res.clear();
 
         let mut process_inner = process.inner_exclusive_access();

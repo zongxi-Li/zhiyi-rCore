@@ -6,8 +6,9 @@
 //! payloads remain in userspace.
 
 use crate::sync::UPIntrFreeCell;
+use crate::task::ProcessControlBlock;
 use alloc::collections::BTreeMap;
-use alloc::sync::Arc;
+use alloc::sync::{Arc, Weak};
 use alloc::vec;
 use alloc::vec::Vec;
 use lazy_static::*;
@@ -41,12 +42,21 @@ struct AgentMember {
 }
 
 struct AgentDomainInner {
+    owner: Option<Weak<ProcessControlBlock>>,
     generation: u64,
     state: AgentDomainState,
     primary_pid: usize,
     members: Vec<AgentMember>,
     primary_exit_code: Option<i32>,
     last_exit_code: Option<i32>,
+}
+
+impl AgentDomainInner {
+    fn owned_by(&self, process: &Arc<ProcessControlBlock>) -> bool {
+        self.owner
+            .as_ref()
+            .is_some_and(|owner| core::ptr::eq(owner.as_ptr(), Arc::as_ptr(process)))
+    }
 }
 
 pub struct AgentDomain {
@@ -107,12 +117,13 @@ const _: () = {
 };
 
 impl AgentDomain {
-    fn new(id: u64, owner_pid: usize, primary_pid: usize) -> Self {
+    fn new(id: u64, owner: &Arc<ProcessControlBlock>, primary_pid: usize) -> Self {
         Self {
             id,
-            owner_pid,
+            owner_pid: owner.getpid(),
             inner: unsafe {
                 UPIntrFreeCell::new(AgentDomainInner {
+                    owner: Some(Arc::downgrade(owner)),
                     generation: 1,
                     state: AgentDomainState::Active,
                     primary_pid,
@@ -132,8 +143,18 @@ impl AgentDomain {
         self.id
     }
 
-    pub fn owner_pid(&self) -> usize {
-        self.owner_pid
+    fn is_owned_by(&self, process: &Arc<ProcessControlBlock>) -> bool {
+        self.inner.exclusive_access().owned_by(process)
+    }
+
+    /// Forget the creator and indicate whether there are any members left to drain.
+    fn orphan_if_owned_by(&self, process: &Arc<ProcessControlBlock>) -> bool {
+        let mut inner = self.inner.exclusive_access();
+        if !inner.owned_by(process) {
+            return false;
+        }
+        inner.owner = None;
+        inner.members.is_empty()
     }
 
     pub fn snapshot(&self) -> AgentDomainSnapshot {
@@ -173,17 +194,17 @@ impl AgentDomain {
         generation: u64,
         role: AgentProcessRole,
         exit_code: i32,
-    ) {
+    ) -> bool {
         let mut inner = self.inner.exclusive_access();
         let position = inner
             .members
             .iter()
             .position(|member| member.pid == pid && member.generation == generation);
         let Some(position) = position else {
-            return;
+            return false;
         };
         if inner.members[position].role != role {
-            return;
+            return false;
         }
         inner.members.remove(position);
         inner.last_exit_code = Some(exit_code);
@@ -203,13 +224,17 @@ impl AgentDomain {
         } else {
             inner.state = AgentDomainState::Degraded;
         }
+        inner.owner.is_none() && inner.members.is_empty()
     }
 
     /// Begin a new process generation after a recoverable failure.
     /// The caller must restore the semantic checkpoint before marking it active.
     pub fn begin_recovery(self: &Arc<Self>, new_primary_pid: usize) -> Option<AgentDomainBinding> {
         let mut inner = self.inner.exclusive_access();
-        if inner.state != AgentDomainState::Recoverable || !inner.members.is_empty() {
+        if inner.owner.is_none()
+            || inner.state != AgentDomainState::Recoverable
+            || !inner.members.is_empty()
+        {
             return None;
         }
         let generation = inner.generation.checked_add(1)?;
@@ -265,8 +290,10 @@ impl AgentDomainBinding {
     }
 
     pub fn detach_process(&self, pid: usize, exit_code: i32) {
-        self.domain
-            .detach_member(pid, self.generation, self.role, exit_code);
+        if self.domain.detach_member(pid, self.generation, self.role, exit_code) {
+            // detach_member has released the domain borrow before taking the registry lock.
+            AGENT_DOMAIN_MANAGER.exclusive_access().domains.remove(&self.domain.id());
+        }
     }
 }
 
@@ -289,14 +316,17 @@ lazy_static! {
         unsafe { UPIntrFreeCell::new(AgentDomainManager::new()) };
 }
 
-pub fn create_agent_domain(owner_pid: usize, primary_pid: usize) -> Option<AgentDomainBinding> {
+pub fn create_agent_domain(
+    owner: &Arc<ProcessControlBlock>,
+    primary_pid: usize,
+) -> Option<AgentDomainBinding> {
     let mut manager = AGENT_DOMAIN_MANAGER.exclusive_access();
     if manager.domains.len() >= MAX_AGENT_DOMAINS {
         return None;
     }
     let id = manager.next_id;
     manager.next_id = manager.next_id.checked_add(1)?;
-    let domain = Arc::new(AgentDomain::new(id, owner_pid, primary_pid));
+    let domain = Arc::new(AgentDomain::new(id, owner, primary_pid));
     manager.domains.insert(id, Arc::clone(&domain));
     Some(AgentDomainBinding {
         domain,
@@ -305,28 +335,44 @@ pub fn create_agent_domain(owner_pid: usize, primary_pid: usize) -> Option<Agent
     })
 }
 
-/// Release a terminal domain. Active domains cannot be removed.
-pub fn release_agent_domain(domain_id: u64, owner_pid: usize) -> Result<(), isize> {
-    const ENOENT: isize = -2;
-    const EACCES: isize = -13;
-    const EBUSY: isize = -16;
+/// Reap empty domains and orphan live domains when their creator exits.
+pub fn agent_domain_owner_exited(owner: &Arc<ProcessControlBlock>) {
+    AGENT_DOMAIN_MANAGER
+        .exclusive_access()
+        .domains
+        .retain(|_, domain| !domain.orphan_if_owned_by(owner));
+}
 
-    let domain = {
-        let manager = AGENT_DOMAIN_MANAGER.exclusive_access();
-        manager.domains.get(&domain_id).cloned().ok_or(ENOENT)?
-    };
-    if domain.owner_pid() != owner_pid {
+const ENOENT: isize = -2;
+const EACCES: isize = -13;
+const EBUSY: isize = -16;
+
+fn owned_domain<'a>(
+    manager: &'a AgentDomainManager,
+    domain_id: u64,
+    owner: &Arc<ProcessControlBlock>,
+) -> Result<&'a AgentDomain, isize> {
+    let domain = manager.domains.get(&domain_id).ok_or(ENOENT)?;
+    if !domain.is_owned_by(owner) {
         return Err(EACCES);
     }
-    if !domain.can_release() {
+    Ok(domain)
+}
+
+pub fn query_owned_agent_domain(
+    domain_id: u64,
+    owner: &Arc<ProcessControlBlock>,
+) -> Result<AgentDomainSnapshot, isize> {
+    let manager = AGENT_DOMAIN_MANAGER.exclusive_access();
+    Ok(owned_domain(&manager, domain_id, owner)?.snapshot())
+}
+
+/// Release a terminal domain. Active domains cannot be removed.
+pub fn release_agent_domain(domain_id: u64, owner: &Arc<ProcessControlBlock>) -> Result<(), isize> {
+    let mut manager = AGENT_DOMAIN_MANAGER.exclusive_access();
+    if !owned_domain(&manager, domain_id, owner)?.can_release() {
         return Err(EBUSY);
     }
-    let mut manager = AGENT_DOMAIN_MANAGER.exclusive_access();
-    match manager.domains.get(&domain_id) {
-        Some(current) if Arc::ptr_eq(current, &domain) => {
-            manager.domains.remove(&domain_id);
-            Ok(())
-        }
-        _ => Err(ENOENT),
-    }
+    manager.domains.remove(&domain_id);
+    Ok(())
 }

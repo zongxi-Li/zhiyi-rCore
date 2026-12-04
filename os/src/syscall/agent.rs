@@ -1,5 +1,8 @@
 //! Agent process creation and metadata syscalls.
-use crate::agent_domain::{release_agent_domain, AgentDomainInfo, AGENT_DOMAIN_ABI_VERSION};
+use crate::agent_domain::{
+    AGENT_DOMAIN_ABI_VERSION, AgentDomainInfo, AgentDomainSnapshot, query_owned_agent_domain,
+    release_agent_domain,
+};
 use crate::agent::{
     AgentInfo, AgentProcessConfig, AgentType, AGENT_ABI_VERSION,
     DEFAULT_CONTEXT_PAGES, MAX_AGENT_CONTEXT_PAGES, MAX_AGENT_PATH_LEN,
@@ -157,13 +160,31 @@ pub fn sys_agent_domain_info(pid: usize, info_ptr: usize) -> isize {
             None => return EINVAL,
         }
     };
-    let snapshot = binding.domain.snapshot();
+    copy_agent_domain_info(info_ptr, binding.domain.snapshot(), binding.generation)
+}
+
+/// Query a domain by logical ID as its creator, independently of child wait/reaping.
+pub fn sys_agent_domain_info_by_id(domain_id: usize, info_ptr: usize) -> isize {
+    if info_ptr == 0 {
+        return EFAULT;
+    }
+    match query_owned_agent_domain(domain_id as u64, &current_process()) {
+        Ok(snapshot) => copy_agent_domain_info(info_ptr, snapshot, 0),
+        Err(error) => error,
+    }
+}
+
+fn copy_agent_domain_info(
+    info_ptr: usize,
+    snapshot: AgentDomainSnapshot,
+    process_generation: u64,
+) -> isize {
     let info = AgentDomainInfo {
         abi_version: AGENT_DOMAIN_ABI_VERSION,
         state: snapshot.state as u32,
         domain_id: snapshot.domain_id,
         generation: snapshot.generation,
-        process_generation: binding.generation,
+        process_generation,
         owner_pid: snapshot.owner_pid,
         primary_pid: snapshot.primary_pid,
         member_count: snapshot.member_count,
@@ -185,7 +206,7 @@ pub fn sys_agent_domain_info(pid: usize, info_ptr: usize) -> isize {
 /// Release a terminal AgentDomain created by the calling process.
 pub fn sys_agent_domain_release(domain_id: usize) -> isize {
     let caller = current_process();
-    match release_agent_domain(domain_id as u64, caller.getpid()) {
+    match release_agent_domain(domain_id as u64, &caller) {
         Ok(()) => 0,
         Err(error) => error,
     }

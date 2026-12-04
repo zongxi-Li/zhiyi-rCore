@@ -6,8 +6,8 @@ extern crate user_lib;
 
 use user_lib::{
     AgentDomainInfo, AgentDomainState, AgentInfo, AgentType, OpenFlags, close, get_time, open,
-    sleep, sys_agent_create, sys_agent_domain_info, sys_agent_domain_release, sys_agent_info,
-    waitpid, write,
+    sleep, sys_agent_create, sys_agent_domain_info, sys_agent_domain_info_by_id,
+    sys_agent_domain_release, sys_agent_info, waitpid, write,
 };
 
 fn raw_create(path: usize, kind: usize, pages: usize) -> isize {
@@ -152,7 +152,14 @@ pub fn main(_argc: usize, _argv: &[&str]) -> i32 {
     assert_eq!(exit_code, 0);
     assert_eq!(sys_agent_info(pid as usize, &mut info), -13);
     assert_eq!(sys_agent_domain_info(pid as usize, &mut domain_info), -13);
-    assert_eq!(sys_agent_domain_release(domain_info.domain_id), 0);
+    let domain_id = domain_info.domain_id;
+    assert_eq!(sys_agent_domain_info_by_id(domain_id, &mut domain_info), 0);
+    assert_eq!(domain_info.domain_id, domain_id);
+    assert_eq!(domain_info.process_generation, 0);
+    assert_eq!(domain_info.state, AgentDomainState::Completed as u32);
+    assert_eq!(domain_info.member_count, 0);
+    assert_eq!(sys_agent_domain_release(domain_id), 0);
+    assert_eq!(sys_agent_domain_info_by_id(domain_id, &mut domain_info), -2);
     println!("[agent-smoke] PASS");
     0
 }

@@ -36,6 +36,7 @@ const SYSCALL_AGENT_CREATE: usize = 4000;
 const SYSCALL_AGENT_INFO: usize = 4001;
 const SYSCALL_AGENT_DOMAIN_INFO: usize = 4002;
 const SYSCALL_AGENT_DOMAIN_RELEASE: usize = 4003;
+const SYSCALL_AGENT_DOMAIN_INFO_BY_ID: usize = 4004;
 
 use alloc::vec::Vec;
 use crate::agent::{AgentDomainInfo, AgentInfo, AgentType};
@@ -237,6 +238,14 @@ pub fn sys_agent_domain_info(pid: usize, info: &mut AgentDomainInfo) -> isize {
     syscall(
         SYSCALL_AGENT_DOMAIN_INFO,
         [pid, info as *mut AgentDomainInfo as usize, 0],
+    )
+}
+
+/// Query a domain created by the caller. The result has no target process generation.
+pub fn sys_agent_domain_info_by_id(domain_id: u64, info: &mut AgentDomainInfo) -> isize {
+    syscall(
+        SYSCALL_AGENT_DOMAIN_INFO_BY_ID,
+        [domain_id as usize, info as *mut AgentDomainInfo as usize, 0],
     )
 }
 
