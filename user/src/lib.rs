@@ -26,13 +26,15 @@ use core::ptr::addr_of_mut;
 
 use alloc::vec::Vec;
 use buddy_system_allocator::LockedHeap;
-pub use agent::{AgentInfo, AgentType};
+pub use agent::{AgentDomainInfo, AgentDomainState, AgentInfo, AgentType};
 pub use file::*;
 pub use io::*;
 pub use net::*;
 pub use sync::*;
 use syscall::*;
-pub use syscall::{sys_agent_create, sys_agent_info};
+pub use syscall::{
+    sys_agent_create, sys_agent_domain_info, sys_agent_domain_release, sys_agent_info,
+};
 pub use task::*;
 
 unsafe extern "Rust" {
