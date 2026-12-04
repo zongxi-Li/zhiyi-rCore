@@ -5,8 +5,9 @@
 extern crate user_lib;
 
 use user_lib::{
-    AgentInfo, AgentType, OpenFlags, close, get_time, open, sleep, sys_agent_create,
-    sys_agent_info, waitpid, write,
+    AgentDomainInfo, AgentDomainState, AgentInfo, AgentType, OpenFlags, close, get_time, open,
+    sleep, sys_agent_create, sys_agent_domain_info, sys_agent_domain_release, sys_agent_info,
+    waitpid, write,
 };
 
 fn raw_create(path: usize, kind: usize, pages: usize) -> isize {
@@ -95,7 +96,9 @@ pub fn main(_argc: usize, _argv: &[&str]) -> i32 {
     assert_eq!(sys_agent_create("agent_worker", AgentType::Worker, 17), -22);
 
     let mut info = AgentInfo::default();
+    let mut domain_info = AgentDomainInfo::default();
     assert_eq!(sys_agent_info(0, &mut info), -22);
+    assert_eq!(sys_agent_domain_info(0, &mut domain_info), -22);
     assert_eq!(sys_agent_info(1, &mut info), -13);
 
     println!("[agent-smoke] creating Worker Agent");
@@ -111,6 +114,15 @@ pub fn main(_argc: usize, _argv: &[&str]) -> i32 {
     assert_eq!(info.context_size, 8 * 4096);
     assert_eq!(info.context_pages, 8);
     assert_eq!(info.context_version, 1);
+    assert_eq!(sys_agent_domain_info(pid as usize, &mut domain_info), 0);
+    assert_eq!(domain_info.abi_version, 1);
+    assert_ne!(domain_info.domain_id, 0);
+    assert_eq!(domain_info.generation, 1);
+    assert_eq!(domain_info.process_generation, 1);
+    assert_eq!(domain_info.state, AgentDomainState::Active as u32);
+    assert_eq!(domain_info.primary_pid, pid as usize);
+    assert_eq!(domain_info.member_count, 1);
+    assert_eq!(sys_agent_domain_release(domain_info.domain_id), -16);
     println!(
         "[agent-smoke] child pid={}, context={:#x}, pages={}, version={}",
         info.pid, info.context_base, info.context_pages, info.context_version
@@ -127,12 +139,20 @@ pub fn main(_argc: usize, _argv: &[&str]) -> i32 {
         sleep(5);
     }
 
+    assert_eq!(sys_agent_domain_info(pid as usize, &mut domain_info), 0);
+    assert_eq!(domain_info.state, AgentDomainState::Completed as u32);
+    assert_eq!(domain_info.member_count, 0);
+    assert_eq!(domain_info.has_exit_code, 1);
+    assert_eq!(domain_info.last_exit_code, 0);
+
     let mut exit_code = 0;
     let waited = waitpid(pid as usize, &mut exit_code);
     println!("[agent-smoke] waitpid={}, exit_code={}", waited, exit_code);
     assert_eq!(waited, pid);
     assert_eq!(exit_code, 0);
     assert_eq!(sys_agent_info(pid as usize, &mut info), -13);
+    assert_eq!(sys_agent_domain_info(pid as usize, &mut domain_info), -13);
+    assert_eq!(sys_agent_domain_release(domain_info.domain_id), 0);
     println!("[agent-smoke] PASS");
     0
 }

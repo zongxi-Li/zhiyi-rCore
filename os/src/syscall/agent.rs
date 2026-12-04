@@ -1,4 +1,5 @@
 //! Agent process creation and metadata syscalls.
+use crate::agent_domain::{release_agent_domain, AgentDomainInfo, AGENT_DOMAIN_ABI_VERSION};
 use crate::agent::{
     AgentInfo, AgentProcessConfig, AgentType, AGENT_ABI_VERSION,
     DEFAULT_CONTEXT_PAGES, MAX_AGENT_CONTEXT_PAGES, MAX_AGENT_PATH_LEN,
@@ -119,6 +120,72 @@ pub fn sys_agent_info(pid: usize, info_ptr: usize) -> isize {
         )
     };
     match try_copy_to_user(current_user_token(), info_ptr as *mut u8, bytes) {
+        Ok(()) => 0,
+        Err(error) => error,
+    }
+}
+
+
+/// Query the logical AgentDomain for self (pid=0) or a direct child process.
+pub fn sys_agent_domain_info(pid: usize, info_ptr: usize) -> isize {
+    if info_ptr == 0 {
+        return EFAULT;
+    }
+    let caller = current_process();
+    let target_pid = if pid == 0 { caller.getpid() } else { pid };
+    let target = if target_pid == caller.getpid() {
+        Arc::clone(&caller)
+    } else {
+        let child = {
+            let caller_inner = caller.inner_exclusive_access();
+            caller_inner
+                .children
+                .iter()
+                .find(|child| child.getpid() == target_pid)
+                .cloned()
+        };
+        match child {
+            Some(process) => process,
+            None => return EACCES,
+        }
+    };
+
+    let binding = {
+        let target_inner = target.inner_exclusive_access();
+        match target_inner.agent_domain.clone() {
+            Some(binding) => binding,
+            None => return EINVAL,
+        }
+    };
+    let snapshot = binding.domain.snapshot();
+    let info = AgentDomainInfo {
+        abi_version: AGENT_DOMAIN_ABI_VERSION,
+        state: snapshot.state as u32,
+        domain_id: snapshot.domain_id,
+        generation: snapshot.generation,
+        process_generation: binding.generation,
+        owner_pid: snapshot.owner_pid,
+        primary_pid: snapshot.primary_pid,
+        member_count: snapshot.member_count,
+        last_exit_code: snapshot.last_exit_code,
+        has_exit_code: snapshot.has_exit_code as u32,
+    };
+    let bytes = unsafe {
+        core::slice::from_raw_parts(
+            (&info as *const AgentDomainInfo).cast::<u8>(),
+            size_of::<AgentDomainInfo>(),
+        )
+    };
+    match try_copy_to_user(current_user_token(), info_ptr as *mut u8, bytes) {
+        Ok(()) => 0,
+        Err(error) => error,
+    }
+}
+
+/// Release a terminal AgentDomain created by the calling process.
+pub fn sys_agent_domain_release(domain_id: usize) -> isize {
+    let caller = current_process();
+    match release_agent_domain(domain_id as u64, caller.getpid()) {
         Ok(()) => 0,
         Err(error) => error,
     }

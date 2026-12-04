@@ -40,3 +40,45 @@ const _: () = {
     assert!(offset_of!(AgentInfo, context_count) == 56);
     assert!(offset_of!(AgentInfo, context_version) == 64);
 };
+
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AgentDomainState {
+    Active = 0,
+    Degraded = 1,
+    Recoverable = 2,
+    Recovering = 3,
+    Completed = 4,
+    Failed = 5,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AgentDomainInfo {
+    pub abi_version: u32,
+    pub state: u32,
+    pub domain_id: u64,
+    pub generation: u64,
+    pub process_generation: u64,
+    pub owner_pid: usize,
+    pub primary_pid: usize,
+    pub member_count: usize,
+    pub last_exit_code: i32,
+    pub has_exit_code: u32,
+}
+
+const _: () = {
+    use core::mem::{align_of, offset_of, size_of};
+    assert!(size_of::<AgentDomainInfo>() == 64 && align_of::<AgentDomainInfo>() == 8);
+    assert!(offset_of!(AgentDomainInfo, abi_version) == 0);
+    assert!(offset_of!(AgentDomainInfo, state) == 4);
+    assert!(offset_of!(AgentDomainInfo, domain_id) == 8);
+    assert!(offset_of!(AgentDomainInfo, generation) == 16);
+    assert!(offset_of!(AgentDomainInfo, process_generation) == 24);
+    assert!(offset_of!(AgentDomainInfo, owner_pid) == 32);
+    assert!(offset_of!(AgentDomainInfo, primary_pid) == 40);
+    assert!(offset_of!(AgentDomainInfo, member_count) == 48);
+    assert!(offset_of!(AgentDomainInfo, last_exit_code) == 56);
+    assert!(offset_of!(AgentDomainInfo, has_exit_code) == 60);
+};

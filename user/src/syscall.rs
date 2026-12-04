@@ -34,9 +34,11 @@ const SYSCALL_EVENT_GET: usize = 3000;
 const SYSCALL_KEY_PRESSED: usize = 3001;
 const SYSCALL_AGENT_CREATE: usize = 4000;
 const SYSCALL_AGENT_INFO: usize = 4001;
+const SYSCALL_AGENT_DOMAIN_INFO: usize = 4002;
+const SYSCALL_AGENT_DOMAIN_RELEASE: usize = 4003;
 
 use alloc::vec::Vec;
-use crate::agent::{AgentInfo, AgentType};
+use crate::agent::{AgentDomainInfo, AgentInfo, AgentType};
 
 fn syscall(id: usize, args: [usize; 3]) -> isize {
     let mut ret: isize;
@@ -227,4 +229,18 @@ pub fn sys_agent_info(pid: usize, info: &mut AgentInfo) -> isize {
         SYSCALL_AGENT_INFO,
         [pid, info as *mut AgentInfo as usize, 0],
     )
+}
+
+
+/// Query the AgentDomain for the current process (pid=0) or a direct child.
+pub fn sys_agent_domain_info(pid: usize, info: &mut AgentDomainInfo) -> isize {
+    syscall(
+        SYSCALL_AGENT_DOMAIN_INFO,
+        [pid, info as *mut AgentDomainInfo as usize, 0],
+    )
+}
+
+/// Release a completed or recoverable AgentDomain owned by the caller.
+pub fn sys_agent_domain_release(domain_id: u64) -> isize {
+    syscall(SYSCALL_AGENT_DOMAIN_RELEASE, [domain_id as usize, 0, 0])
 }

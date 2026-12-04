@@ -107,6 +107,7 @@ pub fn exit_current_and_run_next(exit_code: i32) {
         // deallocate user res (including tid/trap_cx/ustack) of all threads
         // it has to be done before we dealloc the whole memory_set
         // otherwise they will be deallocated twice
+        let domain_binding = process_inner.agent_domain.clone();
         let mut recycle_res = Vec::<TaskUserRes>::new();
         for task in process_inner.tasks.iter().filter(|t| t.is_some()) {
             let task = task.as_ref().unwrap();
@@ -119,6 +120,9 @@ pub fn exit_current_and_run_next(exit_code: i32) {
         // need to collect those user res first, then release process_inner
         // for now to avoid deadlock/double borrow problem.
         drop(process_inner);
+        if let Some(binding) = domain_binding {
+            binding.detach_process(pid, exit_code);
+        }
         recycle_res.clear();
 
         let mut process_inner = process.inner_exclusive_access();

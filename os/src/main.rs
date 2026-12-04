@@ -22,6 +22,7 @@ mod board;
 #[macro_use]
 mod console;
 mod agent;
+mod agent_domain;
 mod config;
 mod device_tree;
 mod drivers;

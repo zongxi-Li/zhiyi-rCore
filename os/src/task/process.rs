@@ -4,6 +4,7 @@ use super::manager::insert_into_pid2process;
 use super::{PidHandle, pid_alloc};
 use super::{SignalFlags, add_task};
 use crate::agent::{AgentControlBlock, AgentProcessConfig};
+use crate::agent_domain::{create_agent_domain, AgentDomainBinding};
 use crate::config::USER_STACK_SIZE;
 use crate::fs::{File, Stdin, Stdout};
 use crate::mm::{KERNEL_SPACE, MemorySet, translated_refmut};
@@ -35,6 +36,8 @@ pub struct ProcessControlBlockInner {
     pub semaphore_list: Vec<Option<Arc<Semaphore>>>,
     pub condvar_list: Vec<Option<Arc<Condvar>>>,
     pub agent: Option<AgentControlBlock>,
+    /// Logical Agent identity shared by the primary process and its workers.
+    pub agent_domain: Option<AgentDomainBinding>,
 }
 
 impl ProcessControlBlockInner {
@@ -103,6 +106,7 @@ impl ProcessControlBlock {
                     semaphore_list: Vec::new(),
                     condvar_list: Vec::new(),
                     agent: None,
+                    agent_domain: None,
                 })
             },
         });
@@ -144,6 +148,7 @@ impl ProcessControlBlock {
         let (memory_set, ustack_base, entry_point, context_base, context_size) =
             MemorySet::from_elf_with_agent_context(elf_data, config.context_pages)?;
         let pid_handle = pid_alloc();
+        let domain_binding = create_agent_domain(parent.getpid(), pid_handle.0).ok_or(-12isize)?;
         let agent = AgentControlBlock::new(config, context_base, context_size);
         let process = Arc::new(Self {
             pid: pid_handle,
@@ -166,6 +171,7 @@ impl ProcessControlBlock {
                     semaphore_list: Vec::new(),
                     condvar_list: Vec::new(),
                     agent: Some(agent),
+                    agent_domain: Some(domain_binding),
                 })
             },
         });
@@ -298,6 +304,8 @@ impl ProcessControlBlock {
         let memory_set = MemorySet::from_existed_user(&parent.memory_set);
         // alloc a pid
         let pid = pid_alloc();
+        let child_pid = pid.0;
+        let agent_domain = parent.agent_domain.as_ref().map(AgentDomainBinding::worker_binding);
         // copy fd table
         let mut new_fd_table: Vec<Option<Arc<dyn File + Send + Sync>>> = Vec::new();
         for fd in parent.fd_table.iter() {
@@ -325,9 +333,16 @@ impl ProcessControlBlock {
                     semaphore_list: Vec::new(),
                     condvar_list: Vec::new(),
                     agent: parent.agent,
+                    agent_domain: agent_domain.clone(),
                 })
             },
         });
+        // Register the forked process as a worker in the same logical Agent domain.
+        if let Some(binding) = agent_domain.as_ref() {
+            if !binding.attach_process(child_pid) {
+                return Err(-11);
+            }
+        }
         // add child
         parent.children.push(Arc::clone(&child));
         // create main thread of child process

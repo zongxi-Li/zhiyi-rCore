@@ -6,7 +6,10 @@ extern crate user_lib;
 
 use core::arch::asm;
 use core::mem::size_of;
-use user_lib::{AgentInfo, AgentType, exec, fork, getpid, sleep, sys_agent_info, waitpid};
+use user_lib::{
+    AgentDomainInfo, AgentInfo, AgentType, exec, fork, getpid, sleep,
+    sys_agent_domain_info, sys_agent_info, waitpid,
+};
 
 const PAGE_SIZE: usize = 4096;
 
@@ -79,6 +82,23 @@ pub fn main(_argc: usize, argv: &[&str]) -> i32 {
     assert_eq!(unsafe { final_word.read_volatile() }, 0x5a);
     assert_eq!(raw_agent_info(info.context_base | (1 << 39)), -14);
     assert_eq!(raw_agent_info(main as *const () as usize), -14);
+
+    // A worker process is a member of the same logical AgentDomain.
+    let domain_child = fork();
+    assert!(domain_child >= 0);
+    if domain_child == 0 {
+        sleep(50);
+        return 0;
+    }
+    let mut domain_info = AgentDomainInfo::default();
+    assert_eq!(sys_agent_domain_info(0, &mut domain_info), 0);
+    assert_eq!(domain_info.primary_pid, info.pid);
+    assert_eq!(domain_info.member_count, 2);
+    let mut domain_child_exit = -1;
+    assert_eq!(waitpid(domain_child as usize, &mut domain_child_exit), domain_child);
+    assert_eq!(domain_child_exit, 0);
+    assert_eq!(sys_agent_domain_info(0, &mut domain_info), 0);
+    assert_eq!(domain_info.member_count, 1);
 
     let child = fork();
     assert!(child >= 0);
