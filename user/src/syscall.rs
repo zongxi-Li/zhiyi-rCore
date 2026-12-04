@@ -32,6 +32,11 @@ const SYSCALL_FRAMEBUFFER: usize = 2000;
 const SYSCALL_FRAMEBUFFER_FLUSH: usize = 2001;
 const SYSCALL_EVENT_GET: usize = 3000;
 const SYSCALL_KEY_PRESSED: usize = 3001;
+const SYSCALL_AGENT_CREATE: usize = 4000;
+const SYSCALL_AGENT_INFO: usize = 4001;
+
+use alloc::vec::Vec;
+use crate::agent::{AgentInfo, AgentType};
 
 fn syscall(id: usize, args: [usize; 3]) -> isize {
     let mut ret: isize;
@@ -192,4 +197,28 @@ pub fn sys_event_get() -> isize {
 
 pub fn sys_key_pressed() -> isize {
     syscall(SYSCALL_KEY_PRESSED, [0, 0, 0])
+}
+
+
+/// Create an Agent process from an application in the root filesystem.
+pub fn sys_agent_create(path: &str, agent_type: AgentType, context_pages: usize) -> isize {
+    let mut path_bytes = Vec::with_capacity(path.len() + 1);
+    path_bytes.extend_from_slice(path.as_bytes());
+    path_bytes.push(0);
+    syscall(
+        SYSCALL_AGENT_CREATE,
+        [
+            path_bytes.as_ptr() as usize,
+            agent_type as usize,
+            context_pages,
+        ],
+    )
+}
+
+/// Query the current Agent with pid=0, or a direct child Agent by PID.
+pub fn sys_agent_info(pid: usize, info: &mut AgentInfo) -> isize {
+    syscall(
+        SYSCALL_AGENT_INFO,
+        [pid, info as *mut AgentInfo as usize, 0],
+    )
 }
