@@ -36,22 +36,23 @@ fn valid_agent_elf(data: &[u8]) -> bool {
         || data.get(0..4) != Some(&b"\x7fELF"[..])
         || data[4] != 2
         || data[5] != 1
+        || !matches!(read_u16(data, 16), Some(2) | Some(3))
         || read_u16(data, 18) != Some(243)
     {
         return false;
     }
 
     let phoff = match read_u64(data, 32) {
-        Some(value) => value,
-        None => return false,
+        Some(value) if value >= 64 => value,
+        _ => return false,
     };
     let phentsize = match read_u16(data, 54) {
         Some(value) if value >= 56 => value as u64,
         _ => return false,
     };
     let phnum = match read_u16(data, 56) {
-        Some(value) => value as u64,
-        None => return false,
+        Some(value) if value > 0 => value as u64,
+        _ => return false,
     };
     let table_size = match phentsize.checked_mul(phnum) {
         Some(value) => value,
@@ -88,7 +89,8 @@ fn valid_agent_elf(data: &[u8]) -> bool {
             Some(value) => value,
             None => return false,
         };
-        if file_size > memory_size
+        if memory_size == 0
+            || file_size > memory_size
             || file_offset.checked_add(file_size).map_or(true, |end| end > data.len() as u64)
             || virtual_address.checked_add(memory_size).map_or(true, |end| end > (1u64 << 38))
         {
