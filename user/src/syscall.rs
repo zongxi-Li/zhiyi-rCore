@@ -202,6 +202,12 @@ pub fn sys_key_pressed() -> isize {
 
 /// Create an Agent process from an application in the root filesystem.
 pub fn sys_agent_create(path: &str, agent_type: AgentType, context_pages: usize) -> isize {
+    if path.len() >= 128 {
+        return -36;
+    }
+    if path.as_bytes().contains(&0) {
+        return -22;
+    }
     let mut path_bytes = Vec::with_capacity(path.len() + 1);
     path_bytes.extend_from_slice(path.as_bytes());
     path_bytes.push(0);

@@ -4,6 +4,7 @@ use super::manager::insert_into_pid2process;
 use super::{PidHandle, pid_alloc};
 use super::{SignalFlags, add_task};
 use crate::agent::{AgentControlBlock, AgentProcessConfig};
+use crate::config::USER_STACK_SIZE;
 use crate::fs::{File, Stdin, Stdout};
 use crate::mm::{KERNEL_SPACE, MemorySet, translated_refmut};
 use crate::sync::{Condvar, Mutex, Semaphore, UPIntrFreeCell, UPIntrRefMut};
@@ -60,7 +61,7 @@ impl ProcessControlBlockInner {
     }
 
     pub fn thread_count(&self) -> usize {
-        self.tasks.len()
+        self.tasks.iter().flatten().count()
     }
 
     pub fn get_task(&self, tid: usize) -> Arc<TaskControlBlock> {
@@ -139,9 +140,9 @@ impl ProcessControlBlock {
         elf_data: &[u8],
         config: AgentProcessConfig,
         parent: Arc<Self>,
-    ) -> Arc<Self> {
+    ) -> Result<Arc<Self>, isize> {
         let (memory_set, ustack_base, entry_point, context_base, context_size) =
-            MemorySet::from_elf_with_agent_context(elf_data, config.context_pages);
+            MemorySet::from_elf_with_agent_context(elf_data, config.context_pages)?;
         let pid_handle = pid_alloc();
         let agent = AgentControlBlock::new(config, context_base, context_size);
         let process = Arc::new(Self {
@@ -196,12 +197,19 @@ impl ProcessControlBlock {
         drop(process_inner);
         insert_into_pid2process(process.getpid(), Arc::clone(&process));
         add_task(task);
-        process
+        Ok(process)
     }
 
     /// Only support processes with a single thread.
-    pub fn exec(self: &Arc<Self>, elf_data: &[u8], args: Vec<String>) {
-        assert_eq!(self.inner_exclusive_access().thread_count(), 1);
+    pub fn exec(self: &Arc<Self>, elf_data: &[u8], args: Vec<String>) -> Result<(), isize> {
+        if self.inner_exclusive_access().thread_count() != 1 {
+            return Err(-22);
+        }
+        let arg_bytes = (args.len() + 1) * core::mem::size_of::<usize>()
+            + args.iter().map(|arg| arg.len() + 1).sum::<usize>();
+        if arg_bytes.next_multiple_of(16) > USER_STACK_SIZE {
+            return Err(-7);
+        }
         // Preserve the Agent Context Region when an Agent replaces its image.
         let agent_pages = self
             .inner_exclusive_access()
@@ -210,7 +218,7 @@ impl ProcessControlBlock {
         let (memory_set, ustack_base, entry_point, context_region) =
             if let Some(pages) = agent_pages {
                 let (memory_set, ustack_base, entry_point, context_base, context_size) =
-                    MemorySet::from_elf_with_agent_context(elf_data, pages);
+                    MemorySet::from_elf_with_agent_context(elf_data, pages)?;
                 (
                     memory_set,
                     ustack_base,
@@ -261,8 +269,8 @@ impl ProcessControlBlock {
             }
             *translated_refmut(new_token, p as *mut u8) = 0;
         }
-        // make the user_sp aligned to 8B for k210 platform
-        user_sp -= user_sp % core::mem::size_of::<usize>();
+        // RISC-V psABI requires a 16-byte aligned stack on entry.
+        user_sp -= user_sp % 16;
         // initialize trap_cx
         let mut trap_cx = TrapContext::app_init_context(
             entry_point,
@@ -274,12 +282,18 @@ impl ProcessControlBlock {
         trap_cx.x[10] = args.len();
         trap_cx.x[11] = argv_base;
         *task_inner.get_trap_cx() = trap_cx;
+        Ok(())
     }
 
     /// Only support processes with a single thread.
-    pub fn fork(self: &Arc<Self>) -> Arc<Self> {
+    pub fn fork(self: &Arc<Self>) -> Result<Arc<Self>, isize> {
         let mut parent = self.inner_exclusive_access();
-        assert_eq!(parent.thread_count(), 1);
+        if parent.thread_count() != 1 {
+            return Err(-22);
+        }
+        if parent.agent.is_some() && !parent.memory_set.can_clone_agent() {
+            return Err(-12);
+        }
         // clone parent's memory_set completely including trampoline/ustacks/trap_cxs
         let memory_set = MemorySet::from_existed_user(&parent.memory_set);
         // alloc a pid
@@ -342,7 +356,7 @@ impl ProcessControlBlock {
         insert_into_pid2process(child.getpid(), Arc::clone(&child));
         // add this thread to scheduler
         add_task(task);
-        child
+        Ok(child)
     }
 
     pub fn getpid(&self) -> usize {

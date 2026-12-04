@@ -47,7 +47,7 @@ static SUCC_TESTS: &[(&str, &str, &str, &str, i32)] = &[
 
 static FAIL_TESTS: &[(&str, &str, &str, &str, i32)] = &[
     ("stack_overflow\0", "\0", "\0", "\0", -11),
-    ("race_adder_loop\0", "\0", "\0", "\0", -6),
+    ("race_adder_arg\0", "1000\0", "\0", "\0", -6),
     ("priv_csr\0", "\0", "\0", "\0", -4),
     ("priv_inst\0", "\0", "\0", "\0", -4),
     ("store_fault\0", "\0", "\0", "\0", -11),
@@ -57,7 +57,7 @@ static FAIL_TESTS: &[(&str, &str, &str, &str, i32)] = &[
     ("adder_simple_yield\0", "\0", "\0", "\0", -6),
 ];
 
-use user_lib::{exec, fork, waitpid};
+use user_lib::{exec, exit, fork, waitpid};
 
 fn run_tests(tests: &[(&str, &str, &str, &str, i32)]) -> i32 {
     let mut pass_num = 0;
@@ -95,8 +95,9 @@ fn run_tests(tests: &[(&str, &str, &str, &str, i32)]) -> i32 {
 
         let pid = fork();
         if pid == 0 {
-            exec(test.0, &arr[..]);
-            panic!("unreachable!");
+            let error = exec(test.0, &arr[..]);
+            println!("Usertests: exec {} failed with code {}", test.0, error);
+            exit(-127);
         } else {
             let mut exit_code: i32 = Default::default();
             let wait_pid = waitpid(pid as usize, &mut exit_code);

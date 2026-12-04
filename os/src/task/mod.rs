@@ -14,7 +14,7 @@ use crate::sbi::shutdown;
 use alloc::{sync::Arc, vec::Vec};
 use lazy_static::*;
 use manager::fetch_task;
-pub use process::{ProcessControlBlock, ProcessControlBlockInner};
+pub use process::ProcessControlBlock;
 use switch::__switch;
 
 pub use context::TaskContext;
@@ -125,6 +125,7 @@ pub fn exit_current_and_run_next(exit_code: i32) {
         process_inner.children.clear();
         // deallocate other data in user space i.e. program code/data section
         process_inner.memory_set.recycle_data_pages();
+        process_inner.agent = None;
         // drop file descriptors
         process_inner.fd_table.clear();
         // Remove all tasks except for the main thread itself.

@@ -2,7 +2,8 @@ use super::{FrameTracker, PhysAddr, PhysPageNum, StepByOne, VirtAddr, VirtPageNu
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
-use crate::config::PAGE_SIZE;
+use crate::config::{PAGE_SIZE, USER_VA_END};
+use core::ptr::copy_nonoverlapping;
 use bitflags::*;
 
 bitflags! {
@@ -196,64 +197,66 @@ pub fn translated_refmut<T>(token: usize, ptr: *mut T) -> &'static mut T {
         .get_mut()
 }
 
-/// Copy bytes from a user virtual address after validating every mapped page.
+fn user_range_end(start: usize, len: usize) -> Result<usize, isize> {
+    start.checked_add(len)
+        .filter(|&end| start != 0 && end <= USER_VA_END)
+        .ok_or(-14)
+}
+
+fn user_page(table: &PageTable, address: usize, required: PTEFlags) -> Result<*mut u8, isize> {
+    let va = VirtAddr::from(address);
+    let pte = table.translate(va.floor()).ok_or(-14isize)?;
+    if !pte.flags().contains(PTEFlags::V | PTEFlags::U | required) {
+        return Err(-14);
+    }
+    let physical = usize::from(PhysAddr::from(pte.ppn())) + va.page_offset();
+    Ok(physical as *mut u8)
+}
+
+fn page_chunk(address: usize, end: usize) -> usize {
+    (PAGE_SIZE - address % PAGE_SIZE).min(end - address)
+}
+
+/// Copy bytes from readable user pages without creating references to whole frames.
 pub fn try_copy_from_user(token: usize, src: *const u8, dst: &mut [u8]) -> Result<(), isize> {
     if dst.is_empty() {
         return Ok(());
     }
     let start = src as usize;
-    let end = start.checked_add(dst.len()).ok_or(-14isize)?;
-    if start == 0 {
-        return Err(-14);
-    }
-    let page_table = PageTable::from_token(token);
-    let mut current = start;
-    let mut copied = 0usize;
-    while current < end {
-        let va = VirtAddr::from(current);
-        let pte = page_table.translate(va.floor()).ok_or(-14isize)?;
-        let flags = pte.flags();
-        if !pte.is_valid() || !flags.contains(PTEFlags::U) || !flags.contains(PTEFlags::R) {
-            return Err(-14);
-        }
-        let page_offset = va.page_offset();
-        let chunk_len = core::cmp::min(PAGE_SIZE - page_offset, end - current);
-        let page = pte.ppn().get_bytes_array();
-        dst[copied..copied + chunk_len]
-            .copy_from_slice(&page[page_offset..page_offset + chunk_len]);
-        copied += chunk_len;
-        current += chunk_len;
+    let end = user_range_end(start, dst.len())?;
+    let table = PageTable::from_token(token);
+    let mut address = start;
+    while address < end {
+        let source = user_page(&table, address, PTEFlags::R)?;
+        let len = page_chunk(address, end);
+        // The checked leaf maps an owned user frame. dst is a separate kernel buffer.
+        unsafe { copy_nonoverlapping(source, dst.as_mut_ptr().add(address - start), len) };
+        address += len;
     }
     Ok(())
 }
 
-/// Copy bytes to a writable user virtual address after validating every page.
+/// Validate the complete output range before writing any bytes.
 pub fn try_copy_to_user(token: usize, dst: *mut u8, src: &[u8]) -> Result<(), isize> {
     if src.is_empty() {
         return Ok(());
     }
     let start = dst as usize;
-    let end = start.checked_add(src.len()).ok_or(-14isize)?;
-    if start == 0 {
-        return Err(-14);
+    let end = user_range_end(start, src.len())?;
+    let table = PageTable::from_token(token);
+    let mut address = start;
+    while address < end {
+        user_page(&table, address, PTEFlags::R | PTEFlags::W)?;
+        address += page_chunk(address, end);
     }
-    let page_table = PageTable::from_token(token);
-    let mut current = start;
-    let mut copied = 0usize;
-    while current < end {
-        let va = VirtAddr::from(current);
-        let pte = page_table.translate(va.floor()).ok_or(-14isize)?;
-        let flags = pte.flags();
-        if !pte.is_valid() || !flags.contains(PTEFlags::U) || !flags.contains(PTEFlags::W) {
-            return Err(-14);
-        }
-        let page_offset = va.page_offset();
-        let chunk_len = core::cmp::min(PAGE_SIZE - page_offset, end - current);
-        let page = pte.ppn().get_bytes_array();
-        page[page_offset..page_offset + chunk_len]
-            .copy_from_slice(&src[copied..copied + chunk_len]);
-        copied += chunk_len;
-        current += chunk_len;
+    // No scheduling or address-space mutation occurs between validation and copying.
+    address = start;
+    while address < end {
+        let target = user_page(&table, address, PTEFlags::R | PTEFlags::W)?;
+        let len = page_chunk(address, end);
+        // The checked leaf maps an owned user frame. src is a separate kernel buffer.
+        unsafe { copy_nonoverlapping(src.as_ptr().add(address - start), target, len) };
+        address += len;
     }
     Ok(())
 }
@@ -264,7 +267,7 @@ pub fn translated_str_checked(
     ptr: *const u8,
     max_len: usize,
 ) -> Result<String, isize> {
-    if ptr.is_null() || max_len == 0 {
+    if ptr.is_null() {
         return Err(-14);
     }
     let base = ptr as usize;

@@ -1,8 +1,10 @@
+use super::frame_allocator::frames_available;
 use super::{FrameTracker, frame_alloc};
 use super::{PTEFlags, PageTable, PageTableEntry};
 use super::{PhysAddr, PhysPageNum, VirtAddr, VirtPageNum};
 use super::{StepByOne, VPNRange};
-use crate::config::{MEMORY_END, MMIO, PAGE_SIZE, TRAMPOLINE};
+use crate::agent::MAX_AGENT_CONTEXT_PAGES;
+use crate::config::{KERNEL_STACK_SIZE, MEMORY_END, MMIO, PAGE_SIZE, TRAMPOLINE, USER_STACK_SIZE, USER_VA_END};
 use crate::sync::UPIntrFreeCell;
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
@@ -181,7 +183,7 @@ impl MemorySet {
         let mut max_end_vpn = VirtPageNum(0);
         for i in 0..ph_count {
             let ph = elf.program_header(i).unwrap();
-            if ph.get_type().unwrap() == xmas_elf::program::Type::Load {
+            if matches!(ph.get_type(), Ok(xmas_elf::program::Type::Load)) {
                 let start_va: VirtAddr = (ph.virtual_addr() as usize).into();
                 let end_va: VirtAddr = ((ph.virtual_addr() + ph.mem_size()) as usize).into();
                 let mut map_perm = MapPermission::U;
@@ -212,37 +214,136 @@ impl MemorySet {
             elf.header.pt2.entry_point() as usize,
         )
     }
-    /// Load an ELF and reserve a userspace-visible Agent Context Region
-    /// between the ELF image and the initial user stack. One guard page is kept
-    /// on each side of the Context Region.
+    /// Map the Agent image, an ELF guard page, the R/W/U context, and a stack guard.
     pub fn from_elf_with_agent_context(
         elf_data: &[u8],
         context_pages: usize,
-    ) -> (Self, usize, usize, usize, usize) {
-        assert!(context_pages > 0, "Agent Context Region must contain at least one page");
-        let (mut memory_set, old_stack_base, entry_point) = Self::from_elf(elf_data);
-        let context_base = old_stack_base;
-        let context_size = context_pages
-            .checked_mul(PAGE_SIZE)
-            .expect("Agent Context Region size overflow");
-        let context_end = context_base
-            .checked_add(context_size)
-            .expect("Agent Context Region address overflow");
+    ) -> Result<(Self, usize, usize, usize, usize), isize> {
+        if !(1..=MAX_AGENT_CONTEXT_PAGES).contains(&context_pages) {
+            return Err(-22);
+        }
+        let (image_end, image_frames) = Self::checked_agent_elf(elf_data).ok_or(-8isize)?;
+        let context_base = image_end + PAGE_SIZE;
+        let context_size = context_pages * PAGE_SIZE;
+        let context_end = context_base + context_size;
+        let stack_base = context_end + PAGE_SIZE;
+        // All values above are bounded by the lower Sv39 half plus the small quota.
+        if stack_base + USER_STACK_SIZE > USER_VA_END {
+            return Err(-8);
+        }
+
+        // Reserve capacity for the root, trampoline, trap context and both stacks.
+        // The single-core kernel does not schedule another task during these mappings.
+        let context_frames = Self::mapping_frames(context_base, context_end);
+        if frames_available() < image_frames + context_frames + Self::initial_task_frames() {
+            return Err(-12);
+        }
+        let (mut memory_set, _, entry_point) = Self::from_elf(elf_data);
         memory_set.insert_framed_area(
             context_base.into(),
             context_end.into(),
             MapPermission::R | MapPermission::W | MapPermission::U,
         );
-        let user_stack_base = context_end
-            .checked_add(PAGE_SIZE)
-            .expect("Agent user stack address overflow");
-        (
-            memory_set,
-            user_stack_base,
-            entry_point,
-            context_base,
-            context_size,
-        )
+        Ok((memory_set, stack_base, entry_point, context_base, context_size))
+    }
+
+    fn checked_agent_elf(data: &[u8]) -> Option<(usize, usize)> {
+        use xmas_elf::program::{ProgramHeader64, Type};
+
+        // xmas-elf 0.7 reads headers through aligned references and trusts their sizes.
+        if data.len() < 64
+            || data[..7] != *b"\x7fELF\x02\x01\x01"
+            || u16::from_le_bytes(data[16..18].try_into().ok()?) != 2
+            || u16::from_le_bytes(data[18..20].try_into().ok()?) != 243
+            || u32::from_le_bytes(data[20..24].try_into().ok()?) != 1
+            || u16::from_le_bytes(data[52..54].try_into().ok()?) != 64
+            || !data.as_ptr().cast::<ProgramHeader64>().is_aligned()
+        {
+            return None;
+        }
+        let elf = xmas_elf::ElfFile::new(data).ok()?;
+        let header = elf.header.pt2;
+        let ph_offset = usize::try_from(header.ph_offset()).ok()?;
+        let ph_size = header.ph_entry_size() as usize;
+        let ph_count = header.ph_count();
+        if ph_offset < 64
+            || ph_offset % core::mem::align_of::<ProgramHeader64>() != 0
+            || ph_size != core::mem::size_of::<ProgramHeader64>()
+            || ph_offset.checked_add(ph_size * usize::from(ph_count))? > data.len()
+        {
+            return None;
+        }
+
+        let entry = usize::try_from(header.entry_point()).ok()?;
+        let mut has_executable_entry = false;
+        let mut load_ranges = Vec::new();
+        let mut frames = 0;
+        for index in 0..ph_count {
+            let ph = elf.program_header(index).ok()?;
+            match ph.get_type() {
+                Ok(Type::Load) => {}
+                Ok(Type::Dynamic | Type::Interp) => return None,
+                _ => continue,
+            }
+            let start = usize::try_from(ph.virtual_addr()).ok()?;
+            let size = usize::try_from(ph.mem_size()).ok()?;
+            let end = start.checked_add(size)?;
+            let file_end = ph.offset().checked_add(ph.file_size())?;
+            let flags = ph.flags();
+            if start == 0
+                || start % PAGE_SIZE != 0
+                || size == 0
+                || end > USER_VA_END
+                || ph.file_size() > ph.mem_size()
+                || file_end > data.len() as u64
+                || flags.is_write() && !flags.is_read()
+                || !(flags.is_read() || flags.is_execute())
+            {
+                return None;
+            }
+            has_executable_entry |= flags.is_execute()
+                && entry >= start
+                && entry - start < ph.file_size() as usize
+                && entry % 2 == 0;
+            let page_end = end.next_multiple_of(PAGE_SIZE);
+            load_ranges.push((start, page_end));
+            frames += Self::mapping_frames(start, page_end);
+        }
+        if !has_executable_entry {
+            return None;
+        }
+        load_ranges.sort_unstable();
+        if load_ranges.windows(2).any(|pair| pair[0].1 > pair[1].0) {
+            return None;
+        }
+        Some((load_ranges.last()?.1, frames))
+    }
+
+    // Upper bound when separate areas share intermediate page tables.
+    fn mapping_frames(start: usize, end: usize) -> usize {
+        let last = end - 1;
+        (end - start) / PAGE_SIZE
+            + ((last >> 21) - (start >> 21) + 1)
+            + ((last >> 30) - (start >> 30) + 1)
+    }
+
+    fn initial_task_frames() -> usize {
+        let root_trampoline_and_trap = 1 + 2 + 3;
+        root_trampoline_and_trap + 3 * (USER_STACK_SIZE + KERNEL_STACK_SIZE) / PAGE_SIZE
+    }
+
+    pub fn can_clone_agent(&self) -> bool {
+        let area_frames: usize = self
+            .areas
+            .iter()
+            .map(|area| {
+                // Work in page indices so the upper-half trap context does not overflow.
+                let start = area.vpn_range.get_start().0 * PAGE_SIZE;
+                let end = area.vpn_range.get_end().0 * PAGE_SIZE;
+                Self::mapping_frames(start, end)
+            })
+            .sum();
+        frames_available() >= area_frames + Self::initial_task_frames()
     }
 
     pub fn from_existed_user(user_space: &MemorySet) -> MemorySet {
@@ -275,7 +376,9 @@ impl MemorySet {
         self.page_table.translate(vpn)
     }
     pub fn recycle_data_pages(&mut self) {
-        //*self = Self::new_bare();
+        for area in &mut self.areas {
+            area.unmap(&mut self.page_table);
+        }
         self.areas.clear();
     }
 }

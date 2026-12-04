@@ -15,90 +15,6 @@ const EACCES: isize = -13;
 const EFAULT: isize = -14;
 const EINVAL: isize = -22;
 const ENOENT: isize = -2;
-const ENOEXEC: isize = -8;
-
-fn read_u16(data: &[u8], offset: usize) -> Option<u16> {
-    Some(u16::from_le_bytes(data.get(offset..offset + 2)?.try_into().ok()?))
-}
-
-fn read_u32(data: &[u8], offset: usize) -> Option<u32> {
-    Some(u32::from_le_bytes(data.get(offset..offset + 4)?.try_into().ok()?))
-}
-
-fn read_u64(data: &[u8], offset: usize) -> Option<u64> {
-    Some(u64::from_le_bytes(data.get(offset..offset + 8)?.try_into().ok()?))
-}
-
-/// Validate ELF64/RISC-V program-header ranges before the existing loader
-/// indexes segment data. Malformed files must not turn a syscall into a panic.
-fn valid_agent_elf(data: &[u8]) -> bool {
-    if data.len() < 64
-        || data.get(0..4) != Some(&b"\x7fELF"[..])
-        || data[4] != 2
-        || data[5] != 1
-        || !matches!(read_u16(data, 16), Some(2) | Some(3))
-        || read_u16(data, 18) != Some(243)
-    {
-        return false;
-    }
-
-    let phoff = match read_u64(data, 32) {
-        Some(value) if value >= 64 => value,
-        _ => return false,
-    };
-    let phentsize = match read_u16(data, 54) {
-        Some(value) if value >= 56 => value as u64,
-        _ => return false,
-    };
-    let phnum = match read_u16(data, 56) {
-        Some(value) if value > 0 => value as u64,
-        _ => return false,
-    };
-    let table_size = match phentsize.checked_mul(phnum) {
-        Some(value) => value,
-        None => return false,
-    };
-    match phoff.checked_add(table_size) {
-        Some(value) if value <= data.len() as u64 => {}
-        _ => return false,
-    }
-
-    let mut load_segments = 0usize;
-    for index in 0..phnum {
-        let entry_offset = match phoff.checked_add(index * phentsize) {
-            Some(value) => value as usize,
-            None => return false,
-        };
-        if read_u32(data, entry_offset) != Some(1) {
-            continue;
-        }
-        load_segments += 1;
-        let file_offset = match read_u64(data, entry_offset + 8) {
-            Some(value) => value,
-            None => return false,
-        };
-        let virtual_address = match read_u64(data, entry_offset + 16) {
-            Some(value) => value,
-            None => return false,
-        };
-        let file_size = match read_u64(data, entry_offset + 32) {
-            Some(value) => value,
-            None => return false,
-        };
-        let memory_size = match read_u64(data, entry_offset + 40) {
-            Some(value) => value,
-            None => return false,
-        };
-        if memory_size == 0
-            || file_size > memory_size
-            || file_offset.checked_add(file_size).map_or(true, |end| end > data.len() as u64)
-            || virtual_address.checked_add(memory_size).map_or(true, |end| end > (1u64 << 38))
-        {
-            return false;
-        }
-    }
-    load_segments > 0
-}
 
 /// Create a child Agent from an ELF application in the root filesystem.
 /// Arguments: path pointer, AgentType value, Context page quota.
@@ -134,21 +50,16 @@ pub fn sys_agent_create(path_ptr: usize, agent_type_raw: usize, context_pages: u
         None => return ENOENT,
     };
     let elf_data = inode.read_all();
-    if !valid_agent_elf(elf_data.as_slice()) {
-        return ENOEXEC;
-    }
 
     let parent = current_process();
     let config = AgentProcessConfig {
         agent_type,
         context_pages: pages,
     };
-    let child = ProcessControlBlock::new_agent(
-        elf_data.as_slice(),
-        config,
-        Arc::clone(&parent),
-    );
-    child.getpid() as isize
+    match ProcessControlBlock::new_agent(&elf_data, config, parent) {
+        Ok(child) => child.getpid() as isize,
+        Err(error) => error,
+    }
 }
 
 /// Query self with pid=0, or one of the caller's direct child Agents.
@@ -189,6 +100,7 @@ pub fn sys_agent_info(pid: usize, info_ptr: usize) -> isize {
     };
     let info = AgentInfo {
         abi_version: AGENT_ABI_VERSION,
+        reserved: 0,
         pid: target_pid,
         agent_type: agent.agent_type as u32,
         loop_state: agent.loop_state as u32,
@@ -199,6 +111,7 @@ pub fn sys_agent_info(pid: usize, info_ptr: usize) -> isize {
         context_count: agent.context.count,
         context_version: agent.context.version,
     };
+    // The ABI explicitly initializes all 72 bytes, including the reserved field.
     let bytes = unsafe {
         core::slice::from_raw_parts(
             (&info as *const AgentInfo).cast::<u8>(),
