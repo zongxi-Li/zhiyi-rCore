@@ -99,10 +99,20 @@ def main():
     sources = subprocess.check_output(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], cwd=ROOT
     ).split(b"\0")
-    metadata["sources_sha256"] = {
-        os.fsdecode(name): hashlib.sha256((ROOT / os.fsdecode(name)).read_bytes()).hexdigest()
-        for name in sources if name
-    }
+    metadata["sources_sha256"] = {}
+    for name in sources:
+        if not name:
+            continue
+        relative = os.fsdecode(name)
+        # QEMU's generated source tree is not part of the Agent-OS source
+        # manifest and may contain dangling symlinks created by its build.
+        if relative.startswith("qemu-7.0.0/"):
+            continue
+        source = ROOT / relative
+        if source.is_file():
+            metadata["sources_sha256"][relative] = hashlib.sha256(
+                source.read_bytes()
+            ).hexdigest()
     results = []
     if options.mode in ("all", "suite"):
         results.append(run_qemu("suite", options.repeats))
