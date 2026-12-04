@@ -4,7 +4,7 @@
 #[macro_use]
 extern crate user_lib;
 
-use user_lib::{sys_agent_info, AgentInfo};
+use user_lib::{sleep, sys_agent_info, AgentInfo};
 
 #[unsafe(no_mangle)]
 pub fn main(_argc: usize, _argv: &[&str]) -> i32 {
@@ -36,5 +36,7 @@ pub fn main(_argc: usize, _argv: &[&str]) -> i32 {
     if observed != 0x5a {
         return -1;
     }
+    // Keep the child alive briefly so the parent can inspect its metadata.
+    sleep(100);
     0
 }

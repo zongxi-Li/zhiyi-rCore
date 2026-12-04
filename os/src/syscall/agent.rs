@@ -6,7 +6,7 @@ use crate::agent::{
 use crate::fs::{open_file, OpenFlags};
 use crate::mm::{translated_str_checked, try_copy_to_user};
 use crate::task::{
-    current_process, current_user_token, pid2process, ProcessControlBlock,
+    current_process, current_user_token, ProcessControlBlock,
 };
 use alloc::sync::Arc;
 use core::mem::size_of;
@@ -163,21 +163,25 @@ pub fn sys_agent_info(pid: usize, info_ptr: usize) -> isize {
     let target = if target_pid == caller.getpid() {
         Arc::clone(&caller)
     } else {
-        let is_direct_child = {
+        let child = {
             let caller_inner = caller.inner_exclusive_access();
-            caller_inner.children.iter().any(|child| child.getpid() == target_pid)
+            caller_inner
+                .children
+                .iter()
+                .find(|child| child.getpid() == target_pid)
+                .cloned()
         };
-        if !is_direct_child {
-            return EACCES;
-        }
-        match pid2process(target_pid) {
+        match child {
             Some(process) => process,
-            None => return ENOENT,
+            None => return EACCES,
         }
     };
 
     let agent = {
         let target_inner = target.inner_exclusive_access();
+        if target_inner.is_zombie {
+            return ENOENT;
+        }
         match target_inner.agent {
             Some(agent) => agent,
             None => return EINVAL,
