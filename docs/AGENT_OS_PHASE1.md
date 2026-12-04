@@ -21,11 +21,13 @@ Agent 加载器支持本仓库构建的静态、页对齐 ELF64/RISC-V 可执行
 
 ## 唯一本地开发环境
 
-Windows 上用 VS Code Remote WSL 打开 Ubuntu 中的源码目录 `/home/lzx/rCore-Tutorial-v3`。正式开发分支为 `main`。第一阶段验收分支 `codex/agent-os-phase1-verify` 保留用于追溯。
+日常双击 Windows 桌面的 rCore-Tutorial-v3 快捷方式，直接连接现有的 rcore-dev 容器。VS Code 使用容器内的 lzx 用户（UID/GID 1000）编辑和执行命令。源码保存在 WSL Ubuntu 的 /home/lzx/rCore-Tutorial-v3，并挂载到容器的 /workspaces/rCore-Tutorial-v3。正式开发分支为 `main`。第一阶段验收分支 `codex/agent-os-phase1-verify` 保留用于追溯。
 
 Docker Desktop 的 `rcore-dev` 容器将这份源码读写挂载到 `/workspaces/rCore-Tutorial-v3`。编译、运行 QEMU 和执行验收均使用该容器中的 UID/GID 1000、Rust stable 1.100.1、RISC-V 64 裸机目标、QEMU 7.0.0 和 Make 4.2.1。开发容器中的 Cargo 缓存目录为 `/tmp/agent-os-cargo-1000`。
 
-在 Windows PowerShell 或 WSL 终端中进入现有容器。
+桌面入口会等待 Docker Desktop 就绪、启动原容器并打开源码目录。容器名称固定为 rcore-dev。历史 .devcontainer 构建配方保留用于重建参考，日常使用桌面入口直接附加已有容器。
+
+在 Windows PowerShell 或 WSL 终端中也可进入现有容器。
 
     docker exec -it --user 1000:1000 --workdir /workspaces/rCore-Tutorial-v3 --env CARGO_HOME=/tmp/agent-os-cargo-1000 rcore-dev bash
 
