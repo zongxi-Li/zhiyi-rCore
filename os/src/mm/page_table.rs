@@ -2,6 +2,7 @@ use super::{FrameTracker, PhysAddr, PhysPageNum, StepByOne, VirtAddr, VirtPageNu
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
+use crate::config::PAGE_SIZE;
 use bitflags::*;
 
 bitflags! {
@@ -193,6 +194,91 @@ pub fn translated_refmut<T>(token: usize, ptr: *mut T) -> &'static mut T {
         .translate_va(VirtAddr::from(va))
         .unwrap()
         .get_mut()
+}
+
+/// Copy bytes from a user virtual address after validating every mapped page.
+pub fn try_copy_from_user(token: usize, src: *const u8, dst: &mut [u8]) -> Result<(), isize> {
+    if dst.is_empty() {
+        return Ok(());
+    }
+    let start = src as usize;
+    let end = start.checked_add(dst.len()).ok_or(-14isize)?;
+    if start == 0 {
+        return Err(-14);
+    }
+    let page_table = PageTable::from_token(token);
+    let mut current = start;
+    let mut copied = 0usize;
+    while current < end {
+        let va = VirtAddr::from(current);
+        let pte = page_table.translate(va.floor()).ok_or(-14isize)?;
+        let flags = pte.flags();
+        if !pte.is_valid() || !flags.contains(PTEFlags::U) || !flags.contains(PTEFlags::R) {
+            return Err(-14);
+        }
+        let page_offset = va.page_offset();
+        let chunk_len = core::cmp::min(PAGE_SIZE - page_offset, end - current);
+        let page = pte.ppn().get_bytes_array();
+        dst[copied..copied + chunk_len]
+            .copy_from_slice(&page[page_offset..page_offset + chunk_len]);
+        copied += chunk_len;
+        current += chunk_len;
+    }
+    Ok(())
+}
+
+/// Copy bytes to a writable user virtual address after validating every page.
+pub fn try_copy_to_user(token: usize, dst: *mut u8, src: &[u8]) -> Result<(), isize> {
+    if src.is_empty() {
+        return Ok(());
+    }
+    let start = dst as usize;
+    let end = start.checked_add(src.len()).ok_or(-14isize)?;
+    if start == 0 {
+        return Err(-14);
+    }
+    let page_table = PageTable::from_token(token);
+    let mut current = start;
+    let mut copied = 0usize;
+    while current < end {
+        let va = VirtAddr::from(current);
+        let pte = page_table.translate(va.floor()).ok_or(-14isize)?;
+        let flags = pte.flags();
+        if !pte.is_valid() || !flags.contains(PTEFlags::U) || !flags.contains(PTEFlags::W) {
+            return Err(-14);
+        }
+        let page_offset = va.page_offset();
+        let chunk_len = core::cmp::min(PAGE_SIZE - page_offset, end - current);
+        let page = pte.ppn().get_bytes_array();
+        page[page_offset..page_offset + chunk_len]
+            .copy_from_slice(&src[copied..copied + chunk_len]);
+        copied += chunk_len;
+        current += chunk_len;
+    }
+    Ok(())
+}
+
+/// Read a NUL-terminated user string with an explicit maximum length.
+pub fn translated_str_checked(
+    token: usize,
+    ptr: *const u8,
+    max_len: usize,
+) -> Result<String, isize> {
+    if ptr.is_null() || max_len == 0 {
+        return Err(-14);
+    }
+    let base = ptr as usize;
+    let mut bytes = Vec::new();
+    for offset in 0..max_len {
+        let address = base.checked_add(offset).ok_or(-14isize)?;
+        let mut byte = [0u8; 1];
+        try_copy_from_user(token, address as *const u8, &mut byte)?;
+        if byte[0] == 0 {
+            return String::from_utf8(bytes).map_err(|_| -22);
+        }
+        bytes.push(byte[0]);
+    }
+    Err(-36)
 }
 
 pub struct UserBuffer {

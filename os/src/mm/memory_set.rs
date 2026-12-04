@@ -212,6 +212,39 @@ impl MemorySet {
             elf.header.pt2.entry_point() as usize,
         )
     }
+    /// Load an ELF and reserve a userspace-visible Agent Context Region
+    /// between the ELF image and the initial user stack. One guard page is kept
+    /// on each side of the Context Region.
+    pub fn from_elf_with_agent_context(
+        elf_data: &[u8],
+        context_pages: usize,
+    ) -> (Self, usize, usize, usize, usize) {
+        assert!(context_pages > 0, "Agent Context Region must contain at least one page");
+        let (mut memory_set, old_stack_base, entry_point) = Self::from_elf(elf_data);
+        let context_base = old_stack_base;
+        let context_size = context_pages
+            .checked_mul(PAGE_SIZE)
+            .expect("Agent Context Region size overflow");
+        let context_end = context_base
+            .checked_add(context_size)
+            .expect("Agent Context Region address overflow");
+        memory_set.insert_framed_area(
+            context_base.into(),
+            context_end.into(),
+            MapPermission::R | MapPermission::W | MapPermission::U,
+        );
+        let user_stack_base = context_end
+            .checked_add(PAGE_SIZE)
+            .expect("Agent user stack address overflow");
+        (
+            memory_set,
+            user_stack_base,
+            entry_point,
+            context_base,
+            context_size,
+        )
+    }
+
     pub fn from_existed_user(user_space: &MemorySet) -> MemorySet {
         let mut memory_set = Self::new_bare();
         // map trampoline

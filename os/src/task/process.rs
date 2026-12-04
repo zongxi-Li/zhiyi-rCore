@@ -3,6 +3,7 @@ use super::id::RecycleAllocator;
 use super::manager::insert_into_pid2process;
 use super::{PidHandle, pid_alloc};
 use super::{SignalFlags, add_task};
+use crate::agent::{AgentControlBlock, AgentProcessConfig};
 use crate::fs::{File, Stdin, Stdout};
 use crate::mm::{KERNEL_SPACE, MemorySet, translated_refmut};
 use crate::sync::{Condvar, Mutex, Semaphore, UPIntrFreeCell, UPIntrRefMut};
@@ -32,6 +33,7 @@ pub struct ProcessControlBlockInner {
     pub mutex_list: Vec<Option<Arc<dyn Mutex>>>,
     pub semaphore_list: Vec<Option<Arc<Semaphore>>>,
     pub condvar_list: Vec<Option<Arc<Condvar>>>,
+    pub agent: Option<AgentControlBlock>,
 }
 
 impl ProcessControlBlockInner {
@@ -99,6 +101,7 @@ impl ProcessControlBlock {
                     mutex_list: Vec::new(),
                     semaphore_list: Vec::new(),
                     condvar_list: Vec::new(),
+                    agent: None,
                 })
             },
         });
@@ -131,14 +134,103 @@ impl ProcessControlBlock {
         process
     }
 
+    /// Create an Agent process as a child of parent.
+    pub fn new_agent(
+        elf_data: &[u8],
+        config: AgentProcessConfig,
+        parent: Arc<Self>,
+    ) -> Arc<Self> {
+        let (memory_set, ustack_base, entry_point, context_base, context_size) =
+            MemorySet::from_elf_with_agent_context(elf_data, config.context_pages);
+        let pid_handle = pid_alloc();
+        let agent = AgentControlBlock::new(config, context_base, context_size);
+        let process = Arc::new(Self {
+            pid: pid_handle,
+            inner: unsafe {
+                UPIntrFreeCell::new(ProcessControlBlockInner {
+                    is_zombie: false,
+                    memory_set,
+                    parent: Some(Arc::downgrade(&parent)),
+                    children: Vec::new(),
+                    exit_code: 0,
+                    fd_table: vec![
+                        Some(Arc::new(Stdin)),
+                        Some(Arc::new(Stdout)),
+                        Some(Arc::new(Stdout)),
+                    ],
+                    signals: SignalFlags::empty(),
+                    tasks: Vec::new(),
+                    task_res_allocator: RecycleAllocator::new(),
+                    mutex_list: Vec::new(),
+                    semaphore_list: Vec::new(),
+                    condvar_list: Vec::new(),
+                    agent: Some(agent),
+                })
+            },
+        });
+        parent
+            .inner_exclusive_access()
+            .children
+            .push(Arc::clone(&process));
+
+        let task = Arc::new(TaskControlBlock::new(
+            Arc::clone(&process),
+            ustack_base,
+            true,
+        ));
+        let task_inner = task.inner_exclusive_access();
+        let trap_cx = task_inner.get_trap_cx();
+        let ustack_top = task_inner.res.as_ref().unwrap().ustack_top();
+        let kstack_top = task.kstack.get_top();
+        drop(task_inner);
+        *trap_cx = TrapContext::app_init_context(
+            entry_point,
+            ustack_top,
+            KERNEL_SPACE.exclusive_access().token(),
+            kstack_top,
+            linker_symbol_addr!(trap_handler),
+        );
+
+        let mut process_inner = process.inner_exclusive_access();
+        process_inner.tasks.push(Some(Arc::clone(&task)));
+        drop(process_inner);
+        insert_into_pid2process(process.getpid(), Arc::clone(&process));
+        add_task(task);
+        process
+    }
+
     /// Only support processes with a single thread.
     pub fn exec(self: &Arc<Self>, elf_data: &[u8], args: Vec<String>) {
         assert_eq!(self.inner_exclusive_access().thread_count(), 1);
-        // memory_set with elf program headers/trampoline/trap context/user stack
-        let (memory_set, ustack_base, entry_point) = MemorySet::from_elf(elf_data);
+        // Preserve the Agent Context Region when an Agent replaces its image.
+        let agent_pages = self
+            .inner_exclusive_access()
+            .agent
+            .map(|agent| agent.context_quota_pages);
+        let (memory_set, ustack_base, entry_point, context_region) =
+            if let Some(pages) = agent_pages {
+                let (memory_set, ustack_base, entry_point, context_base, context_size) =
+                    MemorySet::from_elf_with_agent_context(elf_data, pages);
+                (
+                    memory_set,
+                    ustack_base,
+                    entry_point,
+                    Some((context_base, context_size)),
+                )
+            } else {
+                let (memory_set, ustack_base, entry_point) = MemorySet::from_elf(elf_data);
+                (memory_set, ustack_base, entry_point, None)
+            };
         let new_token = memory_set.token();
-        // substitute memory_set
-        self.inner_exclusive_access().memory_set = memory_set;
+        {
+            let mut process_inner = self.inner_exclusive_access();
+            process_inner.memory_set = memory_set;
+            if let (Some(agent), Some((context_base, context_size))) =
+                (process_inner.agent.as_mut(), context_region)
+            {
+                agent.reset_context_region(context_base, context_size);
+            }
+        }
         // then we alloc user resource for main thread again
         // since memory_set has been changed
         let task = self.inner_exclusive_access().get_task(0);
@@ -218,6 +310,7 @@ impl ProcessControlBlock {
                     mutex_list: Vec::new(),
                     semaphore_list: Vec::new(),
                     condvar_list: Vec::new(),
+                    agent: parent.agent,
                 })
             },
         });
