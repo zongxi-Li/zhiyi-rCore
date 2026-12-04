@@ -34,6 +34,8 @@ const SYSCALL_EVENT_GET: usize = 3000;
 const SYSCALL_KEY_PRESSED: usize = 3001;
 const SYSCALL_AGENT_CREATE: usize = 4000;
 const SYSCALL_AGENT_INFO: usize = 4001;
+const SYSCALL_AGENT_DOMAIN_INFO: usize = 4002;
+const SYSCALL_AGENT_DOMAIN_RELEASE: usize = 4003;
 
 mod agent;
 mod fs;
@@ -91,6 +93,8 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         SYSCALL_KEY_PRESSED => sys_key_pressed(),
         SYSCALL_AGENT_CREATE => sys_agent_create(args[0], args[1], args[2]),
         SYSCALL_AGENT_INFO => sys_agent_info(args[0], args[1]),
+        SYSCALL_AGENT_DOMAIN_INFO => sys_agent_domain_info(args[0], args[1]),
+        SYSCALL_AGENT_DOMAIN_RELEASE => sys_agent_domain_release(args[0]),
         _ => panic!("Unsupported syscall_id: {}", syscall_id),
     }
 }
