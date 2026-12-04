@@ -1,0 +1,332 @@
+//! Kernel-managed logical identity and lifecycle for Agent execution domains.
+//!
+//! An AgentDomain is the durable kernel-side identity of an Agent. Processes
+//! are execution carriers attached to that identity; they may come and go
+//! without changing the logical Agent ID. Semantic planning and large context
+//! payloads remain in userspace.
+
+use crate::sync::UPIntrFreeCell;
+use alloc::collections::BTreeMap;
+use alloc::sync::Arc;
+use alloc::vec;
+use alloc::vec::Vec;
+use lazy_static::*;
+
+pub const AGENT_DOMAIN_ABI_VERSION: u32 = 1;
+pub const MAX_AGENT_DOMAINS: usize = 64;
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AgentDomainState {
+    Active = 0,
+    Degraded = 1,
+    Recoverable = 2,
+    Recovering = 3,
+    Completed = 4,
+    Failed = 5,
+}
+
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AgentProcessRole {
+    Primary = 0,
+    Worker = 1,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct AgentMember {
+    pid: usize,
+    generation: u64,
+    role: AgentProcessRole,
+}
+
+struct AgentDomainInner {
+    generation: u64,
+    state: AgentDomainState,
+    primary_pid: usize,
+    members: Vec<AgentMember>,
+    primary_exit_code: Option<i32>,
+    last_exit_code: Option<i32>,
+}
+
+pub struct AgentDomain {
+    id: u64,
+    owner_pid: usize,
+    inner: UPIntrFreeCell<AgentDomainInner>,
+}
+
+/// A per-process binding to a logical AgentDomain.
+#[derive(Clone)]
+pub struct AgentDomainBinding {
+    pub domain: Arc<AgentDomain>,
+    pub generation: u64,
+    pub role: AgentProcessRole,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct AgentDomainSnapshot {
+    pub domain_id: u64,
+    pub generation: u64,
+    pub state: AgentDomainState,
+    pub owner_pid: usize,
+    pub primary_pid: usize,
+    pub member_count: usize,
+    pub last_exit_code: i32,
+    pub has_exit_code: bool,
+}
+
+/// Stable userspace ABI for querying a process' logical AgentDomain.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AgentDomainInfo {
+    pub abi_version: u32,
+    pub state: u32,
+    pub domain_id: u64,
+    pub generation: u64,
+    pub process_generation: u64,
+    pub owner_pid: usize,
+    pub primary_pid: usize,
+    pub member_count: usize,
+    pub last_exit_code: i32,
+    pub has_exit_code: u32,
+}
+
+const _: () = {
+    use core::mem::{align_of, offset_of, size_of};
+    assert!(size_of::<AgentDomainInfo>() == 64 && align_of::<AgentDomainInfo>() == 8);
+    assert!(offset_of!(AgentDomainInfo, abi_version) == 0);
+    assert!(offset_of!(AgentDomainInfo, state) == 4);
+    assert!(offset_of!(AgentDomainInfo, domain_id) == 8);
+    assert!(offset_of!(AgentDomainInfo, generation) == 16);
+    assert!(offset_of!(AgentDomainInfo, process_generation) == 24);
+    assert!(offset_of!(AgentDomainInfo, owner_pid) == 32);
+    assert!(offset_of!(AgentDomainInfo, primary_pid) == 40);
+    assert!(offset_of!(AgentDomainInfo, member_count) == 48);
+    assert!(offset_of!(AgentDomainInfo, last_exit_code) == 56);
+    assert!(offset_of!(AgentDomainInfo, has_exit_code) == 60);
+};
+
+impl AgentDomain {
+    fn new(id: u64, owner_pid: usize, primary_pid: usize) -> Self {
+        Self {
+            id,
+            owner_pid,
+            inner: unsafe {
+                UPIntrFreeCell::new(AgentDomainInner {
+                    generation: 1,
+                    state: AgentDomainState::Active,
+                    primary_pid,
+                    members: vec![AgentMember {
+                        pid: primary_pid,
+                        generation: 1,
+                        role: AgentProcessRole::Primary,
+                    }],
+                    primary_exit_code: None,
+                    last_exit_code: None,
+                })
+            },
+        }
+    }
+
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    pub fn owner_pid(&self) -> usize {
+        self.owner_pid
+    }
+
+    pub fn snapshot(&self) -> AgentDomainSnapshot {
+        let inner = self.inner.exclusive_access();
+        AgentDomainSnapshot {
+            domain_id: self.id,
+            generation: inner.generation,
+            state: inner.state,
+            owner_pid: self.owner_pid,
+            primary_pid: inner.primary_pid,
+            member_count: inner.members.len(),
+            last_exit_code: inner.last_exit_code.unwrap_or(0),
+            has_exit_code: inner.last_exit_code.is_some(),
+        }
+    }
+
+    fn attach_member(
+        &self,
+        pid: usize,
+        generation: u64,
+        role: AgentProcessRole,
+    ) -> bool {
+        let mut inner = self.inner.exclusive_access();
+        if generation != inner.generation || inner.state != AgentDomainState::Active {
+            return false;
+        }
+        if inner.members.iter().any(|member| member.pid == pid) {
+            return false;
+        }
+        inner.members.push(AgentMember { pid, generation, role });
+        true
+    }
+
+    fn detach_member(
+        &self,
+        pid: usize,
+        generation: u64,
+        role: AgentProcessRole,
+        exit_code: i32,
+    ) {
+        let mut inner = self.inner.exclusive_access();
+        let position = inner
+            .members
+            .iter()
+            .position(|member| member.pid == pid && member.generation == generation);
+        let Some(position) = position else {
+            return;
+        };
+        let member = inner.members.remove(position);
+        if member.role != role {
+            return;
+        }
+        inner.last_exit_code = Some(exit_code);
+        if role == AgentProcessRole::Primary && generation == inner.generation {
+            inner.primary_pid = 0;
+            inner.primary_exit_code = Some(exit_code);
+        }
+        if inner.primary_pid != 0 {
+            inner.state = AgentDomainState::Active;
+        } else if inner.members.is_empty() {
+            let primary_exit = inner.primary_exit_code.unwrap_or(exit_code);
+            inner.state = if primary_exit == 0 {
+                AgentDomainState::Completed
+            } else {
+                AgentDomainState::Recoverable
+            };
+        } else {
+            inner.state = AgentDomainState::Degraded;
+        }
+    }
+
+    /// Begin a new process generation after a recoverable failure.
+    /// The caller must restore the semantic checkpoint before marking it active.
+    pub fn begin_recovery(self: &Arc<Self>, new_primary_pid: usize) -> Option<AgentDomainBinding> {
+        let mut inner = self.inner.exclusive_access();
+        if inner.state != AgentDomainState::Recoverable || !inner.members.is_empty() {
+            return None;
+        }
+        let generation = inner.generation.checked_add(1)?;
+        inner.generation = generation;
+        inner.state = AgentDomainState::Recovering;
+        inner.primary_pid = new_primary_pid;
+        inner.primary_exit_code = None;
+        inner.last_exit_code = None;
+        inner.members.push(AgentMember {
+            pid: new_primary_pid,
+            generation,
+            role: AgentProcessRole::Primary,
+        });
+        Some(AgentDomainBinding {
+            domain: Arc::clone(self),
+            generation,
+            role: AgentProcessRole::Primary,
+        })
+    }
+
+    pub fn mark_recovery_active(&self, generation: u64) -> bool {
+        let mut inner = self.inner.exclusive_access();
+        if inner.generation != generation || inner.state != AgentDomainState::Recovering {
+            return false;
+        }
+        inner.state = AgentDomainState::Active;
+        true
+    }
+
+    fn can_release(&self) -> bool {
+        let inner = self.inner.exclusive_access();
+        inner.members.is_empty()
+            && matches!(
+                inner.state,
+                AgentDomainState::Recoverable
+                    | AgentDomainState::Completed
+                    | AgentDomainState::Failed
+            )
+    }
+}
+
+impl AgentDomainBinding {
+    pub fn worker_binding(&self) -> Self {
+        Self {
+            domain: Arc::clone(&self.domain),
+            generation: self.generation,
+            role: AgentProcessRole::Worker,
+        }
+    }
+
+    pub fn attach_process(&self, pid: usize) -> bool {
+        self.domain.attach_member(pid, self.generation, self.role)
+    }
+
+    pub fn detach_process(&self, pid: usize, exit_code: i32) {
+        self.domain
+            .detach_member(pid, self.generation, self.role, exit_code);
+    }
+}
+
+struct AgentDomainManager {
+    next_id: u64,
+    domains: BTreeMap<u64, Arc<AgentDomain>>,
+}
+
+impl AgentDomainManager {
+    fn new() -> Self {
+        Self {
+            next_id: 1,
+            domains: BTreeMap::new(),
+        }
+    }
+}
+
+lazy_static! {
+    static ref AGENT_DOMAIN_MANAGER: UPIntrFreeCell<AgentDomainManager> =
+        unsafe { UPIntrFreeCell::new(AgentDomainManager::new()) };
+}
+
+pub fn create_agent_domain(owner_pid: usize, primary_pid: usize) -> Option<AgentDomainBinding> {
+    let mut manager = AGENT_DOMAIN_MANAGER.exclusive_access();
+    if manager.domains.len() >= MAX_AGENT_DOMAINS {
+        return None;
+    }
+    let id = manager.next_id;
+    manager.next_id = manager.next_id.checked_add(1)?;
+    let domain = Arc::new(AgentDomain::new(id, owner_pid, primary_pid));
+    manager.domains.insert(id, Arc::clone(&domain));
+    Some(AgentDomainBinding {
+        domain,
+        generation: 1,
+        role: AgentProcessRole::Primary,
+    })
+}
+
+/// Release a terminal domain. Active domains cannot be removed.
+pub fn release_agent_domain(domain_id: u64, owner_pid: usize) -> Result<(), isize> {
+    const ENOENT: isize = -2;
+    const EACCES: isize = -13;
+    const EBUSY: isize = -16;
+
+    let domain = {
+        let manager = AGENT_DOMAIN_MANAGER.exclusive_access();
+        manager.domains.get(&domain_id).cloned().ok_or(ENOENT)?
+    };
+    if domain.owner_pid() != owner_pid {
+        return Err(EACCES);
+    }
+    if !domain.can_release() {
+        return Err(EBUSY);
+    }
+    let mut manager = AGENT_DOMAIN_MANAGER.exclusive_access();
+    match manager.domains.get(&domain_id) {
+        Some(current) if Arc::ptr_eq(current, &domain) => {
+            manager.domains.remove(&domain_id);
+            Ok(())
+        }
+        _ => Err(ENOENT),
+    }
+}
