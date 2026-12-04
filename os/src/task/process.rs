@@ -304,6 +304,7 @@ impl ProcessControlBlock {
         let memory_set = MemorySet::from_existed_user(&parent.memory_set);
         // alloc a pid
         let pid = pid_alloc();
+        let child_pid = pid.0;
         let agent_domain = parent.agent_domain.as_ref().map(AgentDomainBinding::worker_binding);
         // copy fd table
         let mut new_fd_table: Vec<Option<Arc<dyn File + Send + Sync>>> = Vec::new();
@@ -338,7 +339,7 @@ impl ProcessControlBlock {
         });
         // Register the forked process as a worker in the same logical Agent domain.
         if let Some(binding) = agent_domain.as_ref() {
-            if !binding.attach_process(pid.0) {
+            if !binding.attach_process(child_pid) {
                 return Err(-11);
             }
         }
