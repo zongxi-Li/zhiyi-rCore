@@ -2,6 +2,8 @@ use super::{FrameTracker, PhysAddr, PhysPageNum, StepByOne, VirtAddr, VirtPageNu
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
+use crate::config::{PAGE_SIZE, USER_VA_END};
+use core::ptr::copy_nonoverlapping;
 use bitflags::*;
 
 bitflags! {
@@ -193,6 +195,93 @@ pub fn translated_refmut<T>(token: usize, ptr: *mut T) -> &'static mut T {
         .translate_va(VirtAddr::from(va))
         .unwrap()
         .get_mut()
+}
+
+fn user_range_end(start: usize, len: usize) -> Result<usize, isize> {
+    start.checked_add(len)
+        .filter(|&end| start != 0 && end <= USER_VA_END)
+        .ok_or(-14)
+}
+
+fn user_page(table: &PageTable, address: usize, required: PTEFlags) -> Result<*mut u8, isize> {
+    let va = VirtAddr::from(address);
+    let pte = table.translate(va.floor()).ok_or(-14isize)?;
+    if !pte.flags().contains(PTEFlags::V | PTEFlags::U | required) {
+        return Err(-14);
+    }
+    let physical = usize::from(PhysAddr::from(pte.ppn())) + va.page_offset();
+    Ok(physical as *mut u8)
+}
+
+fn page_chunk(address: usize, end: usize) -> usize {
+    (PAGE_SIZE - address % PAGE_SIZE).min(end - address)
+}
+
+/// Copy bytes from readable user pages without creating references to whole frames.
+pub fn try_copy_from_user(token: usize, src: *const u8, dst: &mut [u8]) -> Result<(), isize> {
+    if dst.is_empty() {
+        return Ok(());
+    }
+    let start = src as usize;
+    let end = user_range_end(start, dst.len())?;
+    let table = PageTable::from_token(token);
+    let mut address = start;
+    while address < end {
+        let source = user_page(&table, address, PTEFlags::R)?;
+        let len = page_chunk(address, end);
+        // The checked leaf maps an owned user frame. dst is a separate kernel buffer.
+        unsafe { copy_nonoverlapping(source, dst.as_mut_ptr().add(address - start), len) };
+        address += len;
+    }
+    Ok(())
+}
+
+/// Validate the complete output range before writing any bytes.
+pub fn try_copy_to_user(token: usize, dst: *mut u8, src: &[u8]) -> Result<(), isize> {
+    if src.is_empty() {
+        return Ok(());
+    }
+    let start = dst as usize;
+    let end = user_range_end(start, src.len())?;
+    let table = PageTable::from_token(token);
+    let mut address = start;
+    while address < end {
+        user_page(&table, address, PTEFlags::R | PTEFlags::W)?;
+        address += page_chunk(address, end);
+    }
+    // No scheduling or address-space mutation occurs between validation and copying.
+    address = start;
+    while address < end {
+        let target = user_page(&table, address, PTEFlags::R | PTEFlags::W)?;
+        let len = page_chunk(address, end);
+        // The checked leaf maps an owned user frame. src is a separate kernel buffer.
+        unsafe { copy_nonoverlapping(src.as_ptr().add(address - start), target, len) };
+        address += len;
+    }
+    Ok(())
+}
+
+/// Read a NUL-terminated user string with an explicit maximum length.
+pub fn translated_str_checked(
+    token: usize,
+    ptr: *const u8,
+    max_len: usize,
+) -> Result<String, isize> {
+    if ptr.is_null() {
+        return Err(-14);
+    }
+    let base = ptr as usize;
+    let mut bytes = Vec::new();
+    for offset in 0..max_len {
+        let address = base.checked_add(offset).ok_or(-14isize)?;
+        let mut byte = [0u8; 1];
+        try_copy_from_user(token, address as *const u8, &mut byte)?;
+        if byte[0] == 0 {
+            return String::from_utf8(bytes).map_err(|_| -22);
+        }
+        bytes.push(byte[0]);
+    }
+    Err(-36)
 }
 
 pub struct UserBuffer {

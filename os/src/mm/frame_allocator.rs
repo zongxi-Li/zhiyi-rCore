@@ -108,6 +108,11 @@ pub fn init_frame_allocator() {
     );
 }
 
+pub fn frames_available() -> usize {
+    let allocator = FRAME_ALLOCATOR.exclusive_access();
+    allocator.end - allocator.current + allocator.recycled.len()
+}
+
 pub fn frame_alloc() -> Option<FrameTracker> {
     FRAME_ALLOCATOR
         .exclusive_access()

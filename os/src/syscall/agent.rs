@@ -1,0 +1,125 @@
+//! Agent process creation and metadata syscalls.
+use crate::agent::{
+    AgentInfo, AgentProcessConfig, AgentType, AGENT_ABI_VERSION,
+    DEFAULT_CONTEXT_PAGES, MAX_AGENT_CONTEXT_PAGES, MAX_AGENT_PATH_LEN,
+};
+use crate::fs::{open_file, OpenFlags};
+use crate::mm::{translated_str_checked, try_copy_to_user};
+use crate::task::{
+    current_process, current_user_token, ProcessControlBlock,
+};
+use alloc::sync::Arc;
+use core::mem::size_of;
+
+const EACCES: isize = -13;
+const EFAULT: isize = -14;
+const EINVAL: isize = -22;
+const ENOENT: isize = -2;
+
+/// Create a child Agent from an ELF application in the root filesystem.
+/// Arguments: path pointer, AgentType value, Context page quota.
+pub fn sys_agent_create(path_ptr: usize, agent_type_raw: usize, context_pages: usize) -> isize {
+    if path_ptr == 0 {
+        return EFAULT;
+    }
+    let token = current_user_token();
+    let path = match translated_str_checked(
+        token,
+        path_ptr as *const u8,
+        MAX_AGENT_PATH_LEN,
+    ) {
+        Ok(path) if !path.is_empty() => path,
+        Ok(_) => return EINVAL,
+        Err(error) => return error,
+    };
+    let agent_type = match AgentType::from_raw(agent_type_raw) {
+        Some(value) => value,
+        None => return EINVAL,
+    };
+    let pages = if context_pages == 0 {
+        DEFAULT_CONTEXT_PAGES
+    } else {
+        context_pages
+    };
+    if pages == 0 || pages > MAX_AGENT_CONTEXT_PAGES {
+        return EINVAL;
+    }
+
+    let inode = match open_file(path.as_str(), OpenFlags::RDONLY) {
+        Some(inode) => inode,
+        None => return ENOENT,
+    };
+    let elf_data = inode.read_all();
+
+    let parent = current_process();
+    let config = AgentProcessConfig {
+        agent_type,
+        context_pages: pages,
+    };
+    match ProcessControlBlock::new_agent(&elf_data, config, parent) {
+        Ok(child) => child.getpid() as isize,
+        Err(error) => error,
+    }
+}
+
+/// Query self with pid=0, or one of the caller's direct child Agents.
+/// context_base is a virtual address in the target process, not the caller.
+pub fn sys_agent_info(pid: usize, info_ptr: usize) -> isize {
+    if info_ptr == 0 {
+        return EFAULT;
+    }
+
+    let caller = current_process();
+    let target_pid = if pid == 0 { caller.getpid() } else { pid };
+    let target = if target_pid == caller.getpid() {
+        Arc::clone(&caller)
+    } else {
+        let child = {
+            let caller_inner = caller.inner_exclusive_access();
+            caller_inner
+                .children
+                .iter()
+                .find(|child| child.getpid() == target_pid)
+                .cloned()
+        };
+        match child {
+            Some(process) => process,
+            None => return EACCES,
+        }
+    };
+
+    let agent = {
+        let target_inner = target.inner_exclusive_access();
+        if target_inner.is_zombie {
+            return ENOENT;
+        }
+        match target_inner.agent {
+            Some(agent) => agent,
+            None => return EINVAL,
+        }
+    };
+    let info = AgentInfo {
+        abi_version: AGENT_ABI_VERSION,
+        reserved: 0,
+        pid: target_pid,
+        agent_type: agent.agent_type as u32,
+        loop_state: agent.loop_state as u32,
+        heartbeat_interval_ms: agent.heartbeat_interval_ms,
+        context_base: agent.context.base,
+        context_size: agent.context.size,
+        context_pages: agent.context.pages,
+        context_count: agent.context.count,
+        context_version: agent.context.version,
+    };
+    // The ABI explicitly initializes all 72 bytes, including the reserved field.
+    let bytes = unsafe {
+        core::slice::from_raw_parts(
+            (&info as *const AgentInfo).cast::<u8>(),
+            size_of::<AgentInfo>(),
+        )
+    };
+    match try_copy_to_user(current_user_token(), info_ptr as *mut u8, bytes) {
+        Ok(()) => 0,
+        Err(error) => error,
+    }
+}
