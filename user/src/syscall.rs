@@ -37,6 +37,7 @@ const SYSCALL_AGENT_INFO: usize = 4001;
 const SYSCALL_AGENT_DOMAIN_INFO: usize = 4002;
 const SYSCALL_AGENT_DOMAIN_RELEASE: usize = 4003;
 const SYSCALL_AGENT_DOMAIN_INFO_BY_ID: usize = 4004;
+const SYSCALL_CAPABILITY: usize = 4100;
 
 use alloc::vec::Vec;
 use crate::agent::{AgentDomainInfo, AgentInfo, AgentType};
@@ -252,4 +253,12 @@ pub fn sys_agent_domain_info_by_id(domain_id: u64, info: &mut AgentDomainInfo) -
 /// Release a completed or recoverable AgentDomain owned by the caller.
 pub fn sys_agent_domain_release(domain_id: u64) -> isize {
     syscall(SYSCALL_AGENT_DOMAIN_RELEASE, [domain_id as usize, 0, 0])
+}
+
+pub(crate) fn sys_capability(
+    version: usize,
+    operation: usize,
+    request: &crate::capability::CapabilityRequest,
+) -> isize {
+    syscall(SYSCALL_CAPABILITY, [version, operation, core::ptr::from_ref(request) as usize])
 }

@@ -124,6 +124,7 @@ pub fn exit_current_and_run_next(exit_code: i32) {
         if let Some(binding) = domain_binding {
             binding.detach_process(pid, exit_code);
         }
+        crate::capability::process_exited(process.capability_space);
         agent_domain_owner_exited(&process);
         recycle_res.clear();
 

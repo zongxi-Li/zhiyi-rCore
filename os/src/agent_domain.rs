@@ -143,8 +143,54 @@ impl AgentDomain {
         self.id
     }
 
-    fn is_owned_by(&self, process: &Arc<ProcessControlBlock>) -> bool {
+    pub(crate) fn is_owned_by(&self, process: &Arc<ProcessControlBlock>) -> bool {
         self.inner.exclusive_access().owned_by(process)
+    }
+
+    pub(crate) fn has_live_member(self: &Arc<Self>, process: &Arc<ProcessControlBlock>) -> bool {
+        let pcb = process.inner_exclusive_access();
+        let Some(binding) = pcb.agent_domain.as_ref() else { return false };
+        if pcb.is_zombie || !Arc::ptr_eq(&binding.domain, self) {
+            return false;
+        }
+        let inner = self.inner.exclusive_access();
+        binding.generation == inner.generation && inner.members.iter().any(|member| {
+            member.pid == process.getpid() && member.generation == inner.generation
+                && member.role == binding.role
+        })
+    }
+
+    /// Rotate the active permission epoch without restarting existing members.
+    pub(crate) fn rotate(self: &Arc<Self>, expected: u64)
+        -> Result<u64, isize>
+    {
+        let mut inner = self.inner.exclusive_access();
+        if inner.generation != expected {
+            return Err(-116);
+        }
+        if inner.state != AgentDomainState::Active {
+            return Err(EBUSY);
+        }
+        let generation = expected.checked_add(1).filter(|generation| *generation <= isize::MAX as u64)
+            .ok_or(-75isize)?;
+        // Interrupts remain masked across both passes, including PID resolution.
+        for member in &inner.members {
+            let process = crate::task::pid2process(member.pid).ok_or(-116isize)?;
+            let pcb = process.inner_exclusive_access();
+            let binding = pcb.agent_domain.as_ref().ok_or(-116isize)?;
+            if pcb.is_zombie || binding.generation != expected || member.generation != expected
+                || binding.role != member.role || !Arc::ptr_eq(&binding.domain, self) {
+                return Err(-116);
+            }
+        }
+        for member in &mut inner.members {
+            let process = crate::task::pid2process(member.pid).expect("validated live member");
+            let mut pcb = process.inner_exclusive_access();
+            pcb.agent_domain.as_mut().unwrap().generation = generation;
+            member.generation = generation;
+        }
+        inner.generation = generation;
+        Ok(generation)
     }
 
     /// Forget the creator and indicate whether there are any members left to drain.
@@ -292,7 +338,9 @@ impl AgentDomainBinding {
     pub fn detach_process(&self, pid: usize, exit_code: i32) {
         if self.domain.detach_member(pid, self.generation, self.role, exit_code) {
             // detach_member has released the domain borrow before taking the registry lock.
-            AGENT_DOMAIN_MANAGER.exclusive_access().domains.remove(&self.domain.id());
+            let id = self.domain.id();
+            AGENT_DOMAIN_MANAGER.exclusive_access().domains.remove(&id);
+            crate::capability::domain_removed(id);
         }
     }
 }
@@ -340,7 +388,14 @@ pub fn agent_domain_owner_exited(owner: &Arc<ProcessControlBlock>) {
     AGENT_DOMAIN_MANAGER
         .exclusive_access()
         .domains
-        .retain(|_, domain| !domain.orphan_if_owned_by(owner));
+        .retain(|id, domain| {
+            if domain.orphan_if_owned_by(owner) {
+                crate::capability::domain_removed(*id);
+                false
+            } else {
+                true
+            }
+        });
 }
 
 const ENOENT: isize = -2;
@@ -374,5 +429,10 @@ pub fn release_agent_domain(domain_id: u64, owner: &Arc<ProcessControlBlock>) ->
         return Err(EBUSY);
     }
     manager.domains.remove(&domain_id);
+    crate::capability::domain_removed(domain_id);
     Ok(())
+}
+
+pub(crate) fn find_domain(id: u64) -> Option<Arc<AgentDomain>> {
+    AGENT_DOMAIN_MANAGER.exclusive_access().domains.get(&id).cloned()
 }

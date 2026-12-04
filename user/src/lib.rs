@@ -10,6 +10,7 @@ macro_rules! linker_symbol_addr {
 #[macro_use]
 pub mod console;
 mod agent;
+pub mod capability;
 mod file;
 mod io;
 mod lang_items;

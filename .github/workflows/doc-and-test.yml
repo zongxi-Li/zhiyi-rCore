@@ -73,3 +73,7 @@ jobs:
       - name: Run Agent Domain smoke
         run: python3 os/scripts/agent-phase1-verify.py --mode smoke --repeats 1
         timeout-minutes: 10
+
+      - name: Run Agent Capability smoke
+        run: python3 os/scripts/agent-phase1-verify.py --mode capability --repeats 1
+        timeout-minutes: 10

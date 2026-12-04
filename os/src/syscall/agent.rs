@@ -174,7 +174,7 @@ pub fn sys_agent_domain_info_by_id(domain_id: usize, info_ptr: usize) -> isize {
     }
 }
 
-fn copy_agent_domain_info(
+pub(super) fn copy_agent_domain_info(
     info_ptr: usize,
     snapshot: AgentDomainSnapshot,
     process_generation: u64,

@@ -23,6 +23,7 @@ mod board;
 mod console;
 mod agent;
 mod agent_domain;
+mod capability;
 mod config;
 mod device_tree;
 mod drivers;

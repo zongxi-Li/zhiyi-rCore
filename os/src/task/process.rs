@@ -1,3 +1,4 @@
+use crate::capability::CapabilitySpace;
 use super::TaskControlBlock;
 use super::id::RecycleAllocator;
 use super::manager::insert_into_pid2process;
@@ -18,6 +19,7 @@ use alloc::vec::Vec;
 pub struct ProcessControlBlock {
     // immutable
     pub pid: PidHandle,
+    pub capability_space: CapabilitySpace,
     // mutable
     inner: UPIntrFreeCell<ProcessControlBlockInner>,
 }
@@ -84,6 +86,7 @@ impl ProcessControlBlock {
         let pid_handle = pid_alloc();
         let process = Arc::new(Self {
             pid: pid_handle,
+            capability_space: CapabilitySpace::new(),
             inner: unsafe {
                 UPIntrFreeCell::new(ProcessControlBlockInner {
                     is_zombie: false,
@@ -152,6 +155,7 @@ impl ProcessControlBlock {
         let agent = AgentControlBlock::new(config, context_base, context_size);
         let process = Arc::new(Self {
             pid: pid_handle,
+            capability_space: CapabilitySpace::new(),
             inner: unsafe {
                 UPIntrFreeCell::new(ProcessControlBlockInner {
                     is_zombie: false,
@@ -318,6 +322,7 @@ impl ProcessControlBlock {
         // create child process pcb
         let child = Arc::new(Self {
             pid,
+            capability_space: CapabilitySpace::new(),
             inner: unsafe {
                 UPIntrFreeCell::new(ProcessControlBlockInner {
                     is_zombie: false,

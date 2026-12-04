@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run from rcore-dev with UID 1000 and CARGO_HOME=/tmp/agent-os-cargo-1000."""
+"""Run the rCore regression suite and Agent smoke programs in QEMU."""
 import argparse
 import hashlib
 import json
@@ -11,7 +11,7 @@ import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-LOGS = ROOT / "os/target/phase1-acceptance"
+LOGS = ROOT / "os/target/phase3-acceptance"
 
 
 def capture(*args):
@@ -22,6 +22,7 @@ def run_qemu(mode, repeats):
     command = ["make", "-C", "os", "run"]
     if mode == "suite":
         command.append("TEST=1")
+    app = {"smoke": b"agent_smoke", "capability": b"cap_smoke"}.get(mode)
     path = LOGS / (mode + ".log")
     process = subprocess.Popen(
         command, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -46,9 +47,9 @@ def run_qemu(mode, repeats):
                 log.flush()
                 output.extend(chunk)
                 prompts = output.count(b">> ")
-                if mode == "smoke":
+                if app is not None:
                     if prompts > sent and sent < repeats:
-                        process.stdin.write(b"agent_smoke\n")
+                        process.stdin.write(app + b"\n")
                         process.stdin.flush()
                         sent += 1
                     if prompts > repeats:
@@ -58,6 +59,14 @@ def run_qemu(mode, repeats):
                 if code is None and not timed_out:
                     code = process.wait(timeout=5)
                 passed = b"Usertests passed!" in output and code == 0 and not timed_out
+            elif mode == "capability":
+                passed = (
+                    not timed_out and output.count(b"[capability-smoke] PASS") == repeats
+                    and output.count(b"[capability-smoke] delegated query and revocation verified") == repeats
+                    and output.count(b"[capability-smoke] epoch fencing and parent-exit cleanup verified") == repeats
+                    and b"Panicked" not in output and b"panicked at" not in output
+                    and output.count(b">> ") > repeats
+                )
             else:
                 passed = (
                     not timed_out and output.count(b"[agent-smoke] PASS") == repeats
@@ -80,7 +89,7 @@ def run_qemu(mode, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("all", "suite", "smoke"), default="all")
+    parser.add_argument("--mode", choices=("all", "suite", "smoke", "capability"), default="all")
     parser.add_argument("--repeats", type=int, default=3)
     options = parser.parse_args()
     if options.repeats < 1:
@@ -118,6 +127,8 @@ def main():
         results.append(run_qemu("suite", options.repeats))
     if options.mode in ("all", "smoke"):
         results.append(run_qemu("smoke", options.repeats))
+    if options.mode in ("all", "capability"):
+        results.append(run_qemu("capability", options.repeats))
     metadata["results"] = results
     (LOGS / "result.json").write_text(json.dumps(metadata, indent=2) + "\n")
     return 0 if all(result["passed"] for result in results) else 1
