@@ -67,10 +67,11 @@ release 只允许 owner 调用，且 Domain 必须无活动成员并处于 Recov
 
 1. 普通进程查询自身 Domain 返回 EINVAL。
 2. Agent 创建后获得非零 Domain ID，generation=1，成员数为 1。
-3. 活跃 Domain 无法 release，返回 EBUSY。
-4. Agent 正常退出后，Domain 变为 Completed，成员数为 0，退出码为 0。
-5. waitpid 回收子进程后，owner 可以 release Domain。
-6. 原 AgentInfo ABI v1 与既有边界测试保持不变。
+3. Agent fork Worker 后成员数变为 2；Worker 退出后成员数回到 1。
+4. 活跃 Domain 无法 release，返回 EBUSY。
+5. Agent 正常退出后，Domain 变为 Completed，成员数为 0，退出码为 0。
+6. waitpid 回收子进程后，owner 可以 release Domain。
+7. 原 AgentInfo ABI v1 与既有边界测试保持不变。
 
 在 Docker 开发容器中执行：
 
