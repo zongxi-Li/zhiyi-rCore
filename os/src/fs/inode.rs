@@ -28,18 +28,25 @@ impl OSInode {
         }
     }
     pub fn read_all(&self) -> Vec<u8> {
+        self.try_read_all().expect("read init image")
+    }
+
+    pub fn try_read_all(&self) -> Result<Vec<u8>, isize> {
         let mut inner = self.inner.exclusive_access();
         let mut buffer = [0u8; 512];
         let mut v: Vec<u8> = Vec::new();
+        let mut offset = inner.offset;
         loop {
-            let len = inner.inode.read_at(inner.offset, &mut buffer);
+            let len = inner.inode.read_at(offset, &mut buffer);
             if len == 0 {
                 break;
             }
-            inner.offset += len;
+            v.try_reserve(len).map_err(|_| -12isize)?;
+            offset += len;
             v.extend_from_slice(&buffer[..len]);
         }
-        v
+        inner.offset = offset;
+        Ok(v)
     }
 }
 

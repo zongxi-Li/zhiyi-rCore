@@ -1,5 +1,7 @@
 use super::ProcessControlBlock;
-use crate::config::{KERNEL_STACK_SIZE, PAGE_SIZE, TRAMPOLINE, TRAP_CONTEXT_BASE, USER_STACK_SIZE};
+use crate::config::{
+    KERNEL_STACK_SIZE, PAGE_SIZE, TRAMPOLINE, TRAP_CONTEXT_BASE, USER_STACK_SIZE, USER_VA_END,
+};
 use crate::mm::{KERNEL_SPACE, MapPermission, PhysPageNum, VirtAddr};
 use crate::sync::UPIntrFreeCell;
 use alloc::{
@@ -9,6 +11,7 @@ use alloc::{
 use lazy_static::*;
 
 pub struct RecycleAllocator {
+    start: usize,
     current: usize,
     recycled: Vec<usize>,
 }
@@ -19,17 +22,22 @@ impl RecycleAllocator {
     }
     pub fn new_start(current: usize) -> Self {
         RecycleAllocator {
+            start: current,
             current,
             recycled: Vec::new(),
         }
     }
-    pub fn alloc(&mut self) -> usize {
+    pub fn try_alloc(&mut self) -> Result<usize, isize> {
         if let Some(id) = self.recycled.pop() {
-            id
-        } else {
-            self.current += 1;
-            self.current - 1
+            return Ok(id);
         }
+        // Reserve space to return every issued ID, even during rollback.
+        self.recycled
+            .try_reserve(self.current - self.start + 1)
+            .map_err(|_| -12isize)?;
+        let id = self.current;
+        self.current = id.checked_add(1).ok_or(-75isize)?;
+        Ok(id)
     }
     pub fn dealloc(&mut self, id: usize) {
         assert!(id < self.current);
@@ -51,15 +59,29 @@ lazy_static! {
 
 pub const IDLE_PID: usize = 1;
 
-pub struct PidHandle(pub usize);
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ProcessIdentity {
+    pub pid: usize,
+    pub instance: u64,
+}
 
-pub fn pid_alloc() -> PidHandle {
-    PidHandle(PID_ALLOCATOR.exclusive_access().alloc())
+pub struct PidHandle(pub ProcessIdentity);
+
+pub fn pid_alloc() -> Result<PidHandle, isize> {
+    static NEXT_INSTANCE: UPIntrFreeCell<u64> = unsafe { UPIntrFreeCell::new(1) };
+    let mut next = NEXT_INSTANCE.exclusive_access();
+    let instance = *next;
+    if instance > isize::MAX as u64 {
+        return Err(-75);
+    }
+    let pid = PID_ALLOCATOR.exclusive_access().try_alloc()?;
+    *next += 1;
+    Ok(PidHandle(ProcessIdentity { pid, instance }))
 }
 
 impl Drop for PidHandle {
     fn drop(&mut self) {
-        PID_ALLOCATOR.exclusive_access().dealloc(self.0);
+        PID_ALLOCATOR.exclusive_access().dealloc(self.0.pid);
     }
 }
 
@@ -72,15 +94,16 @@ pub fn kernel_stack_position(kstack_id: usize) -> (usize, usize) {
 
 pub struct KernelStack(pub usize);
 
-pub fn kstack_alloc() -> KernelStack {
-    let kstack_id = KSTACK_ALLOCATOR.exclusive_access().alloc();
-    let (kstack_bottom, kstack_top) = kernel_stack_position(kstack_id);
-    KERNEL_SPACE.exclusive_access().insert_framed_area(
-        kstack_bottom.into(),
-        kstack_top.into(),
+pub fn kstack_alloc() -> Result<KernelStack, isize> {
+    let id = KSTACK_ALLOCATOR.exclusive_access().try_alloc()?;
+    let stack = KernelStack(id);
+    let (bottom, top) = kernel_stack_position(id);
+    KERNEL_SPACE.exclusive_access().try_insert_framed_area(
+        bottom.into(),
+        top.into(),
         MapPermission::R | MapPermission::W,
-    );
-    KernelStack(kstack_id)
+    )?;
+    Ok(stack)
 }
 
 impl Drop for KernelStack {
@@ -90,6 +113,7 @@ impl Drop for KernelStack {
         KERNEL_SPACE
             .exclusive_access()
             .remove_area_with_start_vpn(kernel_stack_bottom_va.into());
+        unsafe { core::arch::asm!("sfence.vma") };
         KSTACK_ALLOCATOR.exclusive_access().dealloc(self.0);
     }
 }
@@ -128,46 +152,59 @@ fn ustack_bottom_from_tid(ustack_base: usize, tid: usize) -> usize {
 }
 
 impl TaskUserRes {
-    pub fn new(
-        process: Arc<ProcessControlBlock>,
+    pub fn try_new(
+        process: &Arc<ProcessControlBlock>,
         ustack_base: usize,
         alloc_user_res: bool,
-    ) -> Self {
-        let tid = process.inner_exclusive_access().alloc_tid();
-        let task_user_res = Self {
+    ) -> Result<Self, isize> {
+        let mut inner = process.inner_exclusive_access();
+        let tid = inner.task_res_allocator.try_alloc()?;
+        let slots = tid.saturating_add(1).saturating_sub(inner.tasks.len());
+        if inner.tasks.try_reserve(slots).is_err() {
+            inner.dealloc_tid(tid);
+            return Err(-12);
+        }
+        if alloc_user_res {
+            if let Err(error) = Self::try_map(&mut inner.memory_set, ustack_base, tid) {
+                inner.dealloc_tid(tid);
+                return Err(error);
+            }
+        }
+        Ok(Self {
             tid,
             ustack_base,
-            process: Arc::downgrade(&process),
-        };
-        if alloc_user_res {
-            task_user_res.alloc_user_res();
-        }
-        task_user_res
+            process: Arc::downgrade(process),
+        })
     }
 
-    pub fn alloc_user_res(&self) {
-        let process = self.process.upgrade().unwrap();
-        let mut process_inner = process.inner_exclusive_access();
-        // alloc user stack
-        let ustack_bottom = ustack_bottom_from_tid(self.ustack_base, self.tid);
-        let ustack_top = ustack_bottom + USER_STACK_SIZE;
-        process_inner.memory_set.insert_framed_area(
-            ustack_bottom.into(),
-            ustack_top.into(),
+    pub fn try_map(
+        memory: &mut crate::mm::MemorySet,
+        base: usize,
+        tid: usize,
+    ) -> Result<(), isize> {
+        let bottom = ustack_bottom_from_tid(base, tid);
+        let top = bottom + USER_STACK_SIZE;
+        if top > USER_VA_END {
+            return Err(-12);
+        }
+        memory.try_insert_framed_area(
+            bottom.into(),
+            top.into(),
             MapPermission::R | MapPermission::W | MapPermission::U,
-        );
-        // alloc trap_cx
-        let trap_cx_bottom = trap_cx_bottom_from_tid(self.tid);
-        let trap_cx_top = trap_cx_bottom + PAGE_SIZE;
-        process_inner.memory_set.insert_framed_area(
-            trap_cx_bottom.into(),
-            trap_cx_top.into(),
+        )?;
+        let trap_bottom = trap_cx_bottom_from_tid(tid);
+        if let Err(error) = memory.try_insert_framed_area(
+            trap_bottom.into(),
+            (trap_bottom + PAGE_SIZE).into(),
             MapPermission::R | MapPermission::W,
-        );
+        ) {
+            memory.remove_area_with_start_vpn(VirtAddr::from(bottom).into());
+            return Err(error);
+        }
+        Ok(())
     }
 
     fn dealloc_user_res(&self) {
-        // dealloc tid
         let process = self.process.upgrade().unwrap();
         let mut process_inner = process.inner_exclusive_access();
         // dealloc ustack manually
@@ -180,22 +217,6 @@ impl TaskUserRes {
         process_inner
             .memory_set
             .remove_area_with_start_vpn(trap_cx_bottom_va.into());
-    }
-
-    #[allow(unused)]
-    pub fn alloc_tid(&mut self) {
-        self.tid = self
-            .process
-            .upgrade()
-            .unwrap()
-            .inner_exclusive_access()
-            .alloc_tid();
-    }
-
-    pub fn dealloc_tid(&self) {
-        let process = self.process.upgrade().unwrap();
-        let mut process_inner = process.inner_exclusive_access();
-        process_inner.dealloc_tid(self.tid);
     }
 
     pub fn trap_cx_user_va(&self) -> usize {
@@ -223,7 +244,12 @@ impl TaskUserRes {
 
 impl Drop for TaskUserRes {
     fn drop(&mut self) {
-        self.dealloc_tid();
         self.dealloc_user_res();
     }
+}
+
+#[cfg(feature = "agent-domain-test")]
+pub fn live_kernel_stacks() -> usize {
+    let allocator = KSTACK_ALLOCATOR.exclusive_access();
+    allocator.current - allocator.recycled.len()
 }

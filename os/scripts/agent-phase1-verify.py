@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run from rcore-dev with UID 1000 and CARGO_HOME=/tmp/agent-os-cargo-1000."""
+"""Run the rCore and Agent acceptance suites with the repository QEMU toolchain."""
 import argparse
 import hashlib
 import json
@@ -22,6 +22,10 @@ def run_qemu(mode, repeats):
     command = ["make", "-C", "os", "run"]
     if mode == "suite":
         command.append("TEST=1")
+    if mode == "lifecycle":
+        command.append("AGENT_DOMAIN_TEST=1")
+    app = {"smoke": b"agent_smoke", "lifecycle": b"agent_lifecycle"}.get(mode)
+    count = repeats if mode == "smoke" else 1
     path = LOGS / (mode + ".log")
     process = subprocess.Popen(
         command, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -46,18 +50,27 @@ def run_qemu(mode, repeats):
                 log.flush()
                 output.extend(chunk)
                 prompts = output.count(b">> ")
-                if mode == "smoke":
-                    if prompts > sent and sent < repeats:
-                        process.stdin.write(b"agent_smoke\n")
+                if app is not None:
+                    if prompts > sent and sent < count:
+                        process.stdin.write(app + b"\n")
                         process.stdin.flush()
                         sent += 1
-                    if prompts > repeats:
+                    if prompts > count:
                         break
             if mode == "suite":
                 code = process.poll()
                 if code is None and not timed_out:
                     code = process.wait(timeout=5)
                 passed = b"Usertests passed!" in output and code == 0 and not timed_out
+            elif mode == "lifecycle":
+                passed = (
+                    not timed_out and output.count(b"[agent-domain] PASS") == 1
+                    and output.count(b"[agent-domain] cycle ") == 3
+                    and output.count(b"[agent-domain] handover and generation fencing passed") == 3
+                    and b"[agent-domain] registry saturation and rollback passed" in output
+                    and b"Panicked" not in output and b"panicked at" not in output
+                    and output.count(b">> ") > count
+                )
             else:
                 passed = (
                     not timed_out and output.count(b"[agent-smoke] PASS") == repeats
@@ -80,7 +93,7 @@ def run_qemu(mode, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("all", "suite", "smoke"), default="all")
+    parser.add_argument("--mode", choices=("all", "suite", "smoke", "lifecycle"), default="all")
     parser.add_argument("--repeats", type=int, default=3)
     options = parser.parse_args()
     if options.repeats < 1:
@@ -116,6 +129,8 @@ def main():
     results = []
     if options.mode in ("all", "suite"):
         results.append(run_qemu("suite", options.repeats))
+    if options.mode in ("all", "lifecycle"):
+        results.append(run_qemu("lifecycle", options.repeats))
     if options.mode in ("all", "smoke"):
         results.append(run_qemu("smoke", options.repeats))
     metadata["results"] = results

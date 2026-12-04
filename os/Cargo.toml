@@ -22,5 +22,8 @@ log = "0.4"
 sbi-rt = { version = "0.0.2", features = ["legacy"] }
 fdt = "0.2.0-alpha2"
 
+[features]
+agent-domain-test = []
+
 [profile.release]
 debug = true

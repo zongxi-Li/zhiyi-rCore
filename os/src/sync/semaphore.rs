@@ -1,5 +1,8 @@
 use crate::sync::UPIntrFreeCell;
-use crate::task::{TaskControlBlock, block_current_and_run_next, current_task, wakeup_task};
+use crate::task::{
+    TaskControlBlock, block_current_task, current_exit_requested, current_task, schedule,
+    wakeup_task,
+};
 use alloc::{collections::VecDeque, sync::Arc};
 
 pub struct Semaphore {
@@ -38,8 +41,21 @@ impl Semaphore {
         inner.count -= 1;
         if inner.count < 0 {
             inner.wait_queue.push_back(current_task().unwrap());
+            let cx = block_current_task(true);
             drop(inner);
-            block_current_and_run_next();
+            schedule(cx);
+            if current_exit_requested().is_some() {
+                let current = current_task().unwrap();
+                let mut inner = self.inner.exclusive_access();
+                if let Some(index) = inner
+                    .wait_queue
+                    .iter()
+                    .position(|task| Arc::ptr_eq(task, &current))
+                {
+                    inner.wait_queue.remove(index);
+                    inner.count += 1;
+                }
+            }
         }
     }
 }

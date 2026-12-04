@@ -37,6 +37,10 @@ const SYSCALL_AGENT_INFO: usize = 4001;
 const SYSCALL_AGENT_DOMAIN_INFO: usize = 4002;
 const SYSCALL_AGENT_DOMAIN_RELEASE: usize = 4003;
 const SYSCALL_AGENT_DOMAIN_INFO_BY_ID: usize = 4004;
+const SYSCALL_AGENT_PROCESS_INSTANCE: usize = 4005;
+const SYSCALL_AGENT_DOMAIN_TRANSFER: usize = 4006;
+const SYSCALL_AGENT_DOMAIN_CLOSE: usize = 4007;
+const SYSCALL_AGENT_DOMAIN_RELEASE_FENCED: usize = 4008;
 
 mod agent;
 mod fs;
@@ -97,6 +101,14 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         SYSCALL_AGENT_DOMAIN_INFO => sys_agent_domain_info(args[0], args[1]),
         SYSCALL_AGENT_DOMAIN_RELEASE => sys_agent_domain_release(args[0]),
         SYSCALL_AGENT_DOMAIN_INFO_BY_ID => sys_agent_domain_info_by_id(args[0], args[1]),
+        SYSCALL_AGENT_PROCESS_INSTANCE => sys_agent_process_instance(args[0]),
+        SYSCALL_AGENT_DOMAIN_TRANSFER => sys_agent_domain_transfer(args[0], args[1], args[2]),
+        SYSCALL_AGENT_DOMAIN_CLOSE => sys_agent_domain_close(args[0], args[1]),
+        SYSCALL_AGENT_DOMAIN_RELEASE_FENCED => sys_agent_domain_release_fenced(args[0], args[1]),
+        #[cfg(feature = "agent-domain-test")]
+        4009 => crate::agent_domain_test::sys_test(args[0], args[1]),
+        #[cfg(not(feature = "agent-domain-test"))]
+        4009 => -38,
         _ => panic!("Unsupported syscall_id: {}", syscall_id),
     }
 }

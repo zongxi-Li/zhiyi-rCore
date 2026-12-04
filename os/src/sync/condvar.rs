@@ -1,7 +1,7 @@
 use crate::sync::{Mutex, UPIntrFreeCell};
 use crate::task::{
-    TaskContext, TaskControlBlock, block_current_and_run_next, block_current_task, current_task,
-    wakeup_task,
+    TaskContext, TaskControlBlock, block_current_task, current_exit_requested, current_task,
+    schedule, wakeup_task,
 };
 use alloc::{collections::VecDeque, sync::Arc};
 
@@ -26,33 +26,35 @@ impl Condvar {
 
     pub fn signal(&self) {
         let mut inner = self.inner.exclusive_access();
-        if let Some(task) = inner.wait_queue.pop_front() {
-            wakeup_task(task);
+        while let Some(task) = inner.wait_queue.pop_front() {
+            if wakeup_task(task) {
+                break;
+            }
         }
     }
 
-    /*
-    pub fn wait(&self) {
+    pub fn wait_no_sched(&self, interruptible: bool) -> *mut TaskContext {
         let mut inner = self.inner.exclusive_access();
         inner.wait_queue.push_back(current_task().unwrap());
-        drop(inner);
-        block_current_and_run_next();
+        block_current_task(interruptible)
     }
-    */
 
-    pub fn wait_no_sched(&self) -> *mut TaskContext {
-        self.inner.exclusive_session(|inner| {
-            inner.wait_queue.push_back(current_task().unwrap());
-        });
-        block_current_task()
+    pub fn cancel_wait(&self) {
+        let task = current_task().unwrap();
+        self.inner
+            .exclusive_access()
+            .wait_queue
+            .retain(|waiter| !Arc::ptr_eq(waiter, &task));
     }
 
     pub fn wait_with_mutex(&self, mutex: Arc<dyn Mutex>) {
         mutex.unlock();
-        self.inner.exclusive_session(|inner| {
-            inner.wait_queue.push_back(current_task().unwrap());
-        });
-        block_current_and_run_next();
-        mutex.lock();
+        let cx = self.wait_no_sched(true);
+        schedule(cx);
+        if current_exit_requested().is_some() {
+            self.cancel_wait();
+        } else {
+            mutex.lock();
+        }
     }
 }

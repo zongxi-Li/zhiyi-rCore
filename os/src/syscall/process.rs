@@ -3,7 +3,7 @@ use crate::fs::{OpenFlags, open_file};
 use crate::mm::{translated_str_checked, try_copy_from_user, try_copy_to_user};
 use crate::task::{
     SignalFlags, current_process, current_task, current_user_token, exit_current_and_run_next,
-    pid2process, suspend_current_and_run_next,
+    pid2process, request_process_exit, suspend_current_and_run_next,
 };
 use crate::timer::get_time_ms;
 use alloc::string::String;
@@ -11,8 +11,7 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 
 pub fn sys_exit(exit_code: i32) -> ! {
-    exit_current_and_run_next(exit_code);
-    panic!("Unreachable in sys_exit!");
+    exit_current_and_run_next(exit_code)
 }
 
 pub fn sys_yield() -> isize {
@@ -58,7 +57,10 @@ pub fn sys_exec(path: *const u8, args: *const usize) -> isize {
     let Some(app_inode) = open_file(path.as_str(), OpenFlags::RDONLY) else {
         return -1;
     };
-    let all_data = app_inode.read_all();
+    let all_data = match app_inode.try_read_all() {
+        Ok(data) => data,
+        Err(error) => return error,
+    };
     let argc = args_vec.len();
     match current_process().exec(all_data.as_slice(), args_vec) {
         Ok(()) => argc as isize,
@@ -82,6 +84,7 @@ fn read_exec_args(token: usize, mut cursor: usize) -> Result<Vec<String>, isize>
         let argument = translated_str_checked(token, ptr as *const u8, max_len)
             .map_err(|error| if error == -36 { -7 } else { error })?;
         remaining -= argument.len() + 1;
+        args.try_reserve(1).map_err(|_| -12isize)?;
         args.push(argument);
         cursor = cursor.checked_add(bytes.len()).ok_or(-14isize)?;
     }
@@ -130,7 +133,14 @@ pub fn sys_waitpid(pid: isize, exit_code_ptr: *mut i32) -> isize {
 pub fn sys_kill(pid: usize, signal: u32) -> isize {
     if let Some(process) = pid2process(pid) {
         if let Some(flag) = SignalFlags::from_bits(signal) {
-            process.inner_exclusive_access().signals |= flag;
+            let fatal = {
+                let mut inner = process.inner_exclusive_access();
+                inner.signals |= flag;
+                inner.signals.check_error()
+            };
+            if let Some((code, _)) = fatal {
+                request_process_exit(&process, code);
+            }
             0
         } else {
             -1

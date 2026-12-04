@@ -46,11 +46,9 @@ const _: () = {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AgentDomainState {
     Active = 0,
-    Degraded = 1,
-    Recoverable = 2,
-    Recovering = 3,
     Completed = 4,
     Failed = 5,
+    Closing = 6,
 }
 
 #[repr(C)]

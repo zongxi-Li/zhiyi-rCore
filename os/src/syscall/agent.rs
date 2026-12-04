@@ -1,17 +1,14 @@
 //! Agent process creation and metadata syscalls.
-use crate::agent_domain::{
-    AGENT_DOMAIN_ABI_VERSION, AgentDomainInfo, AgentDomainSnapshot, query_owned_agent_domain,
-    release_agent_domain,
-};
 use crate::agent::{
-    AgentInfo, AgentProcessConfig, AgentType, AGENT_ABI_VERSION,
-    DEFAULT_CONTEXT_PAGES, MAX_AGENT_CONTEXT_PAGES, MAX_AGENT_PATH_LEN,
+    AGENT_ABI_VERSION, AgentInfo, AgentProcessConfig, AgentType, DEFAULT_CONTEXT_PAGES,
+    MAX_AGENT_CONTEXT_PAGES, MAX_AGENT_PATH_LEN,
 };
-use crate::fs::{open_file, OpenFlags};
+use crate::agent_domain::{
+    AgentDomainInfo, close_agent_domain, query_owned_agent_domain, release_agent_domain,
+};
+use crate::fs::{OpenFlags, open_file};
 use crate::mm::{translated_str_checked, try_copy_to_user};
-use crate::task::{
-    current_process, current_user_token, ProcessControlBlock,
-};
+use crate::task::{ProcessControlBlock, ProcessIdentity, current_process, current_user_token};
 use alloc::sync::Arc;
 use core::mem::size_of;
 
@@ -27,11 +24,7 @@ pub fn sys_agent_create(path_ptr: usize, agent_type_raw: usize, context_pages: u
         return EFAULT;
     }
     let token = current_user_token();
-    let path = match translated_str_checked(
-        token,
-        path_ptr as *const u8,
-        MAX_AGENT_PATH_LEN,
-    ) {
+    let path = match translated_str_checked(token, path_ptr as *const u8, MAX_AGENT_PATH_LEN) {
         Ok(path) if !path.is_empty() => path,
         Ok(_) => return EINVAL,
         Err(error) => return error,
@@ -53,7 +46,10 @@ pub fn sys_agent_create(path_ptr: usize, agent_type_raw: usize, context_pages: u
         Some(inode) => inode,
         None => return ENOENT,
     };
-    let elf_data = inode.read_all();
+    let elf_data = match inode.try_read_all() {
+        Ok(data) => data,
+        Err(error) => return error,
+    };
 
     let parent = current_process();
     let config = AgentProcessConfig {
@@ -74,23 +70,11 @@ pub fn sys_agent_info(pid: usize, info_ptr: usize) -> isize {
     }
 
     let caller = current_process();
-    let target_pid = if pid == 0 { caller.getpid() } else { pid };
-    let target = if target_pid == caller.getpid() {
-        Arc::clone(&caller)
-    } else {
-        let child = {
-            let caller_inner = caller.inner_exclusive_access();
-            caller_inner
-                .children
-                .iter()
-                .find(|child| child.getpid() == target_pid)
-                .cloned()
-        };
-        match child {
-            Some(process) => process,
-            None => return EACCES,
-        }
+    let target = match self_or_child(&caller, pid) {
+        Ok(target) => target,
+        Err(error) => return error,
     };
+    let target_pid = target.getpid();
 
     let agent = {
         let target_inner = target.inner_exclusive_access();
@@ -128,69 +112,48 @@ pub fn sys_agent_info(pid: usize, info_ptr: usize) -> isize {
     }
 }
 
+fn self_or_child(
+    caller: &Arc<ProcessControlBlock>,
+    pid: usize,
+) -> Result<Arc<ProcessControlBlock>, isize> {
+    if pid == 0 || pid == caller.getpid() {
+        return Ok(caller.clone());
+    }
+    caller
+        .inner_exclusive_access()
+        .children
+        .iter()
+        .find(|child| child.getpid() == pid)
+        .cloned()
+        .ok_or(EACCES)
+}
 
-/// Query the logical AgentDomain for self (pid=0) or a direct child process.
 pub fn sys_agent_domain_info(pid: usize, info_ptr: usize) -> isize {
     if info_ptr == 0 {
         return EFAULT;
     }
-    let caller = current_process();
-    let target_pid = if pid == 0 { caller.getpid() } else { pid };
-    let target = if target_pid == caller.getpid() {
-        Arc::clone(&caller)
-    } else {
-        let child = {
-            let caller_inner = caller.inner_exclusive_access();
-            caller_inner
-                .children
-                .iter()
-                .find(|child| child.getpid() == target_pid)
-                .cloned()
-        };
-        match child {
-            Some(process) => process,
-            None => return EACCES,
-        }
+    let target = match self_or_child(&current_process(), pid) {
+        Ok(target) => target,
+        Err(error) => return error,
     };
-
-    let binding = {
-        let target_inner = target.inner_exclusive_access();
-        match target_inner.agent_domain.clone() {
-            Some(binding) => binding,
-            None => return EINVAL,
-        }
+    let inner = target.inner_exclusive_access();
+    let Some(binding) = inner.agent_domain else {
+        return EINVAL;
     };
-    copy_agent_domain_info(info_ptr, binding.domain.snapshot(), binding.generation)
+    let result = binding.query(target.identity(), inner.is_zombie);
+    drop(inner);
+    result.map_or_else(|error| error, |info| copy_agent_domain_info(info_ptr, info))
 }
 
-/// Query a domain by logical ID as its creator, independently of child wait/reaping.
 pub fn sys_agent_domain_info_by_id(domain_id: usize, info_ptr: usize) -> isize {
     if info_ptr == 0 {
         return EFAULT;
     }
-    match query_owned_agent_domain(domain_id as u64, &current_process()) {
-        Ok(snapshot) => copy_agent_domain_info(info_ptr, snapshot, 0),
-        Err(error) => error,
-    }
+    query_owned_agent_domain(domain_id as u64, current_process().identity())
+        .map_or_else(|error| error, |info| copy_agent_domain_info(info_ptr, info))
 }
 
-fn copy_agent_domain_info(
-    info_ptr: usize,
-    snapshot: AgentDomainSnapshot,
-    process_generation: u64,
-) -> isize {
-    let info = AgentDomainInfo {
-        abi_version: AGENT_DOMAIN_ABI_VERSION,
-        state: snapshot.state as u32,
-        domain_id: snapshot.domain_id,
-        generation: snapshot.generation,
-        process_generation,
-        owner_pid: snapshot.owner_pid,
-        primary_pid: snapshot.primary_pid,
-        member_count: snapshot.member_count,
-        last_exit_code: snapshot.last_exit_code,
-        has_exit_code: snapshot.has_exit_code as u32,
-    };
+fn copy_agent_domain_info(info_ptr: usize, info: AgentDomainInfo) -> isize {
     let bytes = unsafe {
         core::slice::from_raw_parts(
             (&info as *const AgentDomainInfo).cast::<u8>(),
@@ -203,11 +166,46 @@ fn copy_agent_domain_info(
     }
 }
 
-/// Release a terminal AgentDomain created by the calling process.
+/// Legacy release can only act on the initial epoch.
 pub fn sys_agent_domain_release(domain_id: usize) -> isize {
-    let caller = current_process();
-    match release_agent_domain(domain_id as u64, &caller) {
-        Ok(()) => 0,
-        Err(error) => error,
-    }
+    sys_agent_domain_release_fenced(domain_id, 1)
+}
+
+pub fn sys_agent_process_instance(pid: usize) -> isize {
+    self_or_child(&current_process(), pid).map_or_else(
+        |error| error,
+        |process| process.identity().instance as isize,
+    )
+}
+
+pub fn sys_agent_domain_transfer(expected: usize, pid: usize, instance: usize) -> isize {
+    let process = current_process();
+    let Some(binding) = process.inner_exclusive_access().agent_domain else {
+        return EINVAL;
+    };
+    let successor = ProcessIdentity {
+        pid,
+        instance: instance as u64,
+    };
+    binding
+        .transfer(expected as u64, successor)
+        .map_or_else(|error| error, |()| 0)
+}
+
+pub fn sys_agent_domain_close(domain_id: usize, expected: usize) -> isize {
+    close_agent_domain(
+        domain_id as u64,
+        expected as u64,
+        current_process().identity(),
+    )
+    .map_or_else(|error| error, |()| 0)
+}
+
+pub fn sys_agent_domain_release_fenced(domain_id: usize, expected: usize) -> isize {
+    release_agent_domain(
+        domain_id as u64,
+        expected as u64,
+        current_process().identity(),
+    )
+    .map_or_else(|error| error, |()| 0)
 }

@@ -1,94 +1,53 @@
-# Agent Domain：第二阶段内核设计与实现
+# AgentDomain 第二阶段生命周期
 
-## 目标
+Agent Process 沿用 rCore 的 PCB、地址空间和线程调度器。AgentDomain 负责成员关系和所有权。Domain ID 由内核单调分配，回收 PID、退出进程和交接 Primary 均不改变 Domain ID。
 
-将 Agent 从“带有额外 PCB 字段的普通进程”提升为内核可管理的逻辑执行域。
+## 进程身份和代次
 
-- **AgentDomain**：内核管理的逻辑身份、代次、生命周期和成员集合。
-- **Agent Process**：AgentDomain 的执行载体。一个 Domain 可以拥有主进程和多个 Worker 进程。
-- **PID**：仅标识某次进程实例；AgentDomain ID 跨进程替换保持稳定。
-- **Generation**：标识 Domain 的执行代次。后续恢复时递增，用于拒绝旧代次的消息和能力句柄。
+每个 PCB 都有单调分配的进程实例号。fork 产生新实例号，exec 保留当前实例号。Domain 内部按 `(PID, 实例号)` 匹配身份，成员绑定还记录加入时的代次。进程进入退出流程后无法再作为交接目标。PID 字段仍用于展示和兼容查询。
 
-本阶段不重写 rCore 的进程、内存或调度器；复用现有 PCB、Arc、UPIntrFreeCell、PID 管理和用户内存复制机制。
+代次从 1 开始。每次成功交接同时更新所有者和 Primary，并将代次加 1。原 Primary 留在成员集合中，按 Worker 处理。已加入成员保留原加入代次。在新代次 fork 出来的 Worker 记录新的加入代次。关闭通过不可逆的状态转换禁止新成员加入。生命周期操作先校验预期代次，过期请求返回 `ESTALE`。实例号和代次耗尽时返回错误，计数器不回绕。
 
-## 内核对象
+## 状态转换
 
-`AgentDomain` 当前包含：
-
-- `domain_id`：单调分配的逻辑身份。
-- `owner_pid`：创建时记录的父进程 PID，用于展示。内核按创建者的进程实例判断所有权。
-- `generation`：当前执行代次，初始为 1。
-- `state`：Active、Degraded、Recoverable、Recovering、Completed、Failed。
-- `primary_pid`：主执行进程 PID。
-- `members`：当前代次的主进程与 Worker 成员。
-- `last_exit_code`：最近一次成员退出码。
-
-PCB 通过 `AgentDomainBinding` 引用 Domain，并记录本进程加入时的 generation 与 role。Agent fork 出来的子进程加入同一 Domain，角色为 Worker；普通进程不属于任何 AgentDomain。
-
-## 生命周期状态
-
-| 状态 | 含义 |
+| 转换 | 条件和效果 |
 |---|---|
-| Active | 主 Agent 进程仍然运行 |
-| Degraded | 主进程已退出，但 Worker 仍然存在 |
-| Recoverable | 所有成员已退出，主进程以非零状态退出，可尝试恢复 |
-| Recovering | 已创建新代次，等待恢复过程完成 |
-| Completed | 主进程正常完成，且所有 Worker 均已退出 |
-| Failed | 后续恢复策略确认不可恢复 |
+| Created → Active | PCB、Context Region、用户栈、内核栈、trap context 和发布容量准备完成后，登记 Primary 并发布 Domain |
+| Active → Active | Primary 向存活的同域 Worker 交接所有权和 Primary 角色 |
+| Active → Closing | 所有者或 Primary 显式关闭，或 Primary 开始退出。拒绝新成员加入和再次交接 |
+| Closing → Completed / Failed | Primary 完成退出且最后一个成员清理完成。终态及退出码取自最后一任 Primary |
+| Completed / Failed → Released | 所有者显式释放。所有者已退出时，由内核自动释放终态 Domain |
 
-本阶段实现创建、成员加入/退出、状态汇总、查询和终态释放。恢复进程创建、Generation Fencing 对 IPC/Capability 的强制校验将在后续阶段接入。
+显式关闭保留已加入的成员，直到它们正常退出或 Primary 开始退出。Primary 开始退出时请求所有其他成员以 `-125` 退出。任一线程的致命异常都终止其整个进程。被取消的睡眠、同步等待和阻塞读写先退出内核调用，随后再回收线程资源。已提交的磁盘 I/O 等待设备确认完成，以保持 DMA 缓冲区有效。
 
-## ABI
+普通 Worker 退出只移除自己的成员记录。创建者先于 Primary 退出时，清除所有权，已运行成员继续执行。最后一个成员退出后自动释放无主的 Domain。进程退出仍由父进程或 init 通过 wait 回收 PID。Domain 的历史查询记录只保存值，不持有 PCB 或 TCB。
 
-保留原有 AgentInfo ABI v1（syscall 4001），新增：
+## 系统调用
 
-| 编号 | 系统调用 | 参数 | 作用 |
-|---|---|---|---|
-| 4002 | agent_domain_info | pid, AgentDomainInfo* | 查询自己（pid=0）或直接子进程所属 Domain |
-| 4003 | agent_domain_release | domain_id | 释放调用者创建且已终态、无成员的 Domain |
-| 4004 | agent_domain_info_by_id | domain_id, AgentDomainInfo* | 创建者按逻辑 ID 查询仍在注册表中的 Domain |
+4000 和 4001 保持原有参数和 AgentInfo v1 布局。4002 和 4004 继续使用 64 字节、8 字节对齐的 AgentDomainInfo v1。
 
-AgentDomainInfo 为 repr(C)、64 字节、8 字节对齐，包含 ABI 版本、状态、Domain ID、当前代次、目标进程加入时的代次、Owner PID、Primary PID、成员数量和最近退出信息。内核在写入前校验整个用户缓冲区。
+| 编号 | 参数 | 行为 |
+|---|---|---|
+| 4002 | PID, AgentDomainInfo* | 查询自身（PID 为 0）或直接子进程关联的 Domain |
+| 4003 | Domain ID | 兼容释放接口，只操作代次 1 |
+| 4004 | Domain ID, AgentDomainInfo* | 所有者按 ID 查询。process_generation 为 0，允许在 waitpid 后查询终态 |
+| 4005 | PID | 取得自身或直接子进程的实例号 |
+| 4006 | 预期代次, 目标 PID, 目标进程实例号 | 当前 Primary 将所有权和 Primary 角色交给同域 Worker |
+| 4007 | Domain ID, 预期代次 | 所有者或 Primary 关闭 Domain |
+| 4008 | Domain ID, 预期代次 | 所有者释放终态 Domain |
 
-按 ID 查询无需保留子进程 PID，主进程被 waitpid 回收后仍可使用。因为此查询没有目标进程，返回的 process_generation 为 0。按 ID 查询和 release 均校验创建者的进程实例。ID 不存在时返回 ENOENT，调用者不是创建者时返回 EACCES。release 要求 Domain 无活动成员且处于 Recoverable、Completed 或 Failed，否则返回 EBUSY。
+查询已释放 ID 或重复释放返回 `ENOENT`。匹配当前代次但调用者无权限时返回 `EACCES`。交接目标实例号失效或代次不匹配时返回 `ESTALE`。尚有成员的 Domain 不能释放，关闭域拒绝 fork，返回 `EBUSY`。注册表最多保留 64 个 Domain。
 
-## 安全与边界
+## 失败回滚
 
-- 只能查询当前进程或直接子进程，不能枚举任意 Domain。
-- Domain ID 不等于 PID；PID 回收不影响 Domain ID。
-- fork 子进程继承 Domain 身份，但以 Worker 角色加入。
-- 主进程退出时不立即销毁 Domain；内核保留 Domain 元数据以支持后续恢复。
-- Domain 注册表最多保留 64 个对象。创建者存活时，由它显式释放终态 Domain。创建者退出时，内核立即清理它拥有的空 Domain，仍有成员的 Domain 保持运行，最后一个成员退出时自动回收。
-- 目前是单核 rCore 运行模型，不宣称 SMP 并发安全。
-- 当前 syscall 只建立逻辑身份和生命周期元数据，不代表已实现完整进程恢复、COW 快照或 Capability Fencing。
+Agent 创建和 fork 先准备完整的地址空间及主线程，再登记成员、父子关系、PID 和就绪任务。Context Region 的数据帧及下级页表分配可失败，已映射页会在失败时回滚。Agent exec 在新地址空间、用户栈和 trap context 全部准备好后再替换旧空间。PID、TID、内核栈及未发布对象按原所有权路径回收。
 
 ## 验收
 
-`agent_smoke` 应验证：
-
-1. 普通进程查询自身 Domain 返回 EINVAL。
-2. Agent 创建后获得非零 Domain ID，generation=1，成员数为 1。
-3. Agent fork Worker 后成员数变为 2；Worker 退出后成员数回到 1。
-4. 活跃 Domain 无法 release，返回 EBUSY。
-5. Agent 正常退出后，Domain 变为 Completed，成员数为 0，退出码为 0。
-6. waitpid 回收子进程后，创建者仍能按 ID 查询 Domain，随后可以释放它。释放后按 ID 查询返回 ENOENT。
-7. Domain 成员可以按 PID 查询自己的绑定，只有创建者能按 ID 查询。
-8. 原 AgentInfo ABI v1 与既有边界测试保持不变。
-
-在 Docker 开发容器中执行：
-
 ```bash
-make -C os build
-make -C os run TEST=1
-make -C os run
-# QEMU shell:
-agent_smoke
+python3 os/scripts/agent-phase1-verify.py --mode all --repeats 5
 ```
 
-## 后续路线
+命令依次执行全量 rCore usertests、AgentDomain 生命周期测试和连续 Agent Smoke。生命周期测试覆盖所有权交接、代次与 PID 复用、主动关闭、正常和致命退出、定时器及同步等待取消、Context Region 失败注入、注册表耗尽回滚和重复释放。测试核增加诊断系统调用，三轮运行比较物理帧、内核堆、进程、任务、就绪队列、内核栈、Timer、Domain 数量和 init 待回收的僵尸进程数。普通构建不包含该诊断入口。
 
-1. 把 Domain generation 接入 IPC 消息与 Capability 句柄，实施 fencing。
-2. 将 Context Region 抽象为可版本化 Context Memory Object。
-3. 为 Domain 增加 CPU/内存/Worker 数量预算。
-4. 增加语义检查点与内核执行检查点的提交协议。
-5. 在 Domain 生命周期上实现进程级和系统重启级恢复。
+当前实现使用单核 QEMU 的内核同步模型。恢复代次、COW、完整 Capability 和 IPC 属于后续阶段。

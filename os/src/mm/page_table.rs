@@ -1,10 +1,10 @@
 use super::{FrameTracker, PhysAddr, PhysPageNum, StepByOne, VirtAddr, VirtPageNum, frame_alloc};
 use alloc::string::String;
-use alloc::vec;
-use alloc::vec::Vec;
+
 use crate::config::{PAGE_SIZE, USER_VA_END};
-use core::ptr::copy_nonoverlapping;
+use alloc::vec::Vec;
 use bitflags::*;
+use core::ptr::copy_nonoverlapping;
 
 bitflags! {
     pub struct PTEFlags: u8 {
@@ -61,12 +61,13 @@ pub struct PageTable {
 
 /// Assume that it won't oom when creating/mapping.
 impl PageTable {
-    pub fn new() -> Self {
-        let frame = frame_alloc().unwrap();
-        PageTable {
-            root_ppn: frame.ppn,
-            frames: vec![frame],
-        }
+    pub fn try_new() -> Result<Self, isize> {
+        let mut frames = Vec::new();
+        frames.try_reserve(1).map_err(|_| -12isize)?;
+        let frame = frame_alloc().ok_or(-12isize)?;
+        let root_ppn = frame.ppn;
+        frames.push(frame);
+        Ok(Self { root_ppn, frames })
     }
     /// Temporarily used to get arguments from user space.
     pub fn from_token(satp: usize) -> Self {
@@ -74,25 +75,6 @@ impl PageTable {
             root_ppn: PhysPageNum::from(satp & ((1usize << 44) - 1)),
             frames: Vec::new(),
         }
-    }
-    fn find_pte_create(&mut self, vpn: VirtPageNum) -> Option<&mut PageTableEntry> {
-        let idxs = vpn.indexes();
-        let mut ppn = self.root_ppn;
-        let mut result: Option<&mut PageTableEntry> = None;
-        for (i, idx) in idxs.iter().enumerate() {
-            let pte = &mut ppn.get_pte_array()[*idx];
-            if i == 2 {
-                result = Some(pte);
-                break;
-            }
-            if !pte.is_valid() {
-                let frame = frame_alloc().unwrap();
-                *pte = PageTableEntry::new(frame.ppn, PTEFlags::V);
-                self.frames.push(frame);
-            }
-            ppn = pte.ppn();
-        }
-        result
     }
     fn find_pte(&self, vpn: VirtPageNum) -> Option<&mut PageTableEntry> {
         let idxs = vpn.indexes();
@@ -111,18 +93,83 @@ impl PageTable {
         }
         result
     }
-    #[allow(unused)]
-    pub fn map(&mut self, vpn: VirtPageNum, ppn: PhysPageNum, flags: PTEFlags) {
-        let pte = self.find_pte_create(vpn).unwrap();
-        assert!(!pte.is_valid(), "vpn {:?} is mapped before mapping", vpn);
-        *pte = PageTableEntry::new(ppn, flags | PTEFlags::V);
+    pub fn try_map(
+        &mut self,
+        vpn: VirtPageNum,
+        ppn: PhysPageNum,
+        flags: PTEFlags,
+    ) -> Result<(), isize> {
+        let [upper, middle, leaf] = vpn.indexes();
+        let upper_entry = &mut self.root_ppn.get_pte_array()[upper];
+        // Prepare a complete branch before publishing either intermediate PTE.
+        let upper_frame = if upper_entry.is_valid() {
+            None
+        } else {
+            Some(frame_alloc().ok_or(-12isize)?)
+        };
+        let middle_ppn = upper_frame
+            .as_ref()
+            .map_or_else(|| upper_entry.ppn(), |frame| frame.ppn);
+        let middle_entry = &mut middle_ppn.get_pte_array()[middle];
+        let middle_frame = if middle_entry.is_valid() {
+            None
+        } else {
+            Some(frame_alloc().ok_or(-12isize)?)
+        };
+        let leaf_ppn = middle_frame
+            .as_ref()
+            .map_or_else(|| middle_entry.ppn(), |frame| frame.ppn);
+        let entry = &mut leaf_ppn.get_pte_array()[leaf];
+        if entry.is_valid() {
+            return Err(-22);
+        }
+        self.frames
+            .try_reserve(usize::from(upper_frame.is_some()) + usize::from(middle_frame.is_some()))
+            .map_err(|_| -12isize)?;
+        if let Some(frame) = upper_frame {
+            *upper_entry = PageTableEntry::new(frame.ppn, PTEFlags::V);
+            self.frames.push(frame);
+        }
+        if let Some(frame) = middle_frame {
+            *middle_entry = PageTableEntry::new(frame.ppn, PTEFlags::V);
+            self.frames.push(frame);
+        }
+        *entry = PageTableEntry::new(ppn, flags | PTEFlags::V);
+        Ok(())
     }
-    #[allow(unused)]
+
     pub fn unmap(&mut self, vpn: VirtPageNum) {
-        let pte = self.find_pte(vpn).unwrap();
-        assert!(pte.is_valid(), "vpn {:?} is invalid before unmapping", vpn);
-        *pte = PageTableEntry::empty();
+        let [upper, middle, leaf] = vpn.indexes();
+        let upper_entry = &mut self.root_ppn.get_pte_array()[upper];
+        let middle_ppn = upper_entry.ppn();
+        let middle_entry = &mut middle_ppn.get_pte_array()[middle];
+        let leaf_ppn = middle_entry.ppn();
+        let leaves = leaf_ppn.get_pte_array();
+        assert!(leaves[leaf].is_valid(), "unmapping absent vpn {:?}", vpn);
+        leaves[leaf] = PageTableEntry::empty();
+        if leaves.iter().all(|entry| !entry.is_valid()) {
+            self.drop_table(middle_entry);
+            if middle_ppn
+                .get_pte_array()
+                .iter()
+                .all(|entry| !entry.is_valid())
+            {
+                self.drop_table(upper_entry);
+            }
+        }
     }
+
+    fn drop_table(&mut self, entry: &mut PageTableEntry) {
+        let ppn = entry.ppn();
+        *entry = PageTableEntry::empty();
+        let index = self
+            .frames
+            .iter()
+            .position(|frame| frame.ppn == ppn)
+            .unwrap();
+        self.frames.swap_remove(index);
+    }
+
     pub fn translate(&self, vpn: VirtPageNum) -> Option<PageTableEntry> {
         self.find_pte(vpn).map(|pte| *pte)
     }
@@ -134,7 +181,14 @@ impl PageTable {
             (aligned_pa_usize + offset).into()
         })
     }
+    /// Retire an address space after all of its threads have stopped using it.
+    pub fn retire(&mut self) {
+        self.root_ppn = PhysPageNum(0);
+        self.frames = Vec::new();
+    }
+
     pub fn token(&self) -> usize {
+        debug_assert_ne!(self.root_ppn.0, 0, "retired page table");
         8usize << 60 | self.root_ppn.0
     }
 }
@@ -198,7 +252,8 @@ pub fn translated_refmut<T>(token: usize, ptr: *mut T) -> &'static mut T {
 }
 
 fn user_range_end(start: usize, len: usize) -> Result<usize, isize> {
-    start.checked_add(len)
+    start
+        .checked_add(len)
         .filter(|&end| start != 0 && end <= USER_VA_END)
         .ok_or(-14)
 }
@@ -279,6 +334,7 @@ pub fn translated_str_checked(
         if byte[0] == 0 {
             return String::from_utf8(bytes).map_err(|_| -22);
         }
+        bytes.try_reserve(1).map_err(|_| -12isize)?;
         bytes.push(byte[0]);
     }
     Err(-36)

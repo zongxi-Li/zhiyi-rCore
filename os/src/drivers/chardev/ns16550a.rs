@@ -3,7 +3,7 @@
 ///! Ref: ns16450 datasheet: https://datasheetspdf.com/pdf-file/1311818/NationalSemiconductor/NS16450/1
 use super::CharDevice;
 use crate::sync::{Condvar, UPIntrFreeCell};
-use crate::task::schedule;
+use crate::task::{current_exit_requested, schedule};
 use alloc::collections::VecDeque;
 use bitflags::*;
 use volatile::{ReadOnly, Volatile, WriteOnly};
@@ -155,15 +155,19 @@ impl<const BASE_ADDR: usize> CharDevice for NS16550a<BASE_ADDR> {
         drop(inner);
     }
 
-    fn read(&self) -> u8 {
+    fn read(&self) -> Option<u8> {
         loop {
             let mut inner = self.inner.exclusive_access();
             if let Some(ch) = inner.read_buffer.pop_front() {
-                return ch;
+                return Some(ch);
             } else {
-                let task_cx_ptr = self.condvar.wait_no_sched();
+                let task_cx_ptr = self.condvar.wait_no_sched(true);
                 drop(inner);
                 schedule(task_cx_ptr);
+                if current_exit_requested().is_some() {
+                    self.condvar.cancel_wait();
+                    return None;
+                }
             }
         }
     }

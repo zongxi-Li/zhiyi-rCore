@@ -49,6 +49,7 @@ impl StackFrameAllocator {
     pub fn init(&mut self, l: PhysPageNum, r: PhysPageNum) {
         self.current = l.0;
         self.end = r.0;
+        self.recycled.reserve(r.0 - l.0);
         // println!("last {} Physical Frames.", self.end - self.current);
     }
 }
@@ -108,12 +109,17 @@ pub fn init_frame_allocator() {
     );
 }
 
+#[cfg(feature = "agent-domain-test")]
 pub fn frames_available() -> usize {
     let allocator = FRAME_ALLOCATOR.exclusive_access();
     allocator.end - allocator.current + allocator.recycled.len()
 }
 
 pub fn frame_alloc() -> Option<FrameTracker> {
+    #[cfg(feature = "agent-domain-test")]
+    if crate::agent_domain_test::frame_failure() {
+        return None;
+    }
     FRAME_ALLOCATOR
         .exclusive_access()
         .alloc()

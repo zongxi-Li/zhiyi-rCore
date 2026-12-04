@@ -57,7 +57,7 @@ $(APPS):
 kernel:
 	@echo Platform: $(BOARD)
 	@cp src/linker-$(BOARD).ld src/linker.ld
-	@cargo build --release
+	@cargo build --release $(if $(filter 1,$(AGENT_DOMAIN_TEST)),--features agent-domain-test)
 	@rm src/linker.ld
 
 clean:

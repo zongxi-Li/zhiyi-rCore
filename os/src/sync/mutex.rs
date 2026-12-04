@@ -1,6 +1,8 @@
 use super::UPIntrFreeCell;
 use crate::task::TaskControlBlock;
-use crate::task::{block_current_and_run_next, suspend_current_and_run_next};
+use crate::task::{
+    block_current_task, current_exit_requested, schedule, suspend_current_and_run_next,
+};
 use crate::task::{current_task, wakeup_task};
 use alloc::{collections::VecDeque, sync::Arc};
 
@@ -23,7 +25,7 @@ impl MutexSpin {
 
 impl Mutex for MutexSpin {
     fn lock(&self) {
-        loop {
+        while current_exit_requested().is_none() {
             let mut locked = self.locked.exclusive_access();
             if *locked {
                 drop(locked);
@@ -69,8 +71,16 @@ impl Mutex for MutexBlocking {
         let mut mutex_inner = self.inner.exclusive_access();
         if mutex_inner.locked {
             mutex_inner.wait_queue.push_back(current_task().unwrap());
+            let cx = block_current_task(true);
             drop(mutex_inner);
-            block_current_and_run_next();
+            schedule(cx);
+            if current_exit_requested().is_some() {
+                let current = current_task().unwrap();
+                self.inner
+                    .exclusive_access()
+                    .wait_queue
+                    .retain(|task| !Arc::ptr_eq(task, &current));
+            }
         } else {
             mutex_inner.locked = true;
         }
@@ -79,10 +89,11 @@ impl Mutex for MutexBlocking {
     fn unlock(&self) {
         let mut mutex_inner = self.inner.exclusive_access();
         assert!(mutex_inner.locked);
-        if let Some(waking_task) = mutex_inner.wait_queue.pop_front() {
-            wakeup_task(waking_task);
-        } else {
-            mutex_inner.locked = false;
+        while let Some(task) = mutex_inner.wait_queue.pop_front() {
+            if wakeup_task(task) {
+                return;
+            }
         }
+        mutex_inner.locked = false;
     }
 }

@@ -3,7 +3,7 @@ use crate::mm::UserBuffer;
 use crate::sync::UPIntrFreeCell;
 use alloc::sync::{Arc, Weak};
 
-use crate::task::suspend_current_and_run_next;
+use crate::task::{current_exit_requested, suspend_current_and_run_next};
 
 pub struct Pipe {
     readable: bool,
@@ -126,6 +126,9 @@ impl File for Pipe {
                 }
                 drop(ring_buffer);
                 suspend_current_and_run_next();
+                if current_exit_requested().is_some() {
+                    return already_read;
+                }
                 continue;
             }
             for _ in 0..loop_read {
@@ -154,6 +157,9 @@ impl File for Pipe {
             if loop_write == 0 {
                 drop(ring_buffer);
                 suspend_current_and_run_next();
+                if current_exit_requested().is_some() {
+                    return already_write;
+                }
                 continue;
             }
             // write at most loop_write bytes

@@ -1,3 +1,4 @@
+use crate::task::{current_exit_requested, suspend_current_and_run_next};
 use super::LOSE_NET_STACK;
 use super::NET_DEVICE;
 use super::net_interrupt_handler;
@@ -56,6 +57,10 @@ impl File for UDP {
                 return left;
             } else {
                 net_interrupt_handler();
+                suspend_current_and_run_next();
+                if current_exit_requested().is_some() {
+                    return 0;
+                }
             }
         }
     }

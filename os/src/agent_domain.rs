@@ -1,91 +1,56 @@
-//! Kernel-managed logical identity and lifecycle for Agent execution domains.
-//!
-//! An AgentDomain is the durable kernel-side identity of an Agent. Processes
-//! are execution carriers attached to that identity; they may come and go
-//! without changing the logical Agent ID. Semantic planning and large context
-//! payloads remain in userspace.
-
+//! Registry for AgentDomain identities and their live process memberships.
 use crate::sync::UPIntrFreeCell;
-use crate::task::ProcessControlBlock;
-use alloc::collections::BTreeMap;
-use alloc::sync::{Arc, Weak};
-use alloc::vec;
+use crate::task::ProcessIdentity;
 use alloc::vec::Vec;
-use lazy_static::*;
+use lazy_static::lazy_static;
 
 pub const AGENT_DOMAIN_ABI_VERSION: u32 = 1;
-pub const MAX_AGENT_DOMAINS: usize = 64;
+const MAX_AGENT_DOMAINS: usize = 64;
+const ENOENT: isize = -2;
+const ENOMEM: isize = -12;
+const EACCES: isize = -13;
+const EBUSY: isize = -16;
+const EOVERFLOW: isize = -75;
+const ESTALE: isize = -116;
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AgentDomainState {
+enum State {
     Active = 0,
-    Degraded = 1,
-    Recoverable = 2,
-    Recovering = 3,
     Completed = 4,
     Failed = 5,
+    Closing = 6,
+    Created = 7,
+    Released = 8,
 }
 
-#[repr(u32)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum AgentProcessRole {
-    Primary = 0,
-    Worker = 1,
+/// This value does not keep a Domain or a process alive. A zombie can still
+/// report its old association while the Domain remains in the registry.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct AgentDomainBinding {
+    id: u64,
+    process: ProcessIdentity,
+    joined_generation: u64,
 }
 
-#[derive(Clone, Copy, Debug)]
-struct AgentMember {
-    pid: usize,
+#[derive(Clone, Copy)]
+struct Member {
+    binding: AgentDomainBinding,
+    exiting: bool,
+}
+
+struct AgentDomain {
+    id: u64,
+    owner: Option<ProcessIdentity>,
     generation: u64,
-    role: AgentProcessRole,
-}
-
-struct AgentDomainInner {
-    owner: Option<Weak<ProcessControlBlock>>,
-    generation: u64,
-    state: AgentDomainState,
-    primary_pid: usize,
-    members: Vec<AgentMember>,
+    state: State,
+    primary: Option<ProcessIdentity>,
+    members: Vec<Member>,
     primary_exit_code: Option<i32>,
     last_exit_code: Option<i32>,
 }
 
-impl AgentDomainInner {
-    fn owned_by(&self, process: &Arc<ProcessControlBlock>) -> bool {
-        self.owner
-            .as_ref()
-            .is_some_and(|owner| core::ptr::eq(owner.as_ptr(), Arc::as_ptr(process)))
-    }
-}
-
-pub struct AgentDomain {
-    id: u64,
-    owner_pid: usize,
-    inner: UPIntrFreeCell<AgentDomainInner>,
-}
-
-/// A per-process binding to a logical AgentDomain.
-#[derive(Clone)]
-pub struct AgentDomainBinding {
-    pub domain: Arc<AgentDomain>,
-    pub generation: u64,
-    pub role: AgentProcessRole,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub struct AgentDomainSnapshot {
-    pub domain_id: u64,
-    pub generation: u64,
-    pub state: AgentDomainState,
-    pub owner_pid: usize,
-    pub primary_pid: usize,
-    pub member_count: usize,
-    pub last_exit_code: i32,
-    pub has_exit_code: bool,
-}
-
-/// Stable userspace ABI for querying a process' logical AgentDomain.
+/// Stable userspace layout. PID fields are for display only.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct AgentDomainInfo {
@@ -117,262 +82,307 @@ const _: () = {
 };
 
 impl AgentDomain {
-    fn new(id: u64, owner: &Arc<ProcessControlBlock>, primary_pid: usize) -> Self {
-        Self {
-            id,
-            owner_pid: owner.getpid(),
-            inner: unsafe {
-                UPIntrFreeCell::new(AgentDomainInner {
-                    owner: Some(Arc::downgrade(owner)),
-                    generation: 1,
-                    state: AgentDomainState::Active,
-                    primary_pid,
-                    members: vec![AgentMember {
-                        pid: primary_pid,
-                        generation: 1,
-                        role: AgentProcessRole::Primary,
-                    }],
-                    primary_exit_code: None,
-                    last_exit_code: None,
-                })
-            },
-        }
-    }
-
-    pub fn id(&self) -> u64 {
-        self.id
-    }
-
-    fn is_owned_by(&self, process: &Arc<ProcessControlBlock>) -> bool {
-        self.inner.exclusive_access().owned_by(process)
-    }
-
-    /// Forget the creator and indicate whether there are any members left to drain.
-    fn orphan_if_owned_by(&self, process: &Arc<ProcessControlBlock>) -> bool {
-        let mut inner = self.inner.exclusive_access();
-        if !inner.owned_by(process) {
-            return false;
-        }
-        inner.owner = None;
-        inner.members.is_empty()
-    }
-
-    pub fn snapshot(&self) -> AgentDomainSnapshot {
-        let inner = self.inner.exclusive_access();
-        AgentDomainSnapshot {
+    fn snapshot(&self, joined_generation: u64) -> AgentDomainInfo {
+        AgentDomainInfo {
+            abi_version: AGENT_DOMAIN_ABI_VERSION,
+            state: self.state as u32,
             domain_id: self.id,
-            generation: inner.generation,
-            state: inner.state,
-            owner_pid: self.owner_pid,
-            primary_pid: inner.primary_pid,
-            member_count: inner.members.len(),
-            last_exit_code: inner.last_exit_code.unwrap_or(0),
-            has_exit_code: inner.last_exit_code.is_some(),
+            generation: self.generation,
+            process_generation: joined_generation,
+            owner_pid: self.owner.map_or(0, |owner| owner.pid),
+            primary_pid: self.primary.map_or(0, |primary| primary.pid),
+            member_count: self.members.len(),
+            last_exit_code: self.last_exit_code.unwrap_or(0),
+            has_exit_code: self.last_exit_code.is_some() as u32,
         }
     }
 
-    fn attach_member(
-        &self,
-        pid: usize,
-        generation: u64,
-        role: AgentProcessRole,
-    ) -> bool {
-        let mut inner = self.inner.exclusive_access();
-        if generation != inner.generation || inner.state != AgentDomainState::Active {
-            return false;
+    fn check_generation(&self, expected: u64) -> Result<(), isize> {
+        if expected == self.generation {
+            Ok(())
+        } else {
+            Err(ESTALE)
         }
-        if inner.members.iter().any(|member| member.pid == pid) {
-            return false;
-        }
-        inner.members.push(AgentMember { pid, generation, role });
-        true
     }
 
-    fn detach_member(
-        &self,
-        pid: usize,
-        generation: u64,
-        role: AgentProcessRole,
-        exit_code: i32,
-    ) -> bool {
-        let mut inner = self.inner.exclusive_access();
-        let position = inner
+    fn add_member(&mut self, process: ProcessIdentity) -> Result<AgentDomainBinding, isize> {
+        self.members.try_reserve(1).map_err(|_| ENOMEM)?;
+        let binding = AgentDomainBinding {
+            id: self.id,
+            process,
+            joined_generation: self.generation,
+        };
+        self.members.push(Member {
+            binding,
+            exiting: false,
+        });
+        Ok(binding)
+    }
+
+    fn live_member(&self, binding: AgentDomainBinding) -> Result<(), isize> {
+        if self
             .members
             .iter()
-            .position(|member| member.pid == pid && member.generation == generation);
-        let Some(position) = position else {
-            return false;
-        };
-        if inner.members[position].role != role {
-            return false;
-        }
-        inner.members.remove(position);
-        inner.last_exit_code = Some(exit_code);
-        if role == AgentProcessRole::Primary && generation == inner.generation {
-            inner.primary_pid = 0;
-            inner.primary_exit_code = Some(exit_code);
-        }
-        if inner.primary_pid != 0 {
-            inner.state = AgentDomainState::Active;
-        } else if inner.members.is_empty() {
-            let primary_exit = inner.primary_exit_code.unwrap_or(exit_code);
-            inner.state = if primary_exit == 0 {
-                AgentDomainState::Completed
-            } else {
-                AgentDomainState::Recoverable
-            };
-        } else {
-            inner.state = AgentDomainState::Degraded;
-        }
-        inner.owner.is_none() && inner.members.is_empty()
-    }
-
-    /// Begin a new process generation after a recoverable failure.
-    /// The caller must restore the semantic checkpoint before marking it active.
-    pub fn begin_recovery(self: &Arc<Self>, new_primary_pid: usize) -> Option<AgentDomainBinding> {
-        let mut inner = self.inner.exclusive_access();
-        if inner.owner.is_none()
-            || inner.state != AgentDomainState::Recoverable
-            || !inner.members.is_empty()
+            .any(|member| member.binding == binding && !member.exiting)
         {
-            return None;
+            Ok(())
+        } else {
+            Err(ESTALE)
         }
-        let generation = inner.generation.checked_add(1)?;
-        inner.generation = generation;
-        inner.state = AgentDomainState::Recovering;
-        inner.primary_pid = new_primary_pid;
-        inner.primary_exit_code = None;
-        inner.last_exit_code = None;
-        inner.members.push(AgentMember {
-            pid: new_primary_pid,
-            generation,
-            role: AgentProcessRole::Primary,
-        });
-        Some(AgentDomainBinding {
-            domain: Arc::clone(self),
-            generation,
-            role: AgentProcessRole::Primary,
-        })
     }
 
-    pub fn mark_recovery_active(&self, generation: u64) -> bool {
-        let mut inner = self.inner.exclusive_access();
-        if inner.generation != generation || inner.state != AgentDomainState::Recovering {
-            return false;
+    fn release(&mut self) -> Result<(), isize> {
+        if !self.members.is_empty() || !matches!(self.state, State::Completed | State::Failed) {
+            return Err(EBUSY);
         }
-        inner.state = AgentDomainState::Active;
-        true
-    }
-
-    fn can_release(&self) -> bool {
-        let inner = self.inner.exclusive_access();
-        inner.members.is_empty()
-            && matches!(
-                inner.state,
-                AgentDomainState::Recoverable
-                    | AgentDomainState::Completed
-                    | AgentDomainState::Failed
-            )
+        self.state = State::Released;
+        Ok(())
     }
 }
 
-impl AgentDomainBinding {
-    pub fn worker_binding(&self) -> Self {
-        Self {
-            domain: Arc::clone(&self.domain),
-            generation: self.generation,
-            role: AgentProcessRole::Worker,
-        }
-    }
-
-    pub fn attach_process(&self, pid: usize) -> bool {
-        self.domain.attach_member(pid, self.generation, self.role)
-    }
-
-    pub fn detach_process(&self, pid: usize, exit_code: i32) {
-        if self.domain.detach_member(pid, self.generation, self.role, exit_code) {
-            // detach_member has released the domain borrow before taking the registry lock.
-            AGENT_DOMAIN_MANAGER.exclusive_access().domains.remove(&self.domain.id());
-        }
-    }
-}
-
-struct AgentDomainManager {
+struct Registry {
     next_id: u64,
-    domains: BTreeMap<u64, Arc<AgentDomain>>,
+    domains: Vec<AgentDomain>,
 }
 
-impl AgentDomainManager {
-    fn new() -> Self {
-        Self {
-            next_id: 1,
-            domains: BTreeMap::new(),
-        }
+impl Registry {
+    fn domain(&mut self, id: u64) -> Result<&mut AgentDomain, isize> {
+        self.domains
+            .iter_mut()
+            .find(|domain| domain.id == id)
+            .ok_or(ENOENT)
     }
 }
 
 lazy_static! {
-    static ref AGENT_DOMAIN_MANAGER: UPIntrFreeCell<AgentDomainManager> =
-        unsafe { UPIntrFreeCell::new(AgentDomainManager::new()) };
+    static ref REGISTRY: UPIntrFreeCell<Registry> = unsafe {
+        UPIntrFreeCell::new(Registry {
+            next_id: 1,
+            domains: Vec::new(),
+        })
+    };
 }
 
+/// Publish only after the Primary's PCB and main task are ready.
 pub fn create_agent_domain(
-    owner: &Arc<ProcessControlBlock>,
-    primary_pid: usize,
-) -> Option<AgentDomainBinding> {
-    let mut manager = AGENT_DOMAIN_MANAGER.exclusive_access();
-    if manager.domains.len() >= MAX_AGENT_DOMAINS {
-        return None;
+    owner: ProcessIdentity,
+    primary: ProcessIdentity,
+) -> Result<AgentDomainBinding, isize> {
+    let mut registry = REGISTRY.exclusive_access();
+    if registry.domains.len() == MAX_AGENT_DOMAINS {
+        return Err(ENOMEM);
     }
-    let id = manager.next_id;
-    manager.next_id = manager.next_id.checked_add(1)?;
-    let domain = Arc::new(AgentDomain::new(id, owner, primary_pid));
-    manager.domains.insert(id, Arc::clone(&domain));
-    Some(AgentDomainBinding {
-        domain,
+    let id = registry.next_id;
+    let next_id = id.checked_add(1).ok_or(EOVERFLOW)?;
+    registry.domains.try_reserve(1).map_err(|_| ENOMEM)?;
+    let mut domain = AgentDomain {
+        id,
+        owner: Some(owner),
         generation: 1,
-        role: AgentProcessRole::Primary,
-    })
+        state: State::Created,
+        primary: None,
+        members: Vec::new(),
+        primary_exit_code: None,
+        last_exit_code: None,
+    };
+    let binding = domain.add_member(primary)?;
+    domain.primary = Some(primary);
+    domain.state = State::Active;
+    registry.domains.push(domain);
+    registry.next_id = next_id;
+    Ok(binding)
 }
 
-/// Reap empty domains and orphan live domains when their creator exits.
-pub fn agent_domain_owner_exited(owner: &Arc<ProcessControlBlock>) {
-    AGENT_DOMAIN_MANAGER
-        .exclusive_access()
-        .domains
-        .retain(|_, domain| !domain.orphan_if_owned_by(owner));
+impl AgentDomainBinding {
+    pub fn query(self, process: ProcessIdentity, zombie: bool) -> Result<AgentDomainInfo, isize> {
+        if process != self.process {
+            return Err(ESTALE);
+        }
+        let mut registry = REGISTRY.exclusive_access();
+        let domain = registry.domain(self.id)?;
+        if !zombie && !domain.members.iter().any(|member| member.binding == self) {
+            return Err(ESTALE);
+        }
+        Ok(domain.snapshot(self.joined_generation))
+    }
+
+    pub fn admission_generation(self) -> Result<u64, isize> {
+        let mut registry = REGISTRY.exclusive_access();
+        let domain = registry.domain(self.id)?;
+        domain.live_member(self)?;
+        if domain.state != State::Active {
+            return Err(EBUSY);
+        }
+        Ok(domain.generation)
+    }
+
+    pub fn attach_worker(self, expected: u64, worker: ProcessIdentity) -> Result<Self, isize> {
+        let mut registry = REGISTRY.exclusive_access();
+        let domain = registry.domain(self.id)?;
+        domain.check_generation(expected)?;
+        domain.live_member(self)?;
+        if domain.state != State::Active {
+            return Err(EBUSY);
+        }
+        if domain
+            .members
+            .iter()
+            .any(|member| member.binding.process == worker)
+        {
+            return Err(EBUSY);
+        }
+        domain.add_member(worker)
+    }
+
+    pub fn transfer(self, expected: u64, successor: ProcessIdentity) -> Result<(), isize> {
+        let mut registry = REGISTRY.exclusive_access();
+        let domain = registry.domain(self.id)?;
+        domain.check_generation(expected)?;
+        domain.live_member(self)?;
+        if domain.primary != Some(self.process) {
+            return Err(EACCES);
+        }
+        if domain.state != State::Active {
+            return Err(EBUSY);
+        }
+        if successor == self.process
+            || !domain
+                .members
+                .iter()
+                .any(|member| member.binding.process == successor && !member.exiting)
+        {
+            return Err(ESTALE);
+        }
+        domain.generation = domain.generation.checked_add(1).ok_or(EOVERFLOW)?;
+        domain.primary = Some(successor);
+        domain.owner = Some(successor);
+        Ok(())
+    }
+
+    /// Mark the instance before it can reenter userspace, and seal the Domain
+    /// when the Primary starts exiting. Membership lasts until process teardown.
+    pub fn start_exit(self, exit_code: i32) {
+        let mut registry = REGISTRY.exclusive_access();
+        let Ok(domain) = registry.domain(self.id) else {
+            return;
+        };
+        let Some(member) = domain
+            .members
+            .iter_mut()
+            .find(|member| member.binding == self)
+        else {
+            return;
+        };
+        if core::mem::replace(&mut member.exiting, true) {
+            return;
+        }
+        if domain.primary == Some(self.process) {
+            domain.state = State::Closing;
+            domain.primary_exit_code = Some(exit_code);
+        }
+    }
+
+    /// Find the next Worker to cancel, without allocating during exit or
+    /// keeping a registry borrow while accessing a process.
+    pub fn worker_to_cancel(self) -> Option<ProcessIdentity> {
+        let mut registry = REGISTRY.exclusive_access();
+        let domain = registry.domain(self.id).ok()?;
+        if domain.primary != Some(self.process) || domain.primary_exit_code.is_none() {
+            return None;
+        }
+        domain
+            .members
+            .iter()
+            .find(|member| !member.exiting)
+            .map(|member| member.binding.process)
+    }
+
+    pub fn finish_exit(self, exit_code: i32) {
+        let mut registry = REGISTRY.exclusive_access();
+        let Ok(domain) = registry.domain(self.id) else {
+            return;
+        };
+        let Some(index) = domain
+            .members
+            .iter()
+            .position(|member| member.binding == self)
+        else {
+            return;
+        };
+        domain.members.swap_remove(index);
+        domain.last_exit_code = Some(exit_code);
+        if domain.primary == Some(self.process) {
+            domain.primary = None;
+        }
+        if domain.members.is_empty() {
+            let primary_exit = domain
+                .primary_exit_code
+                .expect("Primary must exit before its Domain");
+            domain.last_exit_code = Some(primary_exit);
+            domain.state = if primary_exit == 0 {
+                State::Completed
+            } else {
+                State::Failed
+            };
+            if domain.owner.is_none() {
+                domain.release().expect("terminal Domain");
+                registry
+                    .domains
+                    .retain(|domain| domain.state != State::Released);
+            }
+        }
+    }
 }
 
-const ENOENT: isize = -2;
-const EACCES: isize = -13;
-const EBUSY: isize = -16;
+pub fn agent_domain_owner_exited(owner: ProcessIdentity) {
+    let mut registry = REGISTRY.exclusive_access();
+    registry.domains.retain_mut(|domain| {
+        if domain.owner != Some(owner) {
+            return true;
+        }
+        domain.owner = None;
+        domain.release().is_err()
+    });
+}
 
-fn owned_domain<'a>(
-    manager: &'a AgentDomainManager,
-    domain_id: u64,
-    owner: &Arc<ProcessControlBlock>,
-) -> Result<&'a AgentDomain, isize> {
-    let domain = manager.domains.get(&domain_id).ok_or(ENOENT)?;
-    if !domain.is_owned_by(owner) {
+pub fn query_owned_agent_domain(id: u64, owner: ProcessIdentity) -> Result<AgentDomainInfo, isize> {
+    let mut registry = REGISTRY.exclusive_access();
+    let domain = registry.domain(id)?;
+    if domain.owner != Some(owner) {
         return Err(EACCES);
     }
-    Ok(domain)
+    Ok(domain.snapshot(0))
 }
 
-pub fn query_owned_agent_domain(
-    domain_id: u64,
-    owner: &Arc<ProcessControlBlock>,
-) -> Result<AgentDomainSnapshot, isize> {
-    let manager = AGENT_DOMAIN_MANAGER.exclusive_access();
-    Ok(owned_domain(&manager, domain_id, owner)?.snapshot())
-}
-
-/// Release a terminal domain. Active domains cannot be removed.
-pub fn release_agent_domain(domain_id: u64, owner: &Arc<ProcessControlBlock>) -> Result<(), isize> {
-    let mut manager = AGENT_DOMAIN_MANAGER.exclusive_access();
-    if !owned_domain(&manager, domain_id, owner)?.can_release() {
+pub fn close_agent_domain(id: u64, expected: u64, caller: ProcessIdentity) -> Result<(), isize> {
+    let mut registry = REGISTRY.exclusive_access();
+    let domain = registry.domain(id)?;
+    domain.check_generation(expected)?;
+    if domain.owner != Some(caller) && domain.primary != Some(caller) {
+        return Err(EACCES);
+    }
+    if domain.state != State::Active {
         return Err(EBUSY);
     }
-    manager.domains.remove(&domain_id);
+    domain.state = State::Closing;
     Ok(())
+}
+
+pub fn release_agent_domain(id: u64, expected: u64, owner: ProcessIdentity) -> Result<(), isize> {
+    let mut registry = REGISTRY.exclusive_access();
+    let domain = registry.domain(id)?;
+    domain.check_generation(expected)?;
+    if domain.owner != Some(owner) {
+        return Err(EACCES);
+    }
+    domain.release()?;
+    registry
+        .domains
+        .retain(|domain| domain.state != State::Released);
+    Ok(())
+}
+
+#[cfg(feature = "agent-domain-test")]
+pub fn domain_count() -> usize {
+    REGISTRY.exclusive_access().domains.len()
 }

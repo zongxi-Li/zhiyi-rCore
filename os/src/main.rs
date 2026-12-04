@@ -23,6 +23,8 @@ mod board;
 mod console;
 mod agent;
 mod agent_domain;
+#[cfg(feature = "agent-domain-test")]
+mod agent_domain_test;
 mod config;
 mod device_tree;
 mod drivers;

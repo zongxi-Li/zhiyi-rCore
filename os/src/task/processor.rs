@@ -8,6 +8,7 @@ use lazy_static::*;
 
 pub struct Processor {
     current: Option<Arc<TaskControlBlock>>,
+    retired: Option<Arc<TaskControlBlock>>,
     idle_task_cx: TaskContext,
 }
 
@@ -15,6 +16,7 @@ impl Processor {
     pub fn new() -> Self {
         Self {
             current: None,
+            retired: None,
             idle_task_cx: TaskContext::zero_init(),
         }
     }
@@ -37,10 +39,12 @@ lazy_static! {
 pub fn run_tasks() {
     loop {
         let mut processor = PROCESSOR.exclusive_access();
+        processor.retired.take();
         if let Some(task) = fetch_task() {
             let idle_task_cx_ptr = processor.get_idle_task_cx_ptr();
             // access coming task TCB exclusively
             let next_task_cx_ptr = task.inner.exclusive_session(|task_inner| {
+                debug_assert!(task_inner.task_status == TaskStatus::Ready);
                 task_inner.task_status = TaskStatus::Running;
                 &task_inner.task_cx as *const TaskContext
             });
@@ -54,6 +58,12 @@ pub fn run_tasks() {
             println!("no tasks available in run_tasks");
         }
     }
+}
+
+pub fn retire_task(task: Arc<TaskControlBlock>) {
+    let mut processor = PROCESSOR.exclusive_access();
+    debug_assert!(processor.retired.is_none());
+    processor.retired = Some(task);
 }
 
 pub fn take_current_task() -> Option<Arc<TaskControlBlock>> {

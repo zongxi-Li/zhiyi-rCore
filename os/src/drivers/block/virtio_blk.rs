@@ -21,7 +21,7 @@ impl BlockDevice for VirtIOBlock {
             let mut resp = BlkResp::default();
             let task_cx_ptr = self.virtio_blk.exclusive_session(|blk| {
                 let token = unsafe { blk.read_block_nb(block_id, buf, &mut resp).unwrap() };
-                self.condvars.get(&token).unwrap().wait_no_sched()
+                self.condvars.get(&token).unwrap().wait_no_sched(false)
             });
             schedule(task_cx_ptr);
             assert_eq!(
@@ -42,7 +42,7 @@ impl BlockDevice for VirtIOBlock {
             let mut resp = BlkResp::default();
             let task_cx_ptr = self.virtio_blk.exclusive_session(|blk| {
                 let token = unsafe { blk.write_block_nb(block_id, buf, &mut resp).unwrap() };
-                self.condvars.get(&token).unwrap().wait_no_sched()
+                self.condvars.get(&token).unwrap().wait_no_sched(false)
             });
             schedule(task_cx_ptr);
             assert_eq!(

@@ -2,7 +2,7 @@ use super::id::TaskUserRes;
 use super::{KernelStack, ProcessControlBlock, TaskContext, kstack_alloc};
 use crate::trap::TrapContext;
 use crate::{
-    mm::PhysPageNum,
+    mm::{PhysPageNum, try_arc},
     sync::{UPIntrFreeCell, UPIntrRefMut},
 };
 use alloc::sync::{Arc, Weak};
@@ -47,17 +47,18 @@ impl TaskControlBlockInner {
 }
 
 impl TaskControlBlock {
-    pub fn new(
-        process: Arc<ProcessControlBlock>,
+    pub fn try_new(
+        process: &Arc<ProcessControlBlock>,
         ustack_base: usize,
         alloc_user_res: bool,
-    ) -> Self {
-        let res = TaskUserRes::new(Arc::clone(&process), ustack_base, alloc_user_res);
+    ) -> Result<Arc<Self>, isize> {
+        let kstack = kstack_alloc()?;
+        let res = TaskUserRes::try_new(process, ustack_base, alloc_user_res)?;
+        let tid = res.tid;
         let trap_cx_ppn = res.trap_cx_ppn();
-        let kstack = kstack_alloc();
         let kstack_top = kstack.get_top();
-        Self {
-            process: Arc::downgrade(&process),
+        let result = try_arc(Self {
+            process: Arc::downgrade(process),
             kstack,
             inner: unsafe {
                 UPIntrFreeCell::new(TaskControlBlockInner {
@@ -68,7 +69,11 @@ impl TaskControlBlock {
                     exit_code: None,
                 })
             },
+        });
+        if result.is_err() {
+            process.inner_exclusive_access().dealloc_tid(tid);
         }
+        result
     }
 }
 
@@ -77,4 +82,6 @@ pub enum TaskStatus {
     Ready,
     Running,
     Blocked,
+    BlockedIo,
+    Exited,
 }

@@ -1,4 +1,4 @@
-use alloc::{sync::Arc, vec::Vec};
+use alloc::{sync::{Arc, Weak}, vec::Vec};
 use lazy_static::lazy_static;
 use lose_net_stack::packets::tcp::TCPPacket;
 
@@ -11,7 +11,7 @@ use super::tcp::TCP;
 pub struct Port {
     pub port: u16,
     pub receivable: bool,
-    pub schedule: Option<Arc<TaskControlBlock>>,
+    pub schedule: Option<Weak<TaskControlBlock>>,
 }
 
 lazy_static! {
@@ -45,14 +45,24 @@ pub fn listen(port: u16) -> Option<usize> {
 }
 
 // can accept request
-pub fn accept(listen_index: usize, task: Arc<TaskControlBlock>) {
+pub fn accept(listen_index: usize, task: &Arc<TaskControlBlock>) {
     let mut listen_table = LISTEN_TABLE.exclusive_access();
     assert!(listen_index < listen_table.len());
     let listen_port = listen_table[listen_index].as_mut();
     assert!(listen_port.is_some());
     let listen_port = listen_port.unwrap();
     listen_port.receivable = true;
-    listen_port.schedule = Some(task);
+    listen_port.schedule = Some(Arc::downgrade(task));
+}
+
+pub fn cancel_accept(listen_index: usize, task: &Arc<TaskControlBlock>) {
+    let mut table = LISTEN_TABLE.exclusive_access();
+    if let Some(port) = table[listen_index].as_mut() {
+        if port.schedule.as_ref().is_some_and(|waiter| waiter.ptr_eq(&Arc::downgrade(task))) {
+            port.schedule = None;
+            port.receivable = false;
+        }
+    }
 }
 
 pub fn port_acceptable(listen_index: usize) -> bool {
@@ -77,12 +87,10 @@ pub fn check_accept(port: u16, tcp_packet: &TCPPacket) -> Option<()> {
             None
         } else {
             let listen_port = listen_ports[0].as_mut().unwrap();
-            let task = listen_port.schedule.clone().unwrap();
-            // wakeup_task(Arc::clone(&listen_port.schedule.clone().unwrap()));
-            listen_port.schedule = None;
+            let task = listen_port.schedule.take().and_then(|waiter| waiter.upgrade());
             listen_port.receivable = false;
 
-            accept_connection(port, tcp_packet, task);
+            accept_connection(port, tcp_packet, task?);
             Some(())
         }
     })
@@ -91,6 +99,9 @@ pub fn check_accept(port: u16, tcp_packet: &TCPPacket) -> Option<()> {
 pub fn accept_connection(_port: u16, tcp_packet: &TCPPacket, task: Arc<TaskControlBlock>) {
     let process = task.process.upgrade().unwrap();
     let mut inner = process.inner_exclusive_access();
+    if inner.exit_requested.is_some() {
+        return;
+    }
     let fd = inner.alloc_fd();
 
     let tcp_socket = TCP::new(

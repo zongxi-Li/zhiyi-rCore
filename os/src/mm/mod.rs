@@ -20,3 +20,8 @@ pub fn init() {
     frame_allocator::init_frame_allocator();
     KERNEL_SPACE.exclusive_access().activate();
 }
+
+pub(crate) use heap_allocator::try_arc;
+
+#[cfg(feature = "agent-domain-test")]
+pub use {frame_allocator::frames_available, heap_allocator::heap_bytes_in_use};

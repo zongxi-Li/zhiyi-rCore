@@ -1,6 +1,6 @@
 use crate::drivers::bus::virtio::VirtioHal;
 use crate::sync::{Condvar, UPIntrFreeCell};
-use crate::task::schedule;
+use crate::task::{current_exit_requested, schedule};
 use alloc::collections::VecDeque;
 use alloc::sync::Arc;
 use core::any::Any;
@@ -56,9 +56,13 @@ impl InputDevice for VirtIOInputWrapper {
             if let Some(event) = inner.events.pop_front() {
                 return event;
             } else {
-                let task_cx_ptr = self.condvar.wait_no_sched();
+                let task_cx_ptr = self.condvar.wait_no_sched(true);
                 drop(inner);
                 schedule(task_cx_ptr);
+                if current_exit_requested().is_some() {
+                    self.condvar.cancel_wait();
+                    return 0;
+                }
             }
         }
     }

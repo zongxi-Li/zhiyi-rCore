@@ -1,7 +1,7 @@
-use crate::net::port_table::{PortFd, accept, listen, port_acceptable};
+use crate::net::port_table::{PortFd, accept, cancel_accept, listen, port_acceptable};
 use crate::net::udp::UDP;
 use crate::net::{IPv4, net_interrupt_handler};
-use crate::task::{current_process, current_task, current_trap_cx};
+use crate::task::{current_exit_requested, current_process, current_task, current_trap_cx, suspend_current_and_run_next};
 use alloc::sync::Arc;
 
 // just support udp
@@ -36,7 +36,7 @@ pub fn sys_accept(port_index: usize) -> isize {
     println!("accepting port {}", port_index);
 
     let task = current_task().unwrap();
-    accept(port_index, task);
+    accept(port_index, &task);
     // block_current_and_run_next();
 
     // NOTICE: There does not have interrupt handler, just call it munually.
@@ -45,6 +45,11 @@ pub fn sys_accept(port_index: usize) -> isize {
 
         if !port_acceptable(port_index) {
             break;
+        }
+        suspend_current_and_run_next();
+        if current_exit_requested().is_some() {
+            cancel_accept(port_index, &task);
+            return -125;
         }
     }
 

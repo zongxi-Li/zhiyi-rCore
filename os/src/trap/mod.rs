@@ -3,7 +3,8 @@ mod context;
 use crate::config::TRAMPOLINE;
 use crate::syscall::syscall;
 use crate::task::{
-    SignalFlags, check_signals_of_current, current_add_signal, current_trap_cx,
+    SignalFlags, check_signals_of_current, current_add_signal, current_exit_requested,
+    current_process, request_process_exit, current_trap_cx,
     current_trap_cx_user_va, current_user_token, exit_current_and_run_next,
     suspend_current_and_run_next,
 };
@@ -120,7 +121,7 @@ pub fn trap_handler() -> ! {
     // check signals
     if let Some((errno, msg)) = check_signals_of_current() {
         println!("[kernel] {}", msg);
-        exit_current_and_run_next(errno);
+        request_process_exit(&current_process(), errno);
     }
     trap_return();
 }
@@ -131,6 +132,9 @@ pub fn trap_handler() -> ! {
 /// finally, jump to new addr of __restore asm function
 pub fn trap_return() -> ! {
     disable_supervisor_interrupt();
+    if let Some(code) = current_exit_requested() {
+        exit_current_and_run_next(code);
+    }
     set_user_trap_entry();
     let trap_cx_user_va = current_trap_cx_user_va();
     let user_satp = current_user_token();

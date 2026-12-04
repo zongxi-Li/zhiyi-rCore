@@ -3,7 +3,7 @@ use core::cmp::Ordering;
 use crate::device_tree::clock_freq;
 use crate::sbi::set_timer;
 use crate::sync::UPIntrFreeCell;
-use crate::task::{TaskControlBlock, wakeup_task};
+use crate::task::{TaskControlBlock, block_current_task, current_task, schedule, wakeup_task};
 use alloc::collections::BinaryHeap;
 use alloc::sync::Arc;
 use lazy_static::*;
@@ -37,15 +37,13 @@ impl PartialEq for TimerCondVar {
 impl Eq for TimerCondVar {}
 impl PartialOrd for TimerCondVar {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        let a = -(self.expire_ms as isize);
-        let b = -(other.expire_ms as isize);
-        Some(a.cmp(&b))
+        Some(self.cmp(other))
     }
 }
 
 impl Ord for TimerCondVar {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.partial_cmp(other).unwrap()
+        other.expire_ms.cmp(&self.expire_ms)
     }
 }
 
@@ -54,9 +52,17 @@ lazy_static! {
         unsafe { UPIntrFreeCell::new(BinaryHeap::<TimerCondVar>::new()) };
 }
 
-pub fn add_timer(expire_ms: usize, task: Arc<TaskControlBlock>) {
+pub fn sleep_until(expire_ms: usize) {
     let mut timers = TIMERS.exclusive_access();
+    let task = current_task().unwrap();
     timers.push(TimerCondVar { expire_ms, task });
+    let cx = block_current_task(true);
+    drop(timers);
+    schedule(cx);
+}
+
+pub fn remove_timer(task: &Arc<TaskControlBlock>) {
+    TIMERS.exclusive_access().retain(|entry| !Arc::ptr_eq(&entry.task, task));
 }
 
 pub fn check_timer() {
@@ -71,4 +77,9 @@ pub fn check_timer() {
             }
         }
     });
+}
+
+#[cfg(feature = "agent-domain-test")]
+pub fn timer_count() -> usize {
+    TIMERS.exclusive_access().len()
 }

@@ -37,6 +37,10 @@ const SYSCALL_AGENT_INFO: usize = 4001;
 const SYSCALL_AGENT_DOMAIN_INFO: usize = 4002;
 const SYSCALL_AGENT_DOMAIN_RELEASE: usize = 4003;
 const SYSCALL_AGENT_DOMAIN_INFO_BY_ID: usize = 4004;
+const SYSCALL_AGENT_PROCESS_INSTANCE: usize = 4005;
+const SYSCALL_AGENT_DOMAIN_TRANSFER: usize = 4006;
+const SYSCALL_AGENT_DOMAIN_CLOSE: usize = 4007;
+const SYSCALL_AGENT_DOMAIN_RELEASE_FENCED: usize = 4008;
 
 use alloc::vec::Vec;
 use crate::agent::{AgentDomainInfo, AgentInfo, AgentType};
@@ -241,7 +245,7 @@ pub fn sys_agent_domain_info(pid: usize, info: &mut AgentDomainInfo) -> isize {
     )
 }
 
-/// Query a domain created by the caller. The result has no target process generation.
+/// Query a domain owned by the caller. The result has no target process generation.
 pub fn sys_agent_domain_info_by_id(domain_id: u64, info: &mut AgentDomainInfo) -> isize {
     syscall(
         SYSCALL_AGENT_DOMAIN_INFO_BY_ID,
@@ -249,7 +253,23 @@ pub fn sys_agent_domain_info_by_id(domain_id: u64, info: &mut AgentDomainInfo) -
     )
 }
 
-/// Release a completed or recoverable AgentDomain owned by the caller.
+/// Release a terminal AgentDomain in its initial ownership generation.
 pub fn sys_agent_domain_release(domain_id: u64) -> isize {
     syscall(SYSCALL_AGENT_DOMAIN_RELEASE, [domain_id as usize, 0, 0])
+}
+
+pub fn sys_agent_process_instance(pid: usize) -> isize {
+    syscall(SYSCALL_AGENT_PROCESS_INSTANCE, [pid, 0, 0])
+}
+
+pub fn sys_agent_domain_transfer(generation: u64, pid: usize, instance: u64) -> isize {
+    syscall(SYSCALL_AGENT_DOMAIN_TRANSFER, [generation as usize, pid, instance as usize])
+}
+
+pub fn sys_agent_domain_close(domain_id: u64, generation: u64) -> isize {
+    syscall(SYSCALL_AGENT_DOMAIN_CLOSE, [domain_id as usize, generation as usize, 0])
+}
+
+pub fn sys_agent_domain_release_fenced(domain_id: u64, generation: u64) -> isize {
+    syscall(SYSCALL_AGENT_DOMAIN_RELEASE_FENCED, [domain_id as usize, generation as usize, 0])
 }

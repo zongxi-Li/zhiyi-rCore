@@ -1,3 +1,4 @@
+use crate::task::{current_exit_requested, suspend_current_and_run_next};
 use alloc::vec;
 use lose_net_stack::IPv4;
 use lose_net_stack::MacAddress;
@@ -67,6 +68,10 @@ impl File for TCP {
                 return left;
             } else {
                 net_interrupt_handler();
+                suspend_current_and_run_next();
+                if current_exit_requested().is_some() {
+                    return 0;
+                }
             }
         }
     }
