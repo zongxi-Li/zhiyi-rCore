@@ -182,10 +182,10 @@ impl AgentDomain {
         let Some(position) = position else {
             return;
         };
-        let member = inner.members.remove(position);
-        if member.role != role {
+        if inner.members[position].role != role {
             return;
         }
+        inner.members.remove(position);
         inner.last_exit_code = Some(exit_code);
         if role == AgentProcessRole::Primary && generation == inner.generation {
             inner.primary_pid = 0;
