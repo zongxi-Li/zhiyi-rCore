@@ -2,16 +2,51 @@
 
 ## 知弈 AgentOS
 
-使用项目现有的 RV64 Rust、cargo-binutils 和 QEMU 环境。在仓库根目录运行：
+知弈 AgentOS 是运行在 QEMU RV64 上的 rCore 扩展。Guest Agent 可以调用内核工具、查询带属性的文件、通过消息协作，并在没有工作时阻塞等待。仓库自带两个确定性演示，无需模型账号或 API 密钥。
 
-```sh
-make -C os build
-make -C os run-existing
+### 第一次运行
+
+在已有开发容器或安装了 Rust stable、RV64 目标、cargo-binutils、GNU Make 和 QEMU 7+ 的环境中，进入仓库根目录：
+
+```bash
+make -C os run
 ```
 
-在 Guest shell 中执行 `agent_demo monitor` 或 `agent_demo knowledge`。两套场景使用确定性的用户态策略和真实内核工具。Bridge 模式使用 `make -C os run OSCODE=1`，默认监听宿主 `127.0.0.1:4321`。保留 Guest 磁盘时，请使用 `run-existing` 启动已经构建的同模式镜像；`run` 会重建镜像。
+等串口出现 `Rust user shell` 和 `>>`，在 **Guest shell** 里输入：
 
-[架构](docs/AGENT_OS_ARCHITECTURE.md) · [运行与集成](docs/AGENT_OS_INTEGRATION.md) · [手工验收矩阵](docs/FINAL_ACCEPTANCE.md)
+```text
+agent_demo monitor
+agent_demo knowledge
+```
+
+| 命令 | 预期输出 |
+| --- | --- |
+| `agent_demo monitor` | `Monitor worker` 收到消息，`Monitor` 打印巡检和心跳。 |
+| `agent_demo knowledge` | `Explorer` 查到文件，`Worker` 处理内容，`Auditor` 读回报告，`Coordinator` 汇总。 |
+
+两套演示结束时都应显示 `exit=0 domain_release=0`。这些是预期验收标志。
+
+### 日常开发和测试
+
+| 目的 | 在宿主机执行 |
+| --- | --- |
+| 已经构建过，启动同一镜像 | `make -C os run-existing` |
+| 保存源码后自动构建并重启 | `make -C os watch` |
+| 跑 Agent、Capability、Context Path 等既有回归 | `python3 os/scripts/agent-phase1-verify.py --mode all --repeats 1` |
+
+监听模式需要 Python 3。编译失败时，上一版 Guest 继续运行；修改后保存即可再试。普通监听模式按 `Ctrl+a`，再按 `x` 退出。`watch` 使用临时磁盘，每次重启会清空其中的 Guest 数据；测试持久性时应使用 `run-existing`，因为 `run` 会重新打包磁盘镜像。编辑器若还显示旧的目标诊断，在 VS Code 执行 `Rust Analyzer: Restart server`。
+
+### 从宿主机调用 Bridge
+
+```bash
+make -C os watch OSCODE=1
+```
+
+另开宿主终端运行 `nc 127.0.0.1 4322`，按 [Bridge 联调示例](docs/bridge/GUEST_BRIDGE_IMPLEMENTATION.md) 发送 `system.hello`、`agent.bind`，再用 `tool.list` 或 `tool.call`。QEMU 重启后重新连接并握手。非监听方式 `make -C os run OSCODE=1` 默认使用端口 `4321`。Bridge 无需外部模型；如需接入模型，调用和密钥应留在宿主侧。
+
+[使用与集成](docs/AGENT_OS_INTEGRATION.md) · [人工验收矩阵](docs/FINAL_ACCEPTANCE.md) · [架构](docs/AGENT_OS_ARCHITECTURE.md) · [工具 ABI](docs/KERNEL_TOOL_RUNTIME.md)
+
+## 上游 rCore 教程资料
 
 rCore-Tutorial version 3.6. See the [Documentation in Chinese](https://rcore-os.github.io/rCore-Tutorial-Book-v3/).
 
