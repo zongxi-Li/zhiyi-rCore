@@ -33,8 +33,20 @@ OBJCOPY := rust-objcopy --binary-architecture=riscv64
 # Disassembly
 DISASM ?= -x
 
-# Run usertests or usershell
+# Serial transport and boot program
 TEST ?=
+OSCODE ?= 0
+SERIAL_HOST ?= 127.0.0.1
+SERIAL_PORT ?= 4321
+ifeq ($(OSCODE),1)
+ifneq ($(filter 1,$(TEST)),)
+$(error OSCODE=1 and TEST=1 select different boot programs)
+endif
+SERIAL := tcp:$(SERIAL_HOST):$(SERIAL_PORT),server=on,wait=off,nodelay=on
+MODE_FEATURES := --features oscode
+else
+SERIAL := stdio
+endif
 
 build: env $(KERNEL_BIN) fs-img 
 
@@ -48,7 +60,7 @@ $(KERNEL_BIN): kernel
 	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $@
 
 fs-img: $(APPS)
-	@cd ../user && make build
+	@$(MAKE) -C ../user build OSCODE=$(OSCODE)
 	@rm -f $(FS_IMG)
 	@cd ../easy-fs-fuse && cargo run --release -- -s ../user/src/bin/ -t ../user/target/riscv64gc-unknown-none-elf/release/ $(if $(filter 1,$(TEST)),--test)
 
@@ -57,7 +69,7 @@ $(APPS):
 kernel:
 	@echo Platform: $(BOARD)
 	@cp src/linker-$(BOARD).ld src/linker.ld
-	@cargo build --release
+	@cargo build --release $(MODE_FEATURES)
 	@rm src/linker.ld
 
 clean:
@@ -75,7 +87,7 @@ run: run-inner
 
 QEMU_ARGS := -machine virt \
 			 -bios $(BOOTLOADER) \
-			 -serial stdio \
+			 -serial $(SERIAL) \
 			 $(GUI_OPTION) \
 			 -device loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA) \
 			 -drive file=$(FS_IMG),if=none,format=raw,id=x0 \

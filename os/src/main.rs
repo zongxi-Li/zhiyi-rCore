@@ -87,6 +87,8 @@ pub fn rust_main(_hart_id: usize, dtb_pa: usize) -> ! {
     fs::list_apps();
     task::add_initproc();
     *DEV_NON_BLOCKING_ACCESS.exclusive_access() = true;
+    #[cfg(feature = "oscode")]
+    console::reserve_uart_for_bridge();
     task::run_tasks();
     panic!("Unreachable in rust_main!");
 }

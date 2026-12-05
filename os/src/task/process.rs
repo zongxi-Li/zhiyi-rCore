@@ -132,6 +132,21 @@ impl ProcessControlBlock {
             kstack_top,
             linker_symbol_addr!(trap_handler),
         );
+        #[cfg(feature = "oscode")]
+        {
+            let boot_id = alloc::format!("{:016x}", crate::board::boot_time_ns());
+            let token = process.inner_exclusive_access().memory_set.token();
+            let text = ustack_top - 32;
+            let argv = text - 2 * core::mem::size_of::<usize>();
+            for (offset, byte) in boot_id.bytes().chain(core::iter::once(0)).enumerate() {
+                *translated_refmut(token, (text + offset) as *mut u8) = byte;
+            }
+            *translated_refmut(token, argv as *mut usize) = text;
+            *translated_refmut(token, (argv + core::mem::size_of::<usize>()) as *mut usize) = 0;
+            trap_cx.x[2] = argv;
+            trap_cx.x[10] = 1;
+            trap_cx.x[11] = argv;
+        }
         // add main thread to the process
         let mut process_inner = process.inner_exclusive_access();
         process_inner.tasks.push(Some(Arc::clone(&task)));
@@ -163,10 +178,17 @@ impl ProcessControlBlock {
                     parent: Some(Arc::downgrade(&parent)),
                     children: Vec::new(),
                     exit_code: 0,
+                    #[cfg(not(feature = "oscode"))]
                     fd_table: vec![
                         Some(Arc::new(Stdin)),
                         Some(Arc::new(Stdout)),
                         Some(Arc::new(Stdout)),
+                    ],
+                    #[cfg(feature = "oscode")]
+                    fd_table: vec![
+                        Some(Arc::new(crate::fs::NullStdio)),
+                        Some(Arc::new(crate::fs::NullStdio)),
+                        Some(Arc::new(crate::fs::NullStdio)),
                     ],
                     signals: SignalFlags::empty(),
                     tasks: Vec::new(),

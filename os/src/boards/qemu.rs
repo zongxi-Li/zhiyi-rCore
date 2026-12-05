@@ -12,6 +12,15 @@ pub type CharDeviceImpl = crate::drivers::chardev::NS16550a<VIRT_UART>;
 
 pub const VIRT_PLIC: usize = 0xC00_0000;
 pub const VIRT_UART: usize = 0x1000_0000;
+
+#[cfg(feature = "oscode")]
+pub fn boot_time_ns() -> u64 {
+    const RTC: *const u32 = 0x0010_1000 as *const u32;
+    // Goldfish RTC latches the high word when TIME_LOW is read.
+    let low = unsafe { RTC.read_volatile() };
+    let high = unsafe { RTC.add(1).read_volatile() };
+    (u64::from(high) << 32) | u64::from(low)
+}
 #[allow(unused)]
 pub const VIRTGPU_XRES: u32 = 1280;
 #[allow(unused)]
