@@ -166,7 +166,8 @@ impl Method {
                 quote(boot_id, body)?;
                 write!(
                     body,
-                    r#","bridge_version":"0.1.0","abi":{ABI},"features":{FEATURES}}}"#
+                    r#","bridge_pid":{},"bridge_version":"0.1.0","abi":{ABI},"features":{FEATURES}}}"#,
+                    getpid()
                 )
             })(),
             Self::Ping => write!(body, r#"{{"pong":true,"uptime_ms":{}}}"#, get_time()),
