@@ -2,6 +2,8 @@
 
 Agent 是带有 AgentControlBlock 的 rCore 进程。普通进程没有该元数据。创建 Agent 会分配新的 PID、页表、程序映射、上下文页和主线程，并将其加入调用进程的子进程列表。Agent 使用独立的标准输入输出描述符表。Agent 的正常退出和异常退出都沿用 rCore 的进程回收路径。
 
+> 以下保留第一阶段验收记录。Context Path 阶段改用 R/U 映射，并通过内核系统调用写入节点。当前设计见 [Context Path 设计](CONTEXT_PATH_DESIGN.md)。
+
 ## 地址空间和生命周期
 
 按虚拟地址从低到高，布局为 ELF 映射、1 个未映射保护页、Context Region、1 个未映射保护页、用户栈。Context Region 位于 Sv39 的低地址用户区，页表权限为 R/W/U。TrapContext 位于高地址区，只能由内核访问。Context Region 按页分配，默认 8 页，上限 16 页。

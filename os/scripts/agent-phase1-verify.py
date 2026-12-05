@@ -22,7 +22,9 @@ def run_qemu(mode, repeats):
     command = ["make", "-C", "os", "run"]
     if mode == "suite":
         command.append("TEST=1")
-    app = {"smoke": b"agent_smoke", "capability": b"cap_smoke"}.get(mode)
+    app = {
+        "smoke": b"agent_smoke", "capability": b"cap_smoke", "context": b"context_smoke"
+    }.get(mode)
     path = LOGS / (mode + ".log")
     process = subprocess.Popen(
         command, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -67,6 +69,15 @@ def run_qemu(mode, repeats):
                     and b"Panicked" not in output and b"panicked at" not in output
                     and output.count(b">> ") > repeats
                 )
+            elif mode == "context":
+                passed = (
+                    not timed_out and output.count(b"[context-smoke] PASS") == repeats
+                    and output.count(b"pages=1 capacity=8 pushes=123 FIFO and wrap PASS") == repeats
+                    and output.count(b"pages=16 capacity=128 pushes=1683 FIFO and wrap PASS") == repeats
+                    and output.count(b"write protection, fork isolation and exec PASS") == 2 * repeats
+                    and b"Panicked" not in output and b"panicked at" not in output
+                    and output.count(b">> ") > repeats
+                )
             else:
                 passed = (
                     not timed_out and output.count(b"[agent-smoke] PASS") == repeats
@@ -89,7 +100,7 @@ def run_qemu(mode, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("all", "suite", "smoke", "capability"), default="all")
+    parser.add_argument("--mode", choices=("all", "suite", "smoke", "capability", "context"), default="all")
     parser.add_argument("--repeats", type=int, default=3)
     options = parser.parse_args()
     if options.repeats < 1:
@@ -129,6 +140,8 @@ def main():
         results.append(run_qemu("smoke", options.repeats))
     if options.mode in ("all", "capability"):
         results.append(run_qemu("capability", options.repeats))
+    if options.mode in ("all", "context"):
+        results.append(run_qemu("context", options.repeats))
     metadata["results"] = results
     (LOGS / "result.json").write_text(json.dumps(metadata, indent=2) + "\n")
     return 0 if all(result["passed"] for result in results) else 1

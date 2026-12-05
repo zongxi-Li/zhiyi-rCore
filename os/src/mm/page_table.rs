@@ -1,4 +1,4 @@
-use super::{FrameTracker, PhysAddr, PhysPageNum, StepByOne, VirtAddr, VirtPageNum, frame_alloc};
+use super::{FrameTracker, PhysAddr, PhysPageNum, VirtAddr, VirtPageNum, frame_alloc};
 use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
@@ -134,31 +134,53 @@ impl PageTable {
             (aligned_pa_usize + offset).into()
         })
     }
+
+    pub(super) fn agent_context_page(&self, address: usize) -> Result<*mut u8, isize> {
+        if !address.is_multiple_of(PAGE_SIZE) {
+            return Err(-14);
+        }
+        user_range_end(address, PAGE_SIZE)?;
+        let pte = self.translate(VirtAddr::from(address).floor()).ok_or(-14isize)?;
+        let flags = pte.flags();
+        if !flags.contains(PTEFlags::V | PTEFlags::U | PTEFlags::R)
+            || flags.intersects(PTEFlags::W | PTEFlags::X)
+        {
+            return Err(-14);
+        }
+        Ok(usize::from(PhysAddr::from(pte.ppn())) as *mut u8)
+    }
+
     pub fn token(&self) -> usize {
         8usize << 60 | self.root_ppn.0
     }
 }
 
-pub fn translated_byte_buffer(token: usize, ptr: *const u8, len: usize) -> Vec<&'static mut [u8]> {
-    let page_table = PageTable::from_token(token);
-    let mut start = ptr as usize;
-    let end = start + len;
-    let mut v = Vec::new();
-    while start < end {
-        let start_va = VirtAddr::from(start);
-        let mut vpn = start_va.floor();
-        let ppn = page_table.translate(vpn).unwrap().ppn();
-        vpn.step();
-        let mut end_va: VirtAddr = vpn.into();
-        end_va = end_va.min(VirtAddr::from(end));
-        if end_va.page_offset() == 0 {
-            v.push(&mut ppn.get_bytes_array()[start_va.page_offset()..]);
-        } else {
-            v.push(&mut ppn.get_bytes_array()[start_va.page_offset()..end_va.page_offset()]);
-        }
-        start = end_va.into();
+pub fn translated_byte_buffer(
+    token: usize,
+    ptr: *const u8,
+    len: usize,
+    writable: bool,
+) -> Result<Vec<&'static mut [u8]>, isize> {
+    let mut buffers = Vec::new();
+    if len == 0 {
+        return Ok(buffers);
     }
-    v
+    let mut address = ptr as usize;
+    let end = user_range_end(address, len)?;
+    let table = PageTable::from_token(token);
+    let required = if writable {
+        PTEFlags::R | PTEFlags::W
+    } else {
+        PTEFlags::R
+    };
+    while address < end {
+        let physical = user_page(&table, address, required)?;
+        let len = page_chunk(address, end);
+        buffers.try_reserve(1).map_err(|_| -12isize)?;
+        buffers.push(unsafe { core::slice::from_raw_parts_mut(physical, len) });
+        address += len;
+    }
+    Ok(buffers)
 }
 
 /// Load a string from other address spaces into kernel space without an end `\0`.
@@ -236,6 +258,23 @@ pub fn try_copy_from_user(token: usize, src: *const u8, dst: &mut [u8]) -> Resul
     Ok(())
 }
 
+fn check_writable_pages(table: &PageTable, mut address: usize, end: usize) -> Result<(), isize> {
+    while address < end {
+        user_page(table, address, PTEFlags::R | PTEFlags::W)?;
+        address += page_chunk(address, end);
+    }
+    Ok(())
+}
+
+pub fn validate_user_write(token: usize, dst: *mut u8, len: usize) -> Result<(), isize> {
+    if len == 0 {
+        return Ok(());
+    }
+    let start = dst as usize;
+    let end = user_range_end(start, len)?;
+    check_writable_pages(&PageTable::from_token(token), start, end)
+}
+
 /// Validate the complete output range before writing any bytes.
 pub fn try_copy_to_user(token: usize, dst: *mut u8, src: &[u8]) -> Result<(), isize> {
     if src.is_empty() {
@@ -244,13 +283,9 @@ pub fn try_copy_to_user(token: usize, dst: *mut u8, src: &[u8]) -> Result<(), is
     let start = dst as usize;
     let end = user_range_end(start, src.len())?;
     let table = PageTable::from_token(token);
-    let mut address = start;
-    while address < end {
-        user_page(&table, address, PTEFlags::R | PTEFlags::W)?;
-        address += page_chunk(address, end);
-    }
+    check_writable_pages(&table, start, end)?;
     // No scheduling or address-space mutation occurs between validation and copying.
-    address = start;
+    let mut address = start;
     while address < end {
         let target = user_page(&table, address, PTEFlags::R | PTEFlags::W)?;
         let len = page_chunk(address, end);
@@ -284,12 +319,12 @@ pub fn translated_str_checked(
     Err(-36)
 }
 
-pub struct UserBuffer {
-    pub buffers: Vec<&'static mut [u8]>,
+pub struct UserBuffer<'a> {
+    pub buffers: Vec<&'a mut [u8]>,
 }
 
-impl UserBuffer {
-    pub fn new(buffers: Vec<&'static mut [u8]>) -> Self {
+impl<'a> UserBuffer<'a> {
+    pub fn new(buffers: Vec<&'a mut [u8]>) -> Self {
         Self { buffers }
     }
     pub fn len(&self) -> usize {
@@ -301,9 +336,9 @@ impl UserBuffer {
     }
 }
 
-impl IntoIterator for UserBuffer {
+impl<'a> IntoIterator for UserBuffer<'a> {
     type Item = *mut u8;
-    type IntoIter = UserBufferIterator;
+    type IntoIter = UserBufferIterator<'a>;
     fn into_iter(self) -> Self::IntoIter {
         UserBufferIterator {
             buffers: self.buffers,
@@ -313,13 +348,13 @@ impl IntoIterator for UserBuffer {
     }
 }
 
-pub struct UserBufferIterator {
-    buffers: Vec<&'static mut [u8]>,
+pub struct UserBufferIterator<'a> {
+    buffers: Vec<&'a mut [u8]>,
     current_buffer: usize,
     current_idx: usize,
 }
 
-impl Iterator for UserBufferIterator {
+impl Iterator for UserBufferIterator<'_> {
     type Item = *mut u8;
     fn next(&mut self) -> Option<Self::Item> {
         if self.current_buffer >= self.buffers.len() {

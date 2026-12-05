@@ -7,11 +7,19 @@ extern crate user_lib;
 use core::arch::asm;
 use core::mem::size_of;
 use user_lib::{
-    AgentDomainInfo, AgentInfo, AgentType, close, exec, fork, getpid, pipe, read, sleep,
+    AgentDomainInfo, AgentInfo, AgentType, close, context_push, context_query, exec, fork, getpid,
+    pipe, read, sleep,
     sys_agent_domain_info, sys_agent_domain_info_by_id, sys_agent_info, waitpid, write,
 };
 
 const PAGE_SIZE: usize = 4096;
+#[repr(align(4096))]
+struct InfoScratch([u8; PAGE_SIZE * 2]);
+static mut INFO_SCRATCH: InfoScratch = InfoScratch([0; PAGE_SIZE * 2]);
+
+fn observed_probe() -> u8 {
+    context_query(Some(1)).unwrap().matched_node().unwrap().unwrap().request[0]
+}
 
 fn raw_agent_info(address: usize) -> isize {
     let result: isize;
@@ -63,23 +71,21 @@ pub fn main(_argc: usize, argv: &[&str]) -> i32 {
     }
 
     assert_eq!(unsafe { context.read_volatile() }, 0);
-    let observed = unsafe {
-        context.write_volatile(0x5a);
-        context.read_volatile()
-    };
+    assert_eq!(context_push(&[0x5a], b"", 0), Ok(1));
+    let observed = observed_probe();
     assert_eq!(observed, 0x5a);
 
-    let across_pages = info.context_base + PAGE_SIZE - 8;
+    let scratch = unsafe { core::ptr::addr_of_mut!(INFO_SCRATCH.0).cast::<u8>() };
+    let across_pages = scratch as usize + PAGE_SIZE - 8;
     assert_eq!(raw_agent_info(across_pages), 0);
     let copied = unsafe { (across_pages as *const AgentInfo).read() };
     assert_eq!(copied.pid, info.pid);
     assert_eq!(copied.context_size, info.context_size);
     assert_eq!(copied.reserved, 0);
     let context_end = info.context_base + info.context_size;
-    let final_word = (context_end - size_of::<u64>()) as *mut u64;
-    unsafe { final_word.write_volatile(0x5a) };
+    let final_word = (context_end - size_of::<u64>()) as *const u64;
     assert_eq!(raw_agent_info(final_word as usize), -14);
-    assert_eq!(unsafe { final_word.read_volatile() }, 0x5a);
+    assert_eq!(unsafe { final_word.read_volatile() }, 0);
     assert_eq!(raw_agent_info(info.context_base | (1 << 39)), -14);
     assert_eq!(raw_agent_info(main as *const () as usize), -14);
 
@@ -123,11 +129,11 @@ pub fn main(_argc: usize, argv: &[&str]) -> i32 {
         assert_ne!(inherited.pid, info.pid);
         assert_eq!(inherited.context_base, info.context_base);
         assert_eq!(inherited.context_pages, info.context_pages);
-        assert_eq!(unsafe { context.read_volatile() }, 0x5a);
-        unsafe { context.write_volatile(0x7b) };
+        assert_eq!(observed_probe(), 0x5a);
+        assert_eq!(context_push(&[0x7b], b"", 0), Ok(2));
         let no_args = [core::ptr::null()];
         assert_eq!(exec("agent_bad_elf\0", &no_args), -8);
-        assert_eq!(unsafe { context.read_volatile() }, 0x7b);
+        assert_eq!(context_query(Some(2)).unwrap().matched_node().unwrap().unwrap().request[0], 0x7b);
         let args = [
             c"agent_worker".as_ptr().cast(),
             c"verify-exec".as_ptr().cast(),
@@ -139,7 +145,8 @@ pub fn main(_argc: usize, argv: &[&str]) -> i32 {
     let mut exit_code = 0;
     assert_eq!(waitpid(child as usize, &mut exit_code), child);
     assert_eq!(exit_code, 0);
-    assert_eq!(unsafe { context.read_volatile() }, 0x5a);
+    assert_eq!(observed_probe(), 0x5a);
+    assert_eq!(context_query(Some(2)).unwrap_err(), -2);
 
     check_guard(info.context_base - PAGE_SIZE, false);
     check_guard(context_end, false);

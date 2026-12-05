@@ -12,7 +12,7 @@ use page_table::PTEFlags;
 pub use page_table::{
     PageTable, PageTableEntry, UserBuffer, translated_byte_buffer, translated_ref,
     translated_refmut, translated_str, translated_str_checked, try_copy_from_user,
-    try_copy_to_user,
+    try_copy_to_user, validate_user_write,
 };
 
 pub fn init() {

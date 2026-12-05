@@ -73,6 +73,8 @@ disasm-vim: kernel
 
 run: run-inner
 
+QEMU_UDP_PORT ?= 6200
+QEMU_TCP_PORT ?= 6201
 QEMU_ARGS := -machine virt \
 			 -bios $(BOOTLOADER) \
 			 -serial stdio \
@@ -84,7 +86,7 @@ QEMU_ARGS := -machine virt \
 			 -device virtio-keyboard-device \
 			 -device virtio-mouse-device \
 			 -device virtio-net-device,netdev=net0 \
-			 -netdev user,id=net0,hostfwd=udp::6200-:2000,hostfwd=tcp::6201-:80
+			 -netdev user,id=net0,hostfwd=udp::$(QEMU_UDP_PORT)-:2000,hostfwd=tcp::$(QEMU_TCP_PORT)-:80
 
 fdt:
 	@qemu-system-riscv64 -M 128m -machine virt,dumpdtb=virt.out

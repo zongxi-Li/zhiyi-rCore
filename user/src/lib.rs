@@ -10,6 +10,8 @@ macro_rules! linker_symbol_addr {
 #[macro_use]
 pub mod console;
 mod agent;
+#[path = "../../abi/context_path.rs"]
+pub mod context_path_abi;
 pub mod capability;
 mod file;
 mod io;
@@ -27,7 +29,13 @@ use core::ptr::addr_of_mut;
 
 use alloc::vec::Vec;
 use buddy_system_allocator::LockedHeap;
-pub use agent::{AgentDomainInfo, AgentDomainState, AgentInfo, AgentType};
+pub use agent::{
+    AgentDomainInfo, AgentDomainState, AgentInfo, AgentType, ContextPath, ContextPathIter,
+    context_clear, context_push, context_query, context_rollback,
+};
+pub use context_path_abi::{
+    CONTEXT_ABI_VERSION, CONTEXT_NO_SLOT, CONTEXT_SUMMARY_MAX, ContextNode, ContextPathInfo,
+};
 pub use file::*;
 pub use io::*;
 pub use net::*;

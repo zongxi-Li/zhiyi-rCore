@@ -41,6 +41,7 @@ const SYSCALL_CAPABILITY: usize = 4100;
 
 mod agent;
 mod capability;
+mod context_path;
 mod fs;
 mod gui;
 mod input;
@@ -50,6 +51,9 @@ mod sync;
 mod thread;
 
 use agent::*;
+use crate::context_path_abi::{
+    SYSCALL_CONTEXT_CLEAR, SYSCALL_CONTEXT_PUSH, SYSCALL_CONTEXT_QUERY, SYSCALL_CONTEXT_ROLLBACK,
+};
 use fs::*;
 use gui::*;
 use input::*;
@@ -100,6 +104,10 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         SYSCALL_AGENT_DOMAIN_RELEASE => sys_agent_domain_release(args[0]),
         SYSCALL_AGENT_DOMAIN_INFO_BY_ID => sys_agent_domain_info_by_id(args[0], args[1]),
         SYSCALL_CAPABILITY => capability::sys_capability(args[0], args[1], args[2]),
+        SYSCALL_CONTEXT_PUSH => context_path::sys_context_push(args[0], args[1], args[2]),
+        SYSCALL_CONTEXT_QUERY => context_path::sys_context_query(args[0], args[1], args[2]),
+        SYSCALL_CONTEXT_ROLLBACK => context_path::sys_context_rollback(args[0], args[1], args[2]),
+        SYSCALL_CONTEXT_CLEAR => context_path::sys_context_clear(args[0], args[1], args[2]),
         _ => panic!("Unsupported syscall_id: {}", syscall_id),
     }
 }

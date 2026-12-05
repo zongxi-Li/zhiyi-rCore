@@ -48,7 +48,7 @@ pub struct AgentContextMeta {
     pub base: usize,
     pub size: usize,
     pub pages: usize,
-    /// Ring-buffer metadata reserved for the Context Path implementation.
+    /// Physical slot of the oldest live Context Node.
     pub head: usize,
     pub count: usize,
     pub version: u64,

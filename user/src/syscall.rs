@@ -41,6 +41,10 @@ const SYSCALL_CAPABILITY: usize = 4100;
 
 use alloc::vec::Vec;
 use crate::agent::{AgentDomainInfo, AgentInfo, AgentType};
+use crate::context_path_abi::{
+    CONTEXT_ABI_VERSION, ContextPathInfo, ContextPushArgs, SYSCALL_CONTEXT_CLEAR,
+    SYSCALL_CONTEXT_PUSH, SYSCALL_CONTEXT_QUERY, SYSCALL_CONTEXT_ROLLBACK,
+};
 
 fn syscall(id: usize, args: [usize; 3]) -> isize {
     let mut ret: isize;
@@ -261,4 +265,28 @@ pub(crate) fn sys_capability(
     request: &crate::capability::CapabilityRequest,
 ) -> isize {
     syscall(SYSCALL_CAPABILITY, [version, operation, core::ptr::from_ref(request) as usize])
+}
+
+pub(crate) fn sys_context_push(args: &ContextPushArgs) -> isize {
+    syscall(SYSCALL_CONTEXT_PUSH, [
+        CONTEXT_ABI_VERSION as usize,
+        core::ptr::from_ref(args) as usize,
+        0,
+    ])
+}
+
+pub(crate) fn sys_context_query(sequence: u64, info: &mut ContextPathInfo) -> isize {
+    syscall(SYSCALL_CONTEXT_QUERY, [
+        CONTEXT_ABI_VERSION as usize,
+        sequence as usize,
+        core::ptr::from_mut(info) as usize,
+    ])
+}
+
+pub(crate) fn sys_context_rollback(sequence: u64) -> isize {
+    syscall(SYSCALL_CONTEXT_ROLLBACK, [CONTEXT_ABI_VERSION as usize, sequence as usize, 0])
+}
+
+pub(crate) fn sys_context_clear() -> isize {
+    syscall(SYSCALL_CONTEXT_CLEAR, [CONTEXT_ABI_VERSION as usize, 0, 0])
 }

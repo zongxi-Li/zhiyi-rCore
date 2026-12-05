@@ -214,7 +214,7 @@ impl MemorySet {
             elf.header.pt2.entry_point() as usize,
         )
     }
-    /// Map the Agent image, an ELF guard page, the R/W/U context, and a stack guard.
+    /// Map the Agent image, an ELF guard page, the user-read-only context, and a stack guard.
     pub fn from_elf_with_agent_context(
         elf_data: &[u8],
         context_pages: usize,
@@ -242,7 +242,7 @@ impl MemorySet {
         memory_set.insert_framed_area(
             context_base.into(),
             context_end.into(),
-            MapPermission::R | MapPermission::W | MapPermission::U,
+            MapPermission::R | MapPermission::U,
         );
         Ok((memory_set, stack_base, entry_point, context_base, context_size))
     }
@@ -375,6 +375,11 @@ impl MemorySet {
     pub fn translate(&self, vpn: VirtPageNum) -> Option<PageTableEntry> {
         self.page_table.translate(vpn)
     }
+    /// Resolve one page of the current process's kernel-managed, user-read-only Context.
+    pub(crate) fn agent_context_page(&self, address: usize) -> Result<*mut u8, isize> {
+        self.page_table.agent_context_page(address)
+    }
+
     pub fn recycle_data_pages(&mut self) {
         for area in &mut self.areas {
             area.unmap(&mut self.page_table);

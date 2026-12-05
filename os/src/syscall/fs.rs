@@ -1,7 +1,11 @@
 use crate::fs::{OpenFlags, make_pipe, open_file};
-use crate::mm::{UserBuffer, translated_byte_buffer, translated_refmut, translated_str};
+use crate::mm::{
+    UserBuffer, translated_byte_buffer, translated_str, try_copy_from_user, try_copy_to_user,
+    validate_user_write,
+};
 use crate::task::{current_process, current_user_token};
 use alloc::sync::Arc;
+use alloc::vec::Vec;
 
 pub fn sys_write(fd: usize, buf: *const u8, len: usize) -> isize {
     let token = current_user_token();
@@ -15,9 +19,42 @@ pub fn sys_write(fd: usize, buf: *const u8, len: usize) -> isize {
             return -1;
         }
         let file = file.clone();
-        // release current task TCB manually to avoid multi-borrow
+        let start = buf as usize;
+        let Some(end) = start.checked_add(len) else {
+            return -14;
+        };
+        if len == 0 {
+            return 0;
+        }
+        if let Some(agent) = inner.agent.as_ref() {
+            let context = &agent.context;
+            let context_end = context.base + context.size;
+            if start < context_end && context.base < end {
+                if start < context.base || end > context_end {
+                    return -14;
+                }
+                // File I/O can sleep. Snapshot the bounded region before releasing the
+                // PCB, so other threads can modify the path while the write is pending.
+                let mut snapshot = Vec::new();
+                let mut buffers = Vec::new();
+                if snapshot.try_reserve_exact(len).is_err() || buffers.try_reserve_exact(1).is_err()
+                {
+                    return -12;
+                }
+                snapshot.resize(len, 0);
+                if let Err(error) = try_copy_from_user(token, buf, &mut snapshot) {
+                    return error;
+                }
+                drop(inner);
+                buffers.push(snapshot.as_mut_slice());
+                return file.write(UserBuffer::new(buffers)) as isize;
+            }
+        }
         drop(inner);
-        file.write(UserBuffer::new(translated_byte_buffer(token, buf, len))) as isize
+        match translated_byte_buffer(token, buf, len, false) {
+            Ok(buffers) => file.write(UserBuffer::new(buffers)) as isize,
+            Err(error) => error,
+        }
     } else {
         -1
     }
@@ -37,7 +74,13 @@ pub fn sys_read(fd: usize, buf: *const u8, len: usize) -> isize {
         }
         // release current task TCB manually to avoid multi-borrow
         drop(inner);
-        file.read(UserBuffer::new(translated_byte_buffer(token, buf, len))) as isize
+        if len == 0 {
+            return 0;
+        }
+        match translated_byte_buffer(token, buf, len, true) {
+            Ok(buffers) => file.read(UserBuffer::new(buffers)) as isize,
+            Err(error) => error,
+        }
     } else {
         -1
     }
@@ -74,13 +117,24 @@ pub fn sys_pipe(pipe: *mut usize) -> isize {
     let process = current_process();
     let token = current_user_token();
     let mut inner = process.inner_exclusive_access();
+    let output = pipe.cast::<u8>();
+    let fd_size = core::mem::size_of::<usize>();
+    if let Err(error) = validate_user_write(token, output, 2 * fd_size) {
+        return error;
+    }
     let (pipe_read, pipe_write) = make_pipe();
     let read_fd = inner.alloc_fd();
     inner.fd_table[read_fd] = Some(pipe_read);
     let write_fd = inner.alloc_fd();
     inner.fd_table[write_fd] = Some(pipe_write);
-    *translated_refmut(token, pipe) = read_fd;
-    *translated_refmut(token, unsafe { pipe.add(1) }) = write_fd;
+    let mut bytes = [0; 2 * core::mem::size_of::<usize>()];
+    bytes[..fd_size].copy_from_slice(&read_fd.to_ne_bytes());
+    bytes[fd_size..].copy_from_slice(&write_fd.to_ne_bytes());
+    if let Err(error) = try_copy_to_user(token, output, &bytes) {
+        inner.fd_table[read_fd] = None;
+        inner.fd_table[write_fd] = None;
+        return error;
+    }
     0
 }
 

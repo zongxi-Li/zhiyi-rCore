@@ -25,6 +25,9 @@ mod agent;
 mod agent_domain;
 mod capability;
 mod config;
+mod context_path;
+#[path = "../../abi/context_path.rs"]
+mod context_path_abi;
 mod device_tree;
 mod drivers;
 mod fs;

@@ -113,7 +113,8 @@ pub fn main(_argc: usize, _argv: &[&str]) -> i32 {
     assert_eq!(info.context_base % 4096, 0);
     assert_eq!(info.context_size, 8 * 4096);
     assert_eq!(info.context_pages, 8);
-    assert_eq!(info.context_version, 1);
+    assert!(info.context_count <= 1);
+    assert_eq!(info.context_version, 1 + info.context_count as u64);
     assert_eq!(sys_agent_domain_info(pid as usize, &mut domain_info), 0);
     assert_eq!(domain_info.abi_version, 1);
     assert_ne!(domain_info.domain_id, 0);
