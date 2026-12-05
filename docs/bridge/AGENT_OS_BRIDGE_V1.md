@@ -119,6 +119,8 @@ v1 使用 UTF-8 JSON Lines，帧前缀固定为：
 5. 未知 method 返回 `METHOD_NOT_FOUND`，不得 panic 或导致 Bridge 退出。
 6. Host 侧超时后，副作用操作结果视为未知；必须先查询状态，不得直接盲目重发。
 7. 修改性方法必须携带稳定 `idempotency_key`。Guest Bridge 在有限内存窗口内缓存已完成结果；缓存未命中且执行结果不确定时返回 `OUTCOME_UNKNOWN`。
+8. Host 侧对账不是 Guest RPC 方法：在相同 `boot_id` 与 `bridge_pid` 下，Host 只能重放原始请求的完整 envelope（相同 session_id、request id、method、params 和 idempotency_key）。Guest 缓存命中时重放原响应；缓存淘汰后返回 `OUTCOME_UNKNOWN`，不得重新执行。
+9. `boot_id` 或 `bridge_pid` 任一变化，都必须使旧的未知副作用请求失效；禁止向新 Guest 启动或新 Bridge 进程重放旧请求。
 
 ## 4. 会话与握手
 
@@ -129,6 +131,7 @@ Host Adapter 连接后首先发送 `system.hello`。Guest 返回：
   "protocol": "aob.rpc.v1",
   "guest_os": "zhiyi-rCore",
   "boot_id": "guest-boot-identity",
+  "bridge_pid": 3,
   "bridge_version": "0.1.0",
   "abi": {
     "agent": 1,
@@ -147,7 +150,7 @@ Host Adapter 连接后首先发送 `system.hello`。Guest 返回：
 }
 ```
 
-`boot_id` 在一次 Guest 启动生命周期内保持不变；重启后必须变化。Host 不得把上一次 boot 的 PID、Domain 或请求缓存当作当前状态。Host Adapter 断线重连后必须重新 hello 并对账。
+`boot_id` 在一次 Guest 启动生命周期内保持不变；重启后必须变化。`bridge_pid` 标识当前用户态 Bridge 进程。Host 不得把上一次 boot 或 Bridge 实例的 PID、Domain 或请求缓存当作当前状态。Host Adapter 断线重连后必须重新 hello；仅当 boot_id 与 bridge_pid 均未变化时，才允许通过重放原始幂等 envelope 对账。
 
 ## 5. v1 方法清单与现有 ABI 映射
 
@@ -167,6 +170,7 @@ v1 不得虚构尚未存在的能力：
 - 当前没有 4005 Worker 创建 syscall，因此 `agent.spawn_worker` 不得出现在 v1 的可用 features 中。
 - 当前没有通用内核进程枚举 syscall，Bridge 的本地登记表只能称为 `agent.managed.list`，不能宣称是全系统进程列表。
 - 当前没有通用内核事件订阅 syscall，v1 的事件仅代表 Bridge 自己观察到的事实，不能伪装成内核完整 Trace。
+- `system.reconcile` 不是 Guest RPC 方法。Host 的 `kernel_request_reconcile` 是本地对账工具，按原 request_id 重放完整请求；Guest 仅通过有限幂等缓存重放结果或返回 `OUTCOME_UNKNOWN`。
 - Context、IPC、Recovery 工具必须等相应内核 ABI 实际合并后，才可加入 feature manifest。
 
 ## 6. 错误模型
