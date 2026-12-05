@@ -1,0 +1,23 @@
+# Agent Loop Runtime
+
+```mermaid
+stateDiagram-v2
+    [*] --> Created
+    Created --> Ready: 注册
+    Ready --> Running: 调度
+    Running --> Ready: 时间片或主动让出
+    Running --> Waiting: 等待订阅事件
+    Waiting --> Ready: 事件或中断等待
+    Running --> Completed: Complete
+    Running --> Failed: Fail
+    Completed --> [*]: exit(0)
+    Failed --> [*]: exit(1)
+```
+
+新调用都用 `a0=1`：4400 heartbeat_set（毫秒，10–60000）、4401 stop（0）、4402 watch（位掩码）、4403 wait（40 字节输出地址）、4404 unwatch（位掩码）、4405 loop（动作 0/1/2/3，Wait 的 a2 为输出指针）、4406 priority（0 或 1）。其余 a2 为 0。Continue 留在 Running。运行态由主 TCB 驱动；Agent 只设一个 Loop 主线程，多 Agent 用 fork 或 create，普通进程线程接口保留。终态主动退出，使用现有 Domain 回收路径。fork、exec 不复制事件、心跳、消息和优先队列设置。
+
+支持事件 1 HEARTBEAT、2 MESSAGE_RECEIVED、3 FILE_CHANGED，对应掩码 1/2/4。事件为两个 u32（ABI、kind）和四个 u64（时刻、来源、值、丢弃计数）。心跳由 100 Hz tick 产生，迟到的多个周期合并计数；更新或停止会删除待处理旧心跳。文件事件投递至当前文件所有 Domain：source 是文件 ID，value 是内容版本，删除时为 0。IPC 事件提示读取消息；消息独立排队，注册后已有消息会产出通知。
+
+队列最多 32 事件，满时丢新并累计，在下一次成功读取时返回计数。unwatch 清除对应事件。wait 校验可写范围，再在同一中断屏蔽区内注册 waiter 并把 TCB 转成 Blocked；释放 PCB 后才调用调度器。事件生产先移除登记再唤醒，调度器只把有效 Blocked TCB 放一次就绪队列，不靠轮询。Exit 清除注册、定时器、就绪项和消息队列。RESOURCE_AVAILABLE、DOMAIN_STATE_CHANGED、SHUTDOWN 尚未接入，掩码拒绝未实现的位。
+
+IPC 接收队列 16 条，payload 512 字节。消息头 64 字节：ID、发送 PID、发送 Domain、接收 PID、类型、毫秒、payload 长、发送实例，均为 u64。同 Domain 直接送达；跨 Domain 由真实接收者发放带租期的 Endpoint Capability，目标 PID 还需匹配实例。满队列返回 `-11`，已入队的消息不会因为授权后来撤销而删除。普通和优先各自 FIFO；两队均有任务时交替取，优先不能饿死普通任务。资源工具提供 dispatch、wake、累计事件等待毫秒统计。

@@ -108,3 +108,7 @@ jobs:
       - name: Run Context Path Smoke
         run: python3 os/scripts/agent-phase1-verify.py --mode context --repeats 1
         timeout-minutes: 10
+
+      - name: Build AgentOS Bridge image
+        run: make -C os target/riscv64gc-unknown-none-elf/release/os.bin fs-img OSCODE=1
+        timeout-minutes: 10

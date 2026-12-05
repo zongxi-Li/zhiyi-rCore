@@ -1,4 +1,18 @@
 # rCore-Tutorial-v3
+
+## 知弈 AgentOS
+
+使用项目现有的 RV64 Rust、cargo-binutils 和 QEMU 环境。在仓库根目录运行：
+
+```sh
+make -C os build
+make -C os run-existing
+```
+
+在 Guest shell 中执行 `agent_demo monitor` 或 `agent_demo knowledge`。两套场景使用确定性的用户态策略和真实内核工具。Bridge 模式使用 `make -C os run OSCODE=1`，默认监听宿主 `127.0.0.1:4321`。保留 Guest 磁盘时，请使用 `run-existing` 启动已经构建的同模式镜像；`run` 会重建镜像。
+
+[架构](docs/AGENT_OS_ARCHITECTURE.md) · [运行与集成](docs/AGENT_OS_INTEGRATION.md) · [手工验收矩阵](docs/FINAL_ACCEPTANCE.md)
+
 rCore-Tutorial version 3.6. See the [Documentation in Chinese](https://rcore-os.github.io/rCore-Tutorial-Book-v3/).
 
 rCore-Tutorial API Docs.  See the [API Docs of Ten OSes ](#OS-API-DOCS)
