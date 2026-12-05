@@ -148,11 +148,11 @@ impl ProcessControlBlock {
         config: AgentProcessConfig,
         parent: Arc<Self>,
     ) -> Result<Arc<Self>, isize> {
-        let (memory_set, ustack_base, entry_point, context_base, context_size) =
+        let (memory_set, ustack_base, entry_point, regions) =
             MemorySet::from_elf_with_agent_context(elf_data, config.context_pages)?;
         let pid_handle = pid_alloc();
         let domain_binding = create_agent_domain(&parent, pid_handle.0).ok_or(-12isize)?;
-        let agent = AgentControlBlock::new(config, context_base, context_size);
+        let agent = AgentControlBlock::new(config, regions);
         let process = Arc::new(Self {
             pid: pid_handle,
             capability_space: CapabilitySpace::new(),
@@ -227,13 +227,13 @@ impl ProcessControlBlock {
             .map(|agent| agent.context_quota_pages);
         let (memory_set, ustack_base, entry_point, context_region) =
             if let Some(pages) = agent_pages {
-                let (memory_set, ustack_base, entry_point, context_base, context_size) =
+                let (memory_set, ustack_base, entry_point, regions) =
                     MemorySet::from_elf_with_agent_context(elf_data, pages)?;
                 (
                     memory_set,
                     ustack_base,
                     entry_point,
-                    Some((context_base, context_size)),
+                    Some(regions),
                 )
             } else {
                 let (memory_set, ustack_base, entry_point) = MemorySet::from_elf(elf_data);
@@ -243,10 +243,10 @@ impl ProcessControlBlock {
         {
             let mut process_inner = self.inner_exclusive_access();
             process_inner.memory_set = memory_set;
-            if let (Some(agent), Some((context_base, context_size))) =
+            if let (Some(agent), Some(regions)) =
                 (process_inner.agent.as_mut(), context_region)
             {
-                agent.reset_context_region(context_base, context_size);
+                agent.reset_context_region(regions);
             }
         }
         // then we alloc user resource for main thread again

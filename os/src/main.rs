@@ -23,6 +23,8 @@ mod board;
 mod console;
 mod agent;
 mod agent_domain;
+#[path = "../../abi/agent_runtime.rs"]
+mod agent_runtime_abi;
 mod capability;
 mod config;
 mod context_path;

@@ -10,6 +10,9 @@ macro_rules! linker_symbol_addr {
 #[macro_use]
 pub mod console;
 mod agent;
+#[path = "../../abi/agent_runtime.rs"]
+pub mod agent_runtime_abi;
+pub use syscall::working_context;
 #[path = "../../abi/context_path.rs"]
 pub mod context_path_abi;
 pub mod capability;

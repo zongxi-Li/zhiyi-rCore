@@ -60,6 +60,11 @@ fn syscall(id: usize, args: [usize; 3]) -> isize {
     ret
 }
 
+pub fn working_context(info: &mut crate::agent_runtime_abi::WorkingContextInfo) -> isize {
+    use crate::agent_runtime_abi::{RUNTIME_ABI_VERSION, SYSCALL_WORKING_CONTEXT};
+    syscall(SYSCALL_WORKING_CONTEXT, [RUNTIME_ABI_VERSION as usize, info as *mut _ as usize, 0])
+}
+
 pub fn sys_dup(fd: usize) -> isize {
     syscall(SYSCALL_DUP, [fd, 0, 0])
 }

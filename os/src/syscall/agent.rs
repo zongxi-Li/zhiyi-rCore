@@ -20,6 +20,33 @@ const EFAULT: isize = -14;
 const EINVAL: isize = -22;
 const ENOENT: isize = -2;
 
+pub fn sys_working_context(version: usize, output: usize, reserved: usize) -> isize {
+    use crate::agent_runtime_abi::{RUNTIME_ABI_VERSION, WorkingContextInfo};
+    use crate::config::PAGE_SIZE;
+
+    if version != RUNTIME_ABI_VERSION as usize || reserved != 0 {
+        return EINVAL;
+    }
+    let process = current_process();
+    let inner = process.inner_exclusive_access();
+    let Some(agent) = inner.agent else {
+        return EACCES;
+    };
+    let info = WorkingContextInfo {
+        abi_version: RUNTIME_ABI_VERSION,
+        page_size: PAGE_SIZE as u32,
+        base: agent.regions.working_base as u64,
+        size: agent.regions.working_size as u64,
+        quota_pages: (agent.regions.working_size / PAGE_SIZE) as u32,
+        reserved: 0,
+    };
+    // This integer-only ABI struct has no padding.
+    let bytes = unsafe {
+        core::slice::from_raw_parts(core::ptr::from_ref(&info).cast(), size_of::<WorkingContextInfo>())
+    };
+    try_copy_to_user(inner.get_user_token(), output as *mut u8, bytes).map_or_else(|e| e, |()| 0)
+}
+
 /// Create a child Agent from an ELF application in the root filesystem.
 /// Arguments: path pointer, AgentType value, Context page quota.
 pub fn sys_agent_create(path_ptr: usize, agent_type_raw: usize, context_pages: usize) -> isize {

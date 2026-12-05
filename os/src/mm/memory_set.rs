@@ -3,7 +3,7 @@ use super::{FrameTracker, frame_alloc};
 use super::{PTEFlags, PageTable, PageTableEntry};
 use super::{PhysAddr, PhysPageNum, VirtAddr, VirtPageNum};
 use super::{StepByOne, VPNRange};
-use crate::agent::MAX_AGENT_CONTEXT_PAGES;
+use crate::agent::{AgentRegions, MAX_AGENT_CONTEXT_PAGES, WORKING_CONTEXT_PAGES};
 use crate::config::{KERNEL_STACK_SIZE, MEMORY_END, MMIO, PAGE_SIZE, TRAMPOLINE, USER_STACK_SIZE, USER_VA_END};
 use crate::sync::UPIntrFreeCell;
 use alloc::collections::BTreeMap;
@@ -214,11 +214,11 @@ impl MemorySet {
             elf.header.pt2.entry_point() as usize,
         )
     }
-    /// Map the Agent image, an ELF guard page, the user-read-only context, and a stack guard.
+    /// Map ELF, guard, protected path, guard, working context, guard, then stack.
     pub fn from_elf_with_agent_context(
         elf_data: &[u8],
         context_pages: usize,
-    ) -> Result<(Self, usize, usize, usize, usize), isize> {
+    ) -> Result<(Self, usize, usize, AgentRegions), isize> {
         if !(1..=MAX_AGENT_CONTEXT_PAGES).contains(&context_pages) {
             return Err(-22);
         }
@@ -226,7 +226,10 @@ impl MemorySet {
         let context_base = image_end + PAGE_SIZE;
         let context_size = context_pages * PAGE_SIZE;
         let context_end = context_base + context_size;
-        let stack_base = context_end + PAGE_SIZE;
+        let working_base = context_end + PAGE_SIZE;
+        let working_size = WORKING_CONTEXT_PAGES * PAGE_SIZE;
+        let working_end = working_base + working_size;
+        let stack_base = working_end + PAGE_SIZE;
         // All values above are bounded by the lower Sv39 half plus the small quota.
         if stack_base + USER_STACK_SIZE > USER_VA_END {
             return Err(-8);
@@ -234,7 +237,8 @@ impl MemorySet {
 
         // Reserve capacity for the root, trampoline, trap context and both stacks.
         // The single-core kernel does not schedule another task during these mappings.
-        let context_frames = Self::mapping_frames(context_base, context_end);
+        let context_frames = Self::mapping_frames(context_base, context_end)
+            + Self::mapping_frames(working_base, working_end);
         if frames_available() < image_frames + context_frames + Self::initial_task_frames() {
             return Err(-12);
         }
@@ -244,7 +248,17 @@ impl MemorySet {
             context_end.into(),
             MapPermission::R | MapPermission::U,
         );
-        Ok((memory_set, stack_base, entry_point, context_base, context_size))
+        memory_set.insert_framed_area(
+            working_base.into(),
+            working_end.into(),
+            MapPermission::R | MapPermission::W | MapPermission::U,
+        );
+        Ok((memory_set, stack_base, entry_point, AgentRegions {
+            path_base: context_base,
+            path_size: context_size,
+            working_base,
+            working_size,
+        }))
     }
 
     fn checked_agent_elf(data: &[u8]) -> Option<(usize, usize)> {

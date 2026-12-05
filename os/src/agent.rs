@@ -6,7 +6,16 @@
 pub const AGENT_ABI_VERSION: u32 = 1;
 pub const DEFAULT_CONTEXT_PAGES: usize = 8;
 pub const MAX_AGENT_CONTEXT_PAGES: usize = 16;
+pub const WORKING_CONTEXT_PAGES: usize = 8;
 pub const MAX_AGENT_PATH_LEN: usize = 128;
+
+#[derive(Clone, Copy, Debug)]
+pub struct AgentRegions {
+    pub path_base: usize,
+    pub path_size: usize,
+    pub working_base: usize,
+    pub working_size: usize,
+}
 
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,13 +91,13 @@ pub struct AgentControlBlock {
     pub heartbeat_interval_ms: usize,
     pub context_quota_pages: usize,
     pub context: AgentContextMeta,
+    pub regions: AgentRegions,
 }
 
 impl AgentControlBlock {
     pub const fn new(
         config: AgentProcessConfig,
-        context_base: usize,
-        context_size: usize,
+        regions: AgentRegions,
     ) -> Self {
         Self {
             agent_type: config.agent_type,
@@ -96,19 +105,21 @@ impl AgentControlBlock {
             heartbeat_interval_ms: 0,
             context_quota_pages: config.context_pages,
             context: AgentContextMeta::new(
-                context_base,
-                context_size,
+                regions.path_base,
+                regions.path_size,
                 config.context_pages,
             ),
+            regions,
         }
     }
 
-    pub fn reset_context_region(&mut self, context_base: usize, context_size: usize) {
+    pub fn reset_context_region(&mut self, regions: AgentRegions) {
         self.context = AgentContextMeta::new(
-            context_base,
-            context_size,
+            regions.path_base,
+            regions.path_size,
             self.context_quota_pages,
         );
+        self.regions = regions;
     }
 }
 
