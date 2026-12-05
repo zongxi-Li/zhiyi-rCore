@@ -104,3 +104,7 @@ jobs:
       - name: Run Agent Capability smoke
         run: python3 os/scripts/agent-phase1-verify.py --mode capability --repeats 1
         timeout-minutes: 10
+
+      - name: Run Context Path Smoke
+        run: python3 os/scripts/agent-phase1-verify.py --mode context --repeats 1
+        timeout-minutes: 10

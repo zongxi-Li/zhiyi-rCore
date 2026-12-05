@@ -1,6 +1,6 @@
 # Context Path 验收报告
 
-验收日期为 2026-12-05（Asia/Shanghai）。已拉取远端 `main` 并确认与本地 `main` 的提交差异为 0/0，开发前工作树干净。开发分支为 `feature/context-path-kernel`，起始 HEAD 为 `1af0fd62c014c1280601c6308c47fceab5b7cad6`。本轮改动留在该分支的工作树，尚未提交或推送。
+验收日期为 2026-12-05（Asia/Shanghai）。已拉取远端 `main` 并确认与本地 `main` 的提交差异为 0/0，开发前工作树干净。开发分支为 `feature/context-path-kernel`，起始 HEAD 为 `1af0fd62c014c1280601c6308c47fceab5b7cad6`。第一轮实现已提交并推送到远端功能分支。独立验收以 `ac6d6e18b4024b331f8fab0ddddda10d65acd456` 为审查 HEAD。验收后的主分支 SHA 见本报告所在的 Git 提交和交付记录。
 
 ## 已实现
 
@@ -8,6 +8,24 @@
 - 内核和用户库共享同一个 RV64 ABI 定义。四个系统调用使用 4200–4203，旧编号及 `AgentInfo` v1 的 72 字节布局保留。用户库提供追加、查询、回滚、清空和直接映射读取的顺序遍历。
 - 页表地址校验限定在当前进程。系统调用按页校验输入及输出，输出完整范围校验后写回，失败的追加保留原路径和序号。文件读取、pipe 写回也检查目标页权限，文件写入可读取 Context 快照。
 - 创建使用零填充页，fork 复制页和 PCB 元数据，exec 成功替换映像，退出回收原页。代码审查核对了中断屏蔽下的 PCB 独占范围、页数和槽计算、序号溢出前检查、失效槽清零及对已有 AgentDomain 和 Capability 的调用路径。
+
+## 独立审查
+
+| 范围 | 结果 |
+| --- | --- |
+| ABI | 内核和用户库共用定义。ContextNode 为 512 字节、8 字节对齐，所有字段偏移均有编译期断言。每个 4096 字节页恰好容纳 8 个节点。 |
+| 环形缓冲区 | 未满时写尾槽，满时覆盖最旧槽并移动 head，count 保持为容量。回滚和清空清零失效槽，保留 next_sequence。实际变更才递增 version，空操作保持版本。 |
+| 指针与物理写入 | 调用只取当前 Agent 的 PCB 和页表。参数跨页逐段检查 U/R 或 U/R/W，写回先校验全范围。Context 映射要求 V/U/R 并排除 W/X。内核使用对应的物理页，节点槽对齐且不跨页。 |
+| 生命周期与隔离 | fork 复制 MemorySet 的物理页及元数据。成功 exec 重建映射并复位元数据，失败 exec 保留旧映像。退出撤销映射并删除 Agent 元数据。相同虚拟地址在两个 Agent 中解析到各自页表。 |
+| I/O 与同步 | sys_write 验证当前描述符可写，再检查范围完全位于自己的 Context Region，复制有界快照后释放 PCB 独占借用，才进入可能阻塞的文件写入。Context 系统调用持有 PCB 独占借用并屏蔽单核中断，页表检查及数据复制不阻塞。用户库按值读取后用版本检查过期快照。 |
+
+- **确认缺陷及修复**。原 GitHub Actions 缺少 Context Path Smoke。本次在既有三项测试后增加该步骤。runner 要求实际的测试标记、返回 Shell 和无 panic 标记，失败返回非零。本轮审查未确认需要修改 Context Path 内核实现的缺陷。
+- **潜在风险**。当前同步依赖单核中断屏蔽。SMP 需要独立同步设计。同一 Agent 多线程提交和长时间资源回收未纳入这轮 QEMU 验证。最大 64 KiB 的 sys_write Context 快照在 PCB 独占期间复制，中断延迟未量化。
+- **设计取舍**。每次 Context 操作先验证整个受配额限制的区域，确保随后可在一次独占借用内修改节点与元数据。exec 建立新映像并从序号 1 开始。页表只读保护约束用户态，内核写入走已校验的物理页。
+
+## GitHub Actions
+
+`.github/workflows/doc-and-test.yml` 在原生 usertests、Agent Domain Smoke 和 Agent Capability Smoke 后执行 `python3 os/scripts/agent-phase1-verify.py --mode context --repeats 1`，超时限制为 10 分钟。GitHub 托管运行的结果以对应提交的 Actions 页面为准，下方 QEMU 结果来自本地容器。另在容器中用隔离的模拟 make 验证失败传播：已收到 context_smoke 命令且模拟 Shell 返回提示符，但缺少 PASS 标记，runner 返回 1。这项检查测试退出状态传播，未计入 QEMU 结果。
 
 ## 已编译
 
@@ -22,6 +40,8 @@ docker exec --user 1000:1000 --workdir /home/lzx/rCore-Tutorial-v3 \
 验收使用独立转发端口，因为已有 QEMU 实例占用 6200/6201。日志和带源码摘要的结果放在 `os/target/phase3-acceptance/`，分别为 `suite.log`、`smoke.log`、`capability.log`、`context.log` 和 `result.json`。
 
 ## 已在 QEMU 验证
+
+2026-12-05 独立验收重新执行上述全量命令。四种模式均返回 passed=true、timeout=false。原生回归由 QEMU 以 0 退出，三个 Smoke 均在各自的第三次 PASS 后返回 Shell，由 runner 正常结束 QEMU。
 
 | 检查 | 实际结果 |
 | --- | --- |
