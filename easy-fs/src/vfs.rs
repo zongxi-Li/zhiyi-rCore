@@ -6,6 +6,7 @@ use alloc::string::String;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 use spin::{Mutex, MutexGuard};
+use crate::layout::{MAX_FILE_SIZE, MAX_NAME_BYTES};
 
 pub struct Inode {
     block_id: usize,
@@ -79,19 +80,31 @@ impl Inode {
         new_size: u32,
         disk_inode: &mut DiskInode,
         fs: &mut MutexGuard<EasyFileSystem>,
-    ) {
-        if new_size < disk_inode.size {
-            return;
+    ) -> Option<()> {
+        if new_size <= disk_inode.size {
+            return Some(());
         }
         let blocks_needed = disk_inode.blocks_num_needed(new_size);
         let mut v: Vec<u32> = Vec::new();
+        v.try_reserve_exact(blocks_needed as usize).ok()?;
         for _ in 0..blocks_needed {
-            v.push(fs.alloc_data());
+            if let Some(block) = fs.try_alloc_data() {
+                v.push(block);
+            } else {
+                for block in v {
+                    fs.dealloc_data(block);
+                }
+                return None;
+            }
         }
         disk_inode.increase_size(new_size, v, &self.block_device);
+        Some(())
     }
 
     pub fn create(&self, name: &str) -> Option<Arc<Inode>> {
+        if name.is_empty() || name.len() > MAX_NAME_BYTES || name.as_bytes().contains(&0) {
+            return None;
+        }
         let mut fs = self.fs.lock();
         let op = |root_inode: &mut DiskInode| {
             // assert it is a directory
@@ -104,7 +117,7 @@ impl Inode {
         }
         // create a new file
         // alloc a inode with an indirect block
-        let new_inode_id = fs.alloc_inode();
+        let new_inode_id = fs.try_alloc_inode()?;
         // initialize inode
         let (new_inode_block_id, new_inode_block_offset) = fs.get_disk_inode_pos(new_inode_id);
         get_block_cache(new_inode_block_id as usize, Arc::clone(&self.block_device))
@@ -112,12 +125,15 @@ impl Inode {
             .modify(new_inode_block_offset, |new_inode: &mut DiskInode| {
                 new_inode.initialize(DiskInodeType::File);
             });
-        self.modify_disk_inode(|root_inode| {
+        let result = self.modify_disk_inode(|root_inode| {
             // append file in the dirent
             let file_count = (root_inode.size as usize) / DIRENT_SZ;
             let new_size = (file_count + 1) * DIRENT_SZ;
             // increase size
-            self.increase_size(new_size as u32, root_inode, &mut fs);
+            if new_size > MAX_FILE_SIZE {
+                return None;
+            }
+            self.increase_size(new_size as u32, root_inode, &mut fs)?;
             // write dirent
             let dirent = DirEntry::new(name, new_inode_id);
             root_inode.write_at(
@@ -125,7 +141,12 @@ impl Inode {
                 dirent.as_bytes(),
                 &self.block_device,
             );
+            Some(())
         });
+        if result.is_none() {
+            fs.dealloc_inode(new_inode_id);
+            return None;
+        }
 
         let (block_id, block_offset) = fs.get_disk_inode_pos(new_inode_id);
         block_cache_sync_all();
@@ -157,18 +178,38 @@ impl Inode {
     }
 
     pub fn read_at(&self, offset: usize, buf: &mut [u8]) -> usize {
+        if offset > MAX_FILE_SIZE || buf.is_empty() {
+            return 0;
+        }
         let _fs = self.fs.lock();
         self.read_disk_inode(|disk_inode| disk_inode.read_at(offset, buf, &self.block_device))
     }
 
     pub fn write_at(&self, offset: usize, buf: &[u8]) -> usize {
+        self.try_write_at(offset, buf).unwrap_or(0)
+    }
+
+    pub fn try_write_at(&self, offset: usize, buf: &[u8]) -> Option<usize> {
+        let end = offset.checked_add(buf.len()).filter(|end| *end <= MAX_FILE_SIZE)?;
+        if buf.is_empty() {
+            return Some(0);
+        }
         let mut fs = self.fs.lock();
         let size = self.modify_disk_inode(|disk_inode| {
-            self.increase_size((offset + buf.len()) as u32, disk_inode, &mut fs);
-            disk_inode.write_at(offset, buf, &self.block_device)
+            self.increase_size(end as u32, disk_inode, &mut fs)?;
+            Some(disk_inode.write_at(offset, buf, &self.block_device))
         });
         block_cache_sync_all();
         size
+    }
+
+    pub fn size(&self) -> usize {
+        let _fs = self.fs.lock();
+        self.read_disk_inode(|inode| inode.size as usize)
+    }
+
+    pub fn id(&self) -> u32 {
+        self.fs.lock().inode_id(self.block_id, self.block_offset)
     }
 
     pub fn clear(&self) {

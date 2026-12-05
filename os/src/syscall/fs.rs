@@ -1,6 +1,6 @@
 use crate::fs::{OpenFlags, make_pipe, open_file};
 use crate::mm::{
-    UserBuffer, translated_byte_buffer, translated_str, try_copy_from_user, try_copy_to_user,
+    UserBuffer, translated_byte_buffer, translated_str_checked, try_copy_from_user, try_copy_to_user,
     validate_user_write,
 };
 use crate::task::{current_process, current_user_token};
@@ -89,8 +89,15 @@ pub fn sys_read(fd: usize, buf: *const u8, len: usize) -> isize {
 pub fn sys_open(path: *const u8, flags: u32) -> isize {
     let process = current_process();
     let token = current_user_token();
-    let path = translated_str(token, path);
-    if let Some(inode) = open_file(path.as_str(), OpenFlags::from_bits(flags).unwrap()) {
+    let path = match translated_str_checked(token, path, 128) {
+        Ok(path) => path,
+        Err(error) => return error,
+    };
+    let Some(flags) = OpenFlags::from_bits(flags) else { return -22 };
+    if path.starts_with("af.") {
+        return -13;
+    }
+    if let Some(inode) = open_file(path.as_str(), flags) {
         let mut inner = process.inner_exclusive_access();
         let fd = inner.alloc_fd();
         inner.fd_table[fd] = Some(inode);

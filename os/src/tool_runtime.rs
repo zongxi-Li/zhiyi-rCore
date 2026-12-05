@@ -51,7 +51,7 @@ static TOOLS: &[Tool] = &[
 ];
 
 fn registry() -> impl Iterator<Item = &'static Tool> {
-    TOOLS.iter()
+    TOOLS.iter().chain(crate::agent_fs::TOOLS)
 }
 
 pub struct Args<'a>([&'a [u8]; TOOL_MAX_ARGS]);

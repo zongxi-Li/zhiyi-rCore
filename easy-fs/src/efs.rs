@@ -12,6 +12,7 @@ pub struct EasyFileSystem {
     pub data_bitmap: Bitmap,
     inode_area_start_block: u32,
     data_area_start_block: u32,
+    data_area_blocks: u32,
 }
 
 type DataBlock = [u8; BLOCK_SZ];
@@ -41,6 +42,7 @@ impl EasyFileSystem {
             data_bitmap,
             inode_area_start_block: 1 + inode_bitmap_blocks,
             data_area_start_block: 1 + inode_total_blocks + data_bitmap_blocks,
+            data_area_blocks,
         };
         // clear all blocks
         for i in 0..total_blocks {
@@ -95,6 +97,7 @@ impl EasyFileSystem {
                     ),
                     inode_area_start_block: 1 + super_block.inode_bitmap_blocks,
                     data_area_start_block: 1 + inode_total_blocks + super_block.data_bitmap_blocks,
+                    data_area_blocks: super_block.data_area_blocks,
                 };
                 Arc::new(Mutex::new(efs))
             })
@@ -123,12 +126,25 @@ impl EasyFileSystem {
     }
 
     pub fn alloc_inode(&mut self) -> u32 {
-        self.inode_bitmap.alloc(&self.block_device).unwrap() as u32
+        self.try_alloc_inode().unwrap()
     }
 
-    /// Return a block ID not ID in the data area.
-    pub fn alloc_data(&mut self) -> u32 {
-        self.data_bitmap.alloc(&self.block_device).unwrap() as u32 + self.data_area_start_block
+    pub(crate) fn try_alloc_inode(&mut self) -> Option<u32> {
+        self.inode_bitmap.alloc(&self.block_device).map(|id| id as u32)
+    }
+
+    pub(crate) fn dealloc_inode(&mut self, id: u32) {
+        self.inode_bitmap.dealloc(&self.block_device, id as usize);
+    }
+
+    pub(crate) fn try_alloc_data(&mut self) -> Option<u32> {
+        self.data_bitmap.alloc_below(&self.block_device, self.data_area_blocks as usize)
+            .map(|id| id as u32 + self.data_area_start_block)
+    }
+
+    pub(crate) fn inode_id(&self, block_id: usize, offset: usize) -> u32 {
+        let inode_size = core::mem::size_of::<DiskInode>();
+        (((block_id - self.inode_area_start_block as usize) * BLOCK_SZ + offset) / inode_size) as u32
     }
 
     pub fn dealloc_data(&mut self, block_id: u32) {

@@ -12,5 +12,6 @@ pub trait File: Send + Sync {
 }
 
 pub use inode::{OpenFlags, list_apps, open_file};
+pub(crate) use inode::ROOT_INODE;
 pub use pipe::make_pipe;
 pub use stdio::{Stdin, Stdout};

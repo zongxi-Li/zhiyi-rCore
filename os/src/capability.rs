@@ -48,6 +48,11 @@ bitflags::bitflags! {
         const QUERY_DOMAIN = 1;
         const DELEGATE = 2;
         const ROTATE_DOMAIN = 4;
+        const FILE_READ = 1 << 8;
+        const FILE_WRITE = 1 << 9;
+        const FILE_QUERY = 1 << 10;
+        const FILE_ATTR = 1 << 11;
+        const IPC_SEND = 1 << 12;
     }
 }
 
@@ -68,9 +73,11 @@ impl CapabilityLease {
 }
 
 #[repr(u64)]
-#[derive(Clone, Copy)]
-enum ResourceType {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum ResourceType {
     AgentDomain = 1,
+    File = 2,
+    Endpoint = 3,
 }
 
 #[derive(Clone, Copy)]
@@ -86,6 +93,8 @@ struct Capability {
     revoked: bool,
     delegation_depth: u32,
     parent: Option<CapabilityHandle>,
+    issuer: CapabilitySpace,
+    holder_epoch: u64,
 }
 
 #[repr(C)]
@@ -157,6 +166,9 @@ impl CapabilityManager {
         cap: Capability,
         now: u64,
     ) -> Result<(Arc<AgentDomain>, CapabilityRights, u64), isize> {
+        if cap.resource_type != ResourceType::AgentDomain {
+            return Err(EACCES);
+        }
         let domain = find_domain(cap.domain_id).ok_or(ENOENT)?;
         if domain.snapshot().generation != cap.generation {
             return Err(ESTALE);
@@ -245,7 +257,8 @@ pub fn create(
     if domain.snapshot().generation != generation {
         return Err(ESTALE);
     }
-    if rights.is_empty() {
+    let allowed = CapabilityRights::QUERY_DOMAIN | CapabilityRights::DELEGATE | CapabilityRights::ROTATE_DOMAIN;
+    if rights.is_empty() || !allowed.contains(rights) {
         return Err(EINVAL);
     }
     let now = get_time_ms() as u64;
@@ -262,6 +275,8 @@ pub fn create(
             revoked: false,
             delegation_depth: 0,
             parent: None,
+            issuer: caller.capability_space,
+            holder_epoch: 0,
         },
         now,
     )
@@ -357,11 +372,18 @@ pub fn restrict(
 
 pub fn revoke(caller: &Arc<ProcessControlBlock>, handle: CapabilityHandle) -> Result<isize, isize> {
     let mut manager = MANAGER.exclusive_access();
-    let mut cap = manager.owned(caller.capability_space, handle)?;
+    let mut cap = manager.lookup(handle).copied().ok_or(ENOENT)?;
+    if cap.holder != caller.capability_space
+        && (cap.resource_type == ResourceType::AgentDomain || cap.issuer != caller.capability_space)
+    {
+        return Err(ENOENT);
+    }
     if cap.revoked {
         return Err(EALREADY);
     }
-    manager.check(caller, cap, get_time_ms() as u64)?;
+    if cap.resource_type == ResourceType::AgentDomain {
+        manager.check(caller, cap, get_time_ms() as u64)?;
+    }
     cap.revoked = true;
     manager.replace(cap);
     Ok(0)
@@ -373,7 +395,14 @@ pub fn info(
 ) -> Result<CapabilityInfo, isize> {
     let manager = MANAGER.exclusive_access();
     let cap = manager.owned(caller.capability_space, handle)?;
-    let (_, rights, expiry) = manager.check(caller, cap, get_time_ms() as u64)?;
+    let now = get_time_ms() as u64;
+    let (rights, expiry) = if cap.resource_type == ResourceType::AgentDomain {
+        let (_, rights, expiry) = manager.check(caller, cap, now)?;
+        (rights, expiry)
+    } else {
+        validate_resource(caller, cap)?;
+        manager.effective(cap, now)?
+    };
     Ok(CapabilityInfo {
         version: 1,
         capability_id: cap.capability_id.0,
@@ -459,7 +488,11 @@ pub fn next(caller: &Arc<ProcessControlBlock>, after: CapabilityHandle) -> Resul
         .find(|cap| {
             cap.holder == caller.capability_space
                 && cap.capability_id.0 > after.0
-                && manager.check(caller, **cap, now).is_ok()
+                && if cap.resource_type == ResourceType::AgentDomain {
+                    manager.check(caller, **cap, now).is_ok()
+                } else {
+                    validate_resource(caller, **cap).is_ok() && manager.effective(**cap, now).is_ok()
+                }
         })
         .map(|cap| cap.capability_id.0 as isize)
         .ok_or(ENOENT)
@@ -468,11 +501,86 @@ pub fn next(caller: &Arc<ProcessControlBlock>, after: CapabilityHandle) -> Resul
 pub fn process_exited(space: CapabilitySpace) {
     MANAGER
         .exclusive_access()
-        .remove_branches(|cap| cap.holder == space);
+        .remove_branches(|cap| cap.holder == space || cap.issuer == space);
 }
 
 pub fn domain_removed(domain_id: u64) {
     MANAGER
         .exclusive_access()
         .remove_branches(|cap| cap.domain_id == domain_id);
+}
+
+fn validate_resource(caller: &Arc<ProcessControlBlock>, cap: Capability) -> Result<(), isize> {
+    let domain = find_domain(cap.domain_id).ok_or(ENOENT)?;
+    let recipient = caller.inner_exclusive_access().agent_domain.clone().ok_or(EACCES)?;
+    if domain.snapshot().generation != cap.generation
+        || recipient.generation != cap.holder_epoch
+        || recipient.domain.snapshot().generation != recipient.generation
+    {
+        return Err(ESTALE);
+    }
+    Ok(())
+}
+
+/// The native subsystem must verify grant authority before calling this function.
+pub fn grant_resource(
+    issuer: &Arc<ProcessControlBlock>, pid: usize, instance: u64,
+    kind: ResourceType, resource_id: u64, rights: CapabilityRights, ttl: u64,
+) -> Result<isize, isize> {
+    let allowed = match kind {
+        ResourceType::File => CapabilityRights::FILE_READ | CapabilityRights::FILE_WRITE
+            | CapabilityRights::FILE_QUERY | CapabilityRights::FILE_ATTR,
+        ResourceType::Endpoint => CapabilityRights::IPC_SEND,
+        ResourceType::AgentDomain => return Err(EINVAL),
+    };
+    if rights.is_empty() || !allowed.contains(rights) {
+        return Err(EINVAL);
+    }
+    let binding = issuer.inner_exclusive_access().agent_domain.clone().ok_or(EACCES)?;
+    if binding.domain.snapshot().generation != binding.generation {
+        return Err(ESTALE);
+    }
+    let holder = pid2process(pid).ok_or(ENOENT)?;
+    if holder.capability_space.instance() != instance {
+        return Err(ESTALE);
+    }
+    let target = holder.inner_exclusive_access().agent_domain.clone().ok_or(EACCES)?;
+    if target.domain.snapshot().generation != target.generation {
+        return Err(ESTALE);
+    }
+    let now = get_time_ms() as u64;
+    MANAGER.exclusive_access().insert(Capability {
+        capability_id: CapabilityHandle(0),
+        holder: holder.capability_space,
+        issuer: issuer.capability_space,
+        domain_id: binding.domain.id(),
+        generation: binding.generation,
+        holder_epoch: target.generation,
+        rights,
+        resource_type: kind,
+        resource_id,
+        lease: CapabilityLease::new(now, ttl)?,
+        revoked: false,
+        delegation_depth: 0,
+        parent: None,
+    }, now)
+}
+
+pub fn resource_scope(
+    caller: &Arc<ProcessControlBlock>, handle: u64, kind: ResourceType, right: CapabilityRights,
+) -> Result<u64, isize> {
+    let manager = MANAGER.exclusive_access();
+    let cap = manager.owned(caller.capability_space, CapabilityHandle(handle))?;
+    if cap.resource_type != kind {
+        return Err(EACCES);
+    }
+    validate_resource(caller, cap)?;
+    if !manager.effective(cap, get_time_ms() as u64)?.0.contains(right) {
+        return Err(EACCES);
+    }
+    Ok(cap.resource_id)
+}
+
+pub fn remove_resource(kind: ResourceType, id: u64) {
+    MANAGER.exclusive_access().remove_branches(|cap| cap.resource_type == kind && cap.resource_id == id);
 }
