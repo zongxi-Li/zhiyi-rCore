@@ -89,6 +89,7 @@ pub fn sys_agent_create(path_ptr: usize, agent_type_raw: usize, context_pages: u
     let config = AgentProcessConfig {
         agent_type,
         context_pages: pages,
+        bridge_boot_id: None,
     };
     match ProcessControlBlock::new_agent(&elf_data, config, parent) {
         Ok(child) => child.getpid() as isize,

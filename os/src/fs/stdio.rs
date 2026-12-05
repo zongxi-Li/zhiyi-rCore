@@ -6,6 +6,17 @@ use crate::mm::UserBuffer;
 pub struct Stdin;
 pub struct Stdout;
 
+#[cfg(feature = "oscode")]
+pub struct NullStdio;
+
+#[cfg(feature = "oscode")]
+impl File for NullStdio {
+    fn readable(&self) -> bool { true }
+    fn writable(&self) -> bool { true }
+    fn read(&self, _: UserBuffer) -> usize { 0 }
+    fn write(&self, buf: UserBuffer) -> usize { buf.len() }
+}
+
 impl File for Stdin {
     fn readable(&self) -> bool {
         true
@@ -14,7 +25,7 @@ impl File for Stdin {
         false
     }
     fn read(&self, mut user_buf: UserBuffer) -> usize {
-        assert_eq!(user_buf.len(), 1);
+        if user_buf.len() == 0 { return 0; }
         //println!("before UART.read() in Stdin::read()");
         let ch = UART.read();
         unsafe {

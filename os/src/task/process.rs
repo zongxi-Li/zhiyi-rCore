@@ -156,6 +156,14 @@ impl ProcessControlBlock {
         let pid_handle = pid_alloc();
         let domain_binding = create_agent_domain(&parent, pid_handle.0).ok_or(-12isize)?;
         let agent = AgentControlBlock::new(config, regions);
+        let fd_table: Vec<Option<Arc<dyn File + Send + Sync>>> = if cfg!(feature = "oscode") && config.bridge_boot_id.is_none() {
+            #[cfg(feature = "oscode")]
+            { vec![Some(Arc::new(crate::fs::NullStdio)), Some(Arc::new(crate::fs::NullStdio)), Some(Arc::new(crate::fs::NullStdio))] }
+            #[cfg(not(feature = "oscode"))]
+            unreachable!()
+        } else {
+            vec![Some(Arc::new(Stdin)), Some(Arc::new(Stdout)), Some(Arc::new(Stdout))]
+        };
         let process = Arc::new(Self {
             pid: pid_handle,
             capability_space: CapabilitySpace::new(),
@@ -166,11 +174,7 @@ impl ProcessControlBlock {
                     parent: Some(Arc::downgrade(&parent)),
                     children: Vec::new(),
                     exit_code: 0,
-                    fd_table: vec![
-                        Some(Arc::new(Stdin)),
-                        Some(Arc::new(Stdout)),
-                        Some(Arc::new(Stdout)),
-                    ],
+                    fd_table,
                     signals: SignalFlags::empty(),
                     tasks: Vec::new(),
                     task_res_allocator: RecycleAllocator::new(),
@@ -206,6 +210,20 @@ impl ProcessControlBlock {
             linker_symbol_addr!(trap_handler),
         );
 
+        if let Some(id) = config.bridge_boot_id {
+            let boot_id = alloc::format!("{id:016x}");
+            let token = process.inner_exclusive_access().memory_set.token();
+            let text = ustack_top - 32;
+            let argv = text - 2 * core::mem::size_of::<usize>();
+            for (offset, byte) in boot_id.bytes().chain(core::iter::once(0)).enumerate() {
+                *translated_refmut(token, (text + offset) as *mut u8) = byte;
+            }
+            *translated_refmut(token, argv as *mut usize) = text;
+            *translated_refmut(token, (argv + core::mem::size_of::<usize>()) as *mut usize) = 0;
+            trap_cx.x[2] = argv;
+            trap_cx.x[10] = 1;
+            trap_cx.x[11] = argv;
+        }
         let mut process_inner = process.inner_exclusive_access();
         process_inner.tasks.push(Some(Arc::clone(&task)));
         drop(process_inner);
@@ -261,6 +279,7 @@ impl ProcessControlBlock {
         // since memory_set has been changed
         let task = self.inner_exclusive_access().get_task(0);
         let mut task_inner = task.inner_exclusive_access();
+        task_inner.agent_priority = false;
         task_inner.res.as_mut().unwrap().ustack_base = ustack_base;
         task_inner.res.as_mut().unwrap().alloc_user_res();
         task_inner.trap_cx_ppn = task_inner.res.as_mut().unwrap().trap_cx_ppn();

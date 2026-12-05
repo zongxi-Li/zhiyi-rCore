@@ -35,6 +35,16 @@ DISASM ?= -x
 
 # Run usertests or usershell
 TEST ?=
+OSCODE ?= 0
+SERIAL_PORT ?= 4321
+SERIAL := stdio
+ifeq ($(OSCODE),1)
+ifeq ($(TEST),1)
+$(error OSCODE=1 and TEST=1 select different boot modes)
+endif
+SERIAL := tcp:127.0.0.1:$(SERIAL_PORT),server=on,wait=off,nodelay=on
+MODE_FEATURES := --features oscode
+endif
 
 build: env $(KERNEL_BIN) fs-img 
 
@@ -48,7 +58,7 @@ $(KERNEL_BIN): kernel
 	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $@
 
 fs-img: $(APPS)
-	@cd ../user && make build
+	@$(MAKE) -C ../user build OSCODE=$(OSCODE)
 	@rm -f $(FS_IMG)
 	@cd ../easy-fs-fuse && cargo run --release -- -s ../user/src/bin/ -t ../user/target/riscv64gc-unknown-none-elf/release/ $(if $(filter 1,$(TEST)),--test)
 
@@ -57,7 +67,7 @@ $(APPS):
 kernel:
 	@echo Platform: $(BOARD)
 	@cp src/linker-$(BOARD).ld src/linker.ld
-	@cargo build --release
+	@cargo build --release $(MODE_FEATURES)
 	@rm src/linker.ld
 
 clean:
@@ -77,7 +87,7 @@ QEMU_UDP_PORT ?= 6200
 QEMU_TCP_PORT ?= 6201
 QEMU_ARGS := -machine virt \
 			 -bios $(BOOTLOADER) \
-			 -serial stdio \
+			 -serial $(SERIAL) \
 			 $(GUI_OPTION) \
 			 -device loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA) \
 			 -drive file=$(FS_IMG),if=none,format=raw,id=x0 \
@@ -99,6 +109,9 @@ qemu-version-check:
 run-inner: qemu-version-check build
 	@qemu-system-riscv64 $(QEMU_ARGS)
 
+run-existing: qemu-version-check
+	@qemu-system-riscv64 $(QEMU_ARGS)
+
 debug: qemu-version-check build
 	@tmux new-session -d \
 		"qemu-system-riscv64 $(QEMU_ARGS) -s -S" && \
@@ -111,4 +124,4 @@ gdbserver: qemu-version-check build
 gdbclient:
 	@riscv64-unknown-elf-gdb -ex 'file $(KERNEL_ELF)' -ex 'set arch riscv:rv64' -ex 'target remote localhost:1234'
 
-.PHONY: build env kernel clean disasm disasm-vim run-inner fs-img gdbserver gdbclient fdt qemu-version-check
+.PHONY: build env kernel clean disasm disasm-vim run-inner run-existing fs-img gdbserver gdbclient fdt qemu-version-check

@@ -3,13 +3,18 @@
 
 extern crate user_lib;
 
-use user_lib::{exec, fork, wait, yield_};
+#[cfg(not(feature = "oscode"))]
+use user_lib::{exec, fork};
+use user_lib::{wait, yield_};
 
 #[unsafe(no_mangle)]
 fn main() -> i32 {
+    #[cfg(not(feature = "oscode"))]
     if fork() == 0 {
         exec("user_shell\0", &[core::ptr::null::<u8>()]);
-    } else {
+        return 1;
+    }
+    {
         loop {
             let mut exit_code: i32 = 0;
             let pid = wait(&mut exit_code);
@@ -26,5 +31,4 @@ fn main() -> i32 {
             */
         }
     }
-    0
 }

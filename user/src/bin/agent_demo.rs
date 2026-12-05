@@ -1,0 +1,38 @@
+#![no_std]
+#![no_main]
+
+use user_lib::{
+    AgentDomainInfo, AgentType, println, sys_agent_create, sys_agent_domain_info,
+    sys_agent_domain_release, waitpid,
+};
+
+#[unsafe(no_mangle)]
+fn main(_: usize, args: &[&str]) -> i32 {
+    let kind = match args.last().copied() {
+        Some("monitor") => AgentType::Monitor,
+        Some("knowledge") => AgentType::Coordinator,
+        _ => {
+            println!("usage: agent_demo monitor|knowledge");
+            return 2;
+        }
+    };
+    let pid = sys_agent_create("agent_scenario", kind, 0);
+    if pid < 0 {
+        println!("cannot create Agent: {}", pid);
+        return 1;
+    }
+    let mut domain = AgentDomainInfo::default();
+    let info = sys_agent_domain_info(pid as usize, &mut domain);
+    let mut code = 0;
+    let reaped = waitpid(pid as usize, &mut code);
+    let release = if info == 0 {
+        sys_agent_domain_release(domain.domain_id)
+    } else {
+        info
+    };
+    println!(
+        "agent_demo pid={} exit={} domain_release={}",
+        reaped, code, release
+    );
+    i32::from(reaped != pid || code != 0 || release < 0)
+}

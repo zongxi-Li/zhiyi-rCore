@@ -86,6 +86,19 @@ pub fn rust_main(_hart_id: usize, dtb_pa: usize) -> ! {
     board::device_init();
     fs::list_apps();
     task::add_initproc();
+    #[cfg(feature = "oscode")]
+    {
+        let binary = fs::open_file("oscode_bridge", fs::OpenFlags::RDONLY)
+            .expect("oscode_bridge executable")
+            .read_elf().expect("oscode_bridge ELF");
+        let config = agent::AgentProcessConfig {
+            agent_type: agent::AgentType::General,
+            context_pages: agent::DEFAULT_CONTEXT_PAGES,
+            bridge_boot_id: Some(board::boot_time_ns()),
+        };
+        assert!(task::ProcessControlBlock::new_agent(&binary, config, task::INITPROC.clone()).is_ok());
+        console::reserve_uart_for_bridge();
+    }
     task::run_tasks();
     panic!("Unreachable in rust_main!");
 }

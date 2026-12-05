@@ -82,6 +82,7 @@ impl AgentContextMeta {
 pub struct AgentProcessConfig {
     pub agent_type: AgentType,
     pub context_pages: usize,
+    pub bridge_boot_id: Option<u64>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -102,7 +103,7 @@ impl AgentControlBlock {
     ) -> Self {
         Self {
             agent_type: config.agent_type,
-            loop_state: AgentLoopState::Ready,
+            loop_state: AgentLoopState::Created,
             heartbeat_interval_ms: 0,
             context_quota_pages: config.context_pages,
             context: AgentContextMeta::new(

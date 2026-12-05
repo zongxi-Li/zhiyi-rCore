@@ -69,7 +69,9 @@ lazy_static! {
 pub fn list_apps() {
     println!("/**** APPS ****");
     for app in ROOT_INODE.ls() {
-        println!("{}", app);
+        if !app.starts_with("af.") {
+            println!("{}", app);
+        }
     }
     println!("**************/")
 }
@@ -100,6 +102,10 @@ impl OpenFlags {
 
 pub fn open_file(name: &str, flags: OpenFlags) -> Option<Arc<OSInode>> {
     if name.starts_with("af.") {
+        return None;
+    }
+    #[cfg(feature = "oscode")]
+    if matches!(name, "initproc" | "oscode_bridge") && !flags.is_empty() {
         return None;
     }
     let (readable, writable) = flags.read_write();

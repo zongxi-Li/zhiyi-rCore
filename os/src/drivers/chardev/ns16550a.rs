@@ -8,6 +8,9 @@ use alloc::collections::VecDeque;
 use bitflags::*;
 use volatile::{ReadOnly, Volatile, WriteOnly};
 
+#[cfg(feature = "oscode")]
+const RX_LIMIT: usize = 8192;
+
 bitflags! {
     /// InterruptEnableRegister
     pub struct IER: u8 {
@@ -88,6 +91,9 @@ impl NS16550aRaw {
     }
 
     pub fn init(&mut self) {
+        #[cfg(feature = "oscode")]
+        // Enable both FIFOs, clear them once, and keep the RX threshold at one byte.
+        unsafe { ((self.base_addr + 2) as *mut u8).write_volatile(0x07) };
         let read_end = self.read_end();
         let mut mcr = MCR::empty();
         mcr |= MCR::DATA_TERMINAL_READY;
@@ -122,6 +128,8 @@ impl NS16550aRaw {
 struct NS16550aInner {
     ns16550a: NS16550aRaw,
     read_buffer: VecDeque<u8>,
+    #[cfg(feature = "oscode")]
+    discard_rx_line: bool,
 }
 
 pub struct NS16550a<const BASE_ADDR: usize> {
@@ -133,7 +141,12 @@ impl<const BASE_ADDR: usize> NS16550a<BASE_ADDR> {
     pub fn new() -> Self {
         let inner = NS16550aInner {
             ns16550a: NS16550aRaw::new(BASE_ADDR),
+            #[cfg(not(feature = "oscode"))]
             read_buffer: VecDeque::new(),
+            #[cfg(feature = "oscode")]
+            read_buffer: VecDeque::with_capacity(RX_LIMIT),
+            #[cfg(feature = "oscode")]
+            discard_rx_line: false,
         };
         //inner.ns16550a.init();
         Self {
@@ -176,6 +189,22 @@ impl<const BASE_ADDR: usize> CharDevice for NS16550a<BASE_ADDR> {
         self.inner.exclusive_session(|inner| {
             while let Some(ch) = inner.ns16550a.read() {
                 count += 1;
+                #[cfg(feature = "oscode")]
+                {
+                    if inner.read_buffer.len() == RX_LIMIT {
+                        // Never deliver a truncated line as a valid JSON request.
+                        inner.read_buffer.clear();
+                        inner.read_buffer.push_back(0xff);
+                        inner.discard_rx_line = true;
+                    }
+                    if inner.discard_rx_line {
+                        if ch == b'\n' {
+                            inner.read_buffer.push_back(ch);
+                            inner.discard_rx_line = false;
+                        }
+                        continue;
+                    }
+                }
                 inner.read_buffer.push_back(ch);
             }
         });
