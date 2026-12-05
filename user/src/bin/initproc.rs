@@ -6,9 +6,15 @@ extern crate user_lib;
 use user_lib::{exec, fork, wait, yield_};
 
 #[unsafe(no_mangle)]
-fn main() -> i32 {
+fn main(_argc: usize, _args: &[&str]) -> i32 {
     if fork() == 0 {
+        #[cfg(not(feature = "oscode"))]
         exec("user_shell\0", &[core::ptr::null::<u8>()]);
+        #[cfg(feature = "oscode")]
+        if let Some(boot_id) = _args.first() {
+            // _start's slices point into the original NUL-terminated argv.
+            exec("oscode_bridge\0", &[boot_id.as_ptr(), core::ptr::null()]);
+        }
     } else {
         loop {
             let mut exit_code: i32 = 0;

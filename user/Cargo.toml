@@ -15,5 +15,8 @@ embedded-graphics = "0.7.1"
 oorandom ="11"
 virtio-input-decoder = "0.1.4"
 
+[features]
+oscode = []
+
 [profile.release]
 debug = true

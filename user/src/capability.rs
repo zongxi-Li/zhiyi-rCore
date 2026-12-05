@@ -19,7 +19,7 @@ pub enum CapabilityOp {
 }
 
 #[repr(C)]
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 pub struct CapabilityRequest {
     pub handle: u64,
     pub domain_id: u64,
