@@ -48,8 +48,8 @@ python3 os/scripts/bridge-smoke.py --connect --host 127.0.0.1 --port 4321
 | 7 Next | 可选 handle |
 | 8 Rotate | domain_id、generation、可选 handle |
 
-修改性请求包括 agent.create、domain.release 和 4100 的 0、2、3、4、8。稳定的 `idempotency_key` 放在请求顶层。8 条缓存内，相同 Session 中请求 ID 或幂等键的重试会重放对应结果。重试保留相同的序列化 params。淘汰记录通过本次启动的固定大小历史筛查保守返回 `OUTCOME_UNKNOWN`，碰撞也可能需要对账。更换 Session 不会重放旧 Session 的修改结果。重启后先对账，再决定是否提交新的修改请求。
+修改性请求包括 agent.create、domain.release 和 4100 的 0、2、3、4、8。稳定的 `idempotency_key` 放在请求顶层。8 条缓存内，相同 Session 中请求 ID 或幂等键的重试会重放对应结果。重试保留相同的序列化 params。淘汰记录通过本次启动的固定大小历史筛查保守返回 `OUTCOME_UNKNOWN`，碰撞也可能需要对账。更换 Session 不会重放旧 Session 的修改结果。宿主机重连时只有在 boot_id 与 bridge_pid 均未变化时，才可用相同 session_id、request_id、method、params 和 idempotency_key 重放原请求对账；Guest 缓存命中时返回原结果，历史筛查命中但缓存已淘汰时返回 OUTCOME_UNKNOWN。若 boot_id 或 bridge_pid 变化，旧请求直接失效，禁止重放。
 
-客户断线重连后可以先发单独一个 LF，建立帧边界，再用新请求 ID 调用 hello。Bridge 在握手成功后发送 `bridge.ready`。无法可信提取请求 ID 的非法 JSON 或超长帧，在已建立的 Session 中以 `bridge.error` 事件报告。Bridge 的解析上限为 4096 字节、512 个 JSON 节点和 16 层嵌套，串口接收队列上限为 8192 字节。
+Host 断线重连后先发送单独一个 LF 建立帧边界，再使用原 session_id 和稳定的 hello request_id 调用 system.hello；这样不会额外占用幂等缓存槽。Bridge 在握手成功后发送 `bridge.ready`。无法可信提取请求 ID 的非法 JSON 或超长帧，在已建立的 Session 中以 `bridge.error` 事件报告。Bridge 的解析上限为 4096 字节、512 个 JSON 节点和 16 层嵌套，串口接收队列上限为 8192 字节。
 
 OSCODE 使用 QEMU virt 已映射的 RTC 生成启动标识，通过 initproc 的 argv 传给 Bridge。Bridge 和 initproc 不需要新增 syscall。Agent 的标准输入在 OSCODE 模式读到 EOF，标准输出和错误输出被丢弃，以保护 UART 的 RPC 帧。Bridge 会非阻塞回收退出的直属子进程，已终止的 Domain 仍可按 ID 查询并释放。v1 的事件只覆盖 Bridge 自身的握手和协议错误。
