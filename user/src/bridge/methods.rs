@@ -3,7 +3,7 @@ use super::json::{Json, Text, quote};
 use core::fmt::Write;
 use user_lib::capability::{CapabilityInfo, CapabilityOp, CapabilityRequest, capability_call};
 use user_lib::{
-    AgentDomainInfo, AgentInfo, AgentType, get_time, sys_agent_create, sys_agent_domain_info,
+    AgentDomainInfo, AgentInfo, AgentType, get_time, getpid, sys_agent_create, sys_agent_domain_info,
     sys_agent_domain_info_by_id, sys_agent_domain_release, sys_agent_info,
 };
 
