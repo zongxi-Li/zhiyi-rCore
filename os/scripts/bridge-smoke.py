@@ -226,6 +226,10 @@ def exercise(client):
     client.send(original)
     pid = success(client.response(original))["pid"]
     assert pid > 0
+    assert any(event["event"] == "request.recorded"
+               and event["session_id"] == client.session
+               and event["data"] == {"request_id": involved_id}
+               for event in client.events)
     client.send(original)
     assert success(client.response(original))["pid"] == pid
     alias = client.request("agent.create", params, "create-loop")
@@ -279,10 +283,10 @@ def exercise(client):
     success(client.call("agent.info", {"pid": pid}))
     client.session = "bridge-reconnected"
     error(client.call("system.ping"), "INVALID_REQUEST")
-    assert client.ready() == boot
+    assert client.ready() == (boot, bridge_pid)
     error(client.call("agent.create", params, "create-loop"), "OUTCOME_UNKNOWN")
     print(f"[bridge-smoke] PASS boot={boot} bridge_pid={bridge_pid} pid={pid} domain={domain}", flush=True)
-    return boot
+    return boot, bridge_pid
 
 
 @contextmanager

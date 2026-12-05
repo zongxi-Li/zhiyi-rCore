@@ -316,7 +316,7 @@ impl Bridge {
         respond(&mut self.wire, id, Err(error), "");
     }
 
-    fn event(&mut self, event: &str, error: Option<Error>) {
+    fn event(&mut self, event: &str, error: Option<Error>, recorded: Option<&str>) {
         if self.session.as_str().is_empty() {
             return;
         }
@@ -333,7 +333,14 @@ impl Bridge {
             self.wire.write_str(r#","data":"#)?;
             match error {
                 Some(error) => write_error(&mut self.wire, error)?,
-                None => self.wire.write_str("{}")?,
+                None => match recorded {
+                    Some(id) => {
+                        self.wire.write_str(r#"{"request_id":"#)?;
+                        quote(id, &mut self.wire)?;
+                        self.wire.write_char('}')?;
+                    }
+                    None => self.wire.write_str("{}")?,
+                },
             }
             self.wire.write_str("}\n")
         })();
@@ -348,7 +355,7 @@ impl Bridge {
             .field(0, "id")
             .and_then(|node| json.text::<384>(node, 96))
         else {
-            self.event("bridge.error", Some(INVALID));
+            self.event("bridge.error", Some(INVALID), None);
             return;
         };
         let request = match Request::parse(json, id) {
@@ -399,6 +406,10 @@ impl Bridge {
                 return;
             }
         };
+        if request.modifies() {
+            // Receipt precedes the response and is sent only after the result is cached.
+            self.event("request.recorded", None, Some(id));
+        }
         let entry = &self.cache.entries[index];
         let ready = request.hello() && entry.outcome.is_ok();
         if ready {
@@ -406,7 +417,7 @@ impl Bridge {
         }
         respond(&mut self.wire, id, entry.outcome, entry.body.as_str());
         if ready {
-            self.event("bridge.ready", None);
+            self.event("bridge.ready", None, None);
         }
     }
 }
@@ -490,9 +501,9 @@ fn main(_argc: usize, args: &[&str]) -> i32 {
                     .and_then(|line| doc.parse(line))
                 {
                     Ok(json) => bridge.receive(json, boot_id),
-                    Err(()) => bridge.event("bridge.error", Some(INVALID)),
+                    Err(()) => bridge.event("bridge.error", Some(INVALID), None),
                 },
-                Frame::Oversized => bridge.event("bridge.error", Some(TOO_LARGE)),
+                Frame::Oversized => bridge.event("bridge.error", Some(TOO_LARGE), None),
             }
             // Reap completed children without blocking the RPC loop.
             let mut code = 0;

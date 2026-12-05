@@ -122,6 +122,8 @@ v1 使用 UTF-8 JSON Lines，帧前缀固定为：
 8. Host 侧对账不是 Guest RPC 方法：在相同 `boot_id` 与 `bridge_pid` 下，Host 只能重放原始请求的完整 envelope（相同 session_id、request id、method、params 和 idempotency_key）。Guest 缓存命中时重放原响应；缓存淘汰后返回 `OUTCOME_UNKNOWN`，不得重新执行。
 9. `boot_id` 或 `bridge_pid` 任一变化，都必须使旧的未知副作用请求失效；禁止向新 Guest 启动或新 Bridge 进程重放旧请求。
 
+The Guest emits `request.recorded` after storing a mutation outcome and before its response, using the existing Event envelope with `data: {"request_id": "<original id>"}`. The Host may replay for reconciliation only after receiving this event for the exact session and request. Without this evidence it must report `OUTCOME_UNKNOWN` and send nothing, because an unseen request would execute on a cache miss. Older Guests can still be used for ordinary tool calls; replay is disabled without the receipt.
+
 ## 4. 会话与握手
 
 Host Adapter 连接后首先发送 `system.hello`。Guest 返回：

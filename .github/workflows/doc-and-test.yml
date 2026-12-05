@@ -106,5 +106,5 @@ jobs:
         timeout-minutes: 10
 
       - name: Run Agent-OS Bridge smoke
-        run: python3 os/scripts/bridge-smoke.py --host 127.0.0.1 --port 4321
+        run: python3 os/scripts/bridge-smoke.py --host 127.0.0.1 --port 4321 --reboot
         timeout-minutes: 10
