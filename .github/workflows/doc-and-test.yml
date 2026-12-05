@@ -104,3 +104,7 @@ jobs:
       - name: Run Agent Capability smoke
         run: python3 os/scripts/agent-phase1-verify.py --mode capability --repeats 1
         timeout-minutes: 10
+
+      - name: Run Agent-OS Bridge smoke
+        run: python3 os/scripts/bridge-smoke.py --host 127.0.0.1 --port 4321
+        timeout-minutes: 10
