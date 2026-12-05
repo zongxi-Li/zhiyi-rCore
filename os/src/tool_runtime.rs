@@ -47,11 +47,11 @@ static TOOLS: &[Tool] = &[
     tool(READ_CONTEXT, "read_context", &[arg("sequence", ARG_U64, 8)], RESULT_RECORD, 512, SELF_ONLY, read_context),
     tool(QUERY_AGENT, "query_agent", &[arg("pid", ARG_U64, 8)], RESULT_RECORD, 64, SCOPED, query_agent),
     tool(QUERY_DOMAIN, "query_domain", &[arg("domain", ARG_U64, 8), arg("generation", ARG_U64, 8)], RESULT_RECORD, 48, SCOPED, query_domain),
-    tool(GET_RESOURCE_USAGE, "get_resource_usage", &[], RESULT_RECORD, 48, SELF_ONLY, usage),
+    tool(GET_RESOURCE_USAGE, "get_resource_usage", &[], RESULT_RECORD, 72, SELF_ONLY, usage),
 ];
 
 fn registry() -> impl Iterator<Item = &'static Tool> {
-    TOOLS.iter().chain(crate::agent_fs::TOOLS)
+    TOOLS.iter().chain(crate::agent_fs::TOOLS).chain(crate::agent_loop::TOOLS)
 }
 
 pub struct Args<'a>([&'a [u8]; TOOL_MAX_ARGS]);
@@ -183,6 +183,7 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
     };
     let max_result = parsed.as_ref().map_or(0, |tool| tool.max_result);
     let needed = TOOL_RESPONSE_HEADER + max_result;
+    if needed > TOOL_MAX_OUTPUT { return Err(-75); }
     if capacity < needed {
         return Err(-105);
     }
@@ -332,5 +333,10 @@ fn usage(caller: &Arc<ProcessControlBlock>, _: u64, _: &Args<'_>, out: &mut Vec<
     put(out, inner.thread_count() as u64);
     put(out, inner.fd_table.iter().flatten().count() as u64);
     put(out, agent.last_tool_request);
+    if let Some(runtime) = inner.agent_loop.as_ref() {
+        put(out, runtime.dispatches);
+        put(out, runtime.wakeups);
+        put(out, runtime.wait_ms);
+    }
     Ok(())
 }

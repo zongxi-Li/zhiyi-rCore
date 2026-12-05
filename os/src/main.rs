@@ -24,6 +24,7 @@ mod console;
 mod agent;
 mod agent_domain;
 mod agent_fs;
+mod agent_loop;
 #[path = "../../abi/agent_runtime.rs"]
 mod agent_runtime_abi;
 mod tool_runtime;

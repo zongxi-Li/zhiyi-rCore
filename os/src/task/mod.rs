@@ -31,6 +31,11 @@ pub use task::{TaskControlBlock, TaskStatus};
 pub fn suspend_current_and_run_next() {
     // There must be an application running.
     let task = take_current_task().unwrap();
+    if let Some(process) = task.process.upgrade() {
+        if let Some(agent) = process.inner_exclusive_access().agent.as_mut() {
+            agent.loop_state = crate::agent::AgentLoopState::Ready;
+        }
+    }
 
     // ---- access current TCB exclusively
     let mut task_inner = task.inner_exclusive_access();
@@ -90,6 +95,9 @@ pub fn exit_current_and_run_next(exit_code: i32) {
             }
         }
         remove_from_pid2process(pid);
+        crate::agent_loop::unregister(&process);
+        manager::remove_process_tasks(&process);
+        crate::timer::remove_process_timers(&process);
         let mut process_inner = process.inner_exclusive_access();
         // mark this process as a zombie process
         process_inner.is_zombie = true;
@@ -133,6 +141,7 @@ pub fn exit_current_and_run_next(exit_code: i32) {
         // deallocate other data in user space i.e. program code/data section
         process_inner.memory_set.recycle_data_pages();
         process_inner.agent = None;
+        process_inner.agent_loop = None;
         // drop file descriptors
         process_inner.fd_table.clear();
         // Remove all tasks except for the main thread itself.

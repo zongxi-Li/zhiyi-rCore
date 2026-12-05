@@ -4,6 +4,41 @@ pub const RUNTIME_ABI_VERSION: u32 = 1;
 pub const SYSCALL_WORKING_CONTEXT: usize = 4204;
 pub const SYSCALL_TOOL_CALL: usize = 4300;
 pub const SYSCALL_TOOL_LIST: usize = 4301;
+pub const SYSCALL_HEARTBEAT_SET: usize = 4400;
+pub const SYSCALL_HEARTBEAT_STOP: usize = 4401;
+pub const SYSCALL_AGENT_WATCH: usize = 4402;
+pub const SYSCALL_AGENT_WAIT: usize = 4403;
+pub const SYSCALL_AGENT_UNWATCH: usize = 4404;
+pub const SYSCALL_AGENT_LOOP: usize = 4405;
+pub const SYSCALL_AGENT_PRIORITY: usize = 4406;
+pub const HEARTBEAT: u32 = 1;
+pub const MESSAGE_RECEIVED: u32 = 2;
+pub const FILE_CHANGED: u32 = 3;
+pub const EVENT_MASK: u32 = 7;
+pub const fn event_mask(kind: u32) -> u32 {
+    if kind >= 1 && kind <= 3 { 1 << (kind - 1) } else { 0 }
+}
+pub const LOOP_CONTINUE: usize = 0;
+pub const LOOP_WAIT: usize = 1;
+pub const LOOP_COMPLETE: usize = 2;
+pub const LOOP_FAIL: usize = 3;
+pub const SEND_MESSAGE: u32 = 21;
+pub const RECEIVE_MESSAGE: u32 = 22;
+pub const IPC_GRANT: u32 = 23;
+pub const MESSAGE_HEADER: usize = 64;
+pub const MESSAGE_PAYLOAD_MAX: usize = 512;
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct AgentEvent {
+    pub abi_version: u32,
+    pub kind: u32,
+    pub timestamp_ms: u64,
+    pub source: u64,
+    pub value: u64,
+    pub dropped: u64,
+}
+const _: () = assert!(core::mem::size_of::<AgentEvent>() == 40);
 
 pub const TOOL_REQUEST_HEADER: usize = 32;
 pub const TOOL_RESPONSE_HEADER: usize = 40;

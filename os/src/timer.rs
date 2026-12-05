@@ -3,7 +3,7 @@ use core::cmp::Ordering;
 use crate::device_tree::clock_freq;
 use crate::sbi::set_timer;
 use crate::sync::UPIntrFreeCell;
-use crate::task::{TaskControlBlock, wakeup_task};
+use crate::task::{ProcessControlBlock, TaskControlBlock, wakeup_task};
 use alloc::collections::BinaryHeap;
 use alloc::sync::Arc;
 use lazy_static::*;
@@ -71,4 +71,10 @@ pub fn check_timer() {
             }
         }
     });
+    crate::agent_loop::tick(current_ms);
+}
+
+pub fn remove_process_timers(process: &Arc<ProcessControlBlock>) {
+    let owner = Arc::as_ptr(process);
+    TIMERS.exclusive_access().retain(|t| t.task.process.as_ptr() != owner);
 }

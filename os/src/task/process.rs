@@ -38,6 +38,7 @@ pub struct ProcessControlBlockInner {
     pub semaphore_list: Vec<Option<Arc<Semaphore>>>,
     pub condvar_list: Vec<Option<Arc<Condvar>>>,
     pub agent: Option<AgentControlBlock>,
+    pub agent_loop: Option<crate::agent_loop::Runtime>,
     /// Logical Agent identity shared by the primary process and its workers.
     pub agent_domain: Option<AgentDomainBinding>,
 }
@@ -109,6 +110,7 @@ impl ProcessControlBlock {
                     semaphore_list: Vec::new(),
                     condvar_list: Vec::new(),
                     agent: None,
+                    agent_loop: None,
                     agent_domain: None,
                 })
             },
@@ -148,6 +150,7 @@ impl ProcessControlBlock {
         config: AgentProcessConfig,
         parent: Arc<Self>,
     ) -> Result<Arc<Self>, isize> {
+        crate::agent_loop::reserve_process()?;
         let (memory_set, ustack_base, entry_point, regions) =
             MemorySet::from_elf_with_agent_context(elf_data, config.context_pages)?;
         let pid_handle = pid_alloc();
@@ -175,6 +178,7 @@ impl ProcessControlBlock {
                     semaphore_list: Vec::new(),
                     condvar_list: Vec::new(),
                     agent: Some(agent),
+                    agent_loop: Some(crate::agent_loop::Runtime::new()),
                     agent_domain: Some(domain_binding),
                 })
             },
@@ -207,6 +211,7 @@ impl ProcessControlBlock {
         drop(process_inner);
         insert_into_pid2process(process.getpid(), Arc::clone(&process));
         add_task(task);
+        crate::agent_loop::register(&process);
         Ok(process)
     }
 
@@ -247,6 +252,9 @@ impl ProcessControlBlock {
                 (process_inner.agent.as_mut(), context_region)
             {
                 agent.reset_context_region(regions);
+                agent.heartbeat_interval_ms = 0;
+                agent.loop_state = crate::agent::AgentLoopState::Running;
+                process_inner.agent_loop = Some(crate::agent_loop::Runtime::new());
             }
         }
         // then we alloc user resource for main thread again
@@ -304,6 +312,9 @@ impl ProcessControlBlock {
         if parent.agent.is_some() && !parent.memory_set.can_clone_agent() {
             return Err(-12);
         }
+        if parent.agent.is_some() {
+            crate::agent_loop::reserve_process()?;
+        }
         // clone parent's memory_set completely including trampoline/ustacks/trap_cxs
         let memory_set = MemorySet::from_existed_user(&parent.memory_set);
         // alloc a pid
@@ -339,8 +350,11 @@ impl ProcessControlBlock {
                     condvar_list: Vec::new(),
                     agent: parent.agent.map(|mut agent| {
                         agent.last_tool_request = 0;
+                        agent.heartbeat_interval_ms = 0;
+                        agent.loop_state = crate::agent::AgentLoopState::Ready;
                         agent
                     }),
+                    agent_loop: parent.agent.map(|_| crate::agent_loop::Runtime::new()),
                     agent_domain: agent_domain.clone(),
                 })
             },
@@ -379,6 +393,9 @@ impl ProcessControlBlock {
         insert_into_pid2process(child.getpid(), Arc::clone(&child));
         // add this thread to scheduler
         add_task(task);
+        if parent.agent.is_some() {
+            crate::agent_loop::register(&child);
+        }
         Ok(child)
     }
 

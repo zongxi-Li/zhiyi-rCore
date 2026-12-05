@@ -129,8 +129,17 @@ pub fn sys_waitpid(pid: isize, exit_code_ptr: *mut i32) -> isize {
 
 pub fn sys_kill(pid: usize, signal: u32) -> isize {
     if let Some(process) = pid2process(pid) {
+        let caller = current_process();
+        if pid != caller.getpid() {
+            let target_agent = process.inner_exclusive_access().agent.is_some();
+            let inner = caller.inner_exclusive_access();
+            if (target_agent || inner.agent.is_some()) && !inner.children.iter().any(|child| child.getpid() == pid) {
+                return -13;
+            }
+        }
         if let Some(flag) = SignalFlags::from_bits(signal) {
             process.inner_exclusive_access().signals |= flag;
+            crate::agent_loop::interrupt_wait(&process);
             0
         } else {
             -1

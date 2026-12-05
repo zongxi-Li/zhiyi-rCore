@@ -32,6 +32,7 @@ pub struct TaskControlBlockInner {
     pub trap_cx_ppn: PhysPageNum,
     pub task_cx: TaskContext,
     pub task_status: TaskStatus,
+    pub agent_priority: bool,
     pub exit_code: Option<i32>,
 }
 
@@ -65,6 +66,7 @@ impl TaskControlBlock {
                     trap_cx_ppn,
                     task_cx: TaskContext::goto_trap_return(kstack_top),
                     task_status: TaskStatus::Ready,
+                    agent_priority: false,
                     exit_code: None,
                 })
             },

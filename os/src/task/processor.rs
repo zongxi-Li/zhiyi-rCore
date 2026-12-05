@@ -39,6 +39,15 @@ pub fn run_tasks() {
         let mut processor = PROCESSOR.exclusive_access();
         if let Some(task) = fetch_task() {
             let idle_task_cx_ptr = processor.get_idle_task_cx_ptr();
+            if let Some(process) = task.process.upgrade() {
+                let mut inner = process.inner_exclusive_access();
+                if let Some(agent) = inner.agent.as_mut() {
+                    agent.loop_state = crate::agent::AgentLoopState::Running;
+                }
+                if let Some(runtime) = inner.agent_loop.as_mut() {
+                    runtime.dispatches = runtime.dispatches.saturating_add(1);
+                }
+            }
             // access coming task TCB exclusively
             let next_task_cx_ptr = task.inner.exclusive_session(|task_inner| {
                 task_inner.task_status = TaskStatus::Running;
@@ -51,7 +60,12 @@ pub fn run_tasks() {
                 __switch(idle_task_cx_ptr, next_task_cx_ptr);
             }
         } else {
-            println!("no tasks available in run_tasks");
+            drop(processor);
+            // Device and timer interrupts can make a blocked task runnable.
+            unsafe {
+                riscv::register::sstatus::set_sie();
+                riscv::asm::wfi();
+            }
         }
     }
 }

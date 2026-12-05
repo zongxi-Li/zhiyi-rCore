@@ -290,6 +290,7 @@ fn create(caller: &Arc<ProcessControlBlock>, _: u64, args: &Args<'_>, out: &mut 
         row.0[57] = name.len() as u8;
         row.0[72..72 + name.len()].copy_from_slice(name);
         cat.save(row)?;
+        crate::agent_loop::file_changed(le_u64(&owner, 8).unwrap(), id as u64, 1);
         put(out, id as u64);
         Ok(())
     })
@@ -330,6 +331,7 @@ fn change_content(cat: &mut Catalog, mut row: Row, change: impl FnOnce(&Inode) -
     row.0[48..52].copy_from_slice(&(size as u32).to_le_bytes());
     row.0[56] |= 2;
     cat.save(row)?;
+    crate::agent_loop::file_changed(le_u64(row.owner(), 8).unwrap(), row.id(), version);
     result?;
     Ok((version, size))
 }
@@ -400,7 +402,9 @@ fn update_attr(caller: &Arc<ProcessControlBlock>, cap: u64, args: &Args<'_>, val
             _ => return Err(EACCES),
         }
         touch(&mut row);
-        cat.save(row)
+        cat.save(row)?;
+        crate::agent_loop::file_changed(le_u64(row.owner(), 8).unwrap(), row.id(), row.version());
+        Ok(())
     })
 }
 fn attr_set(caller: &Arc<ProcessControlBlock>, cap: u64, args: &Args<'_>, _: &mut Vec<u8>) -> Outcome {
@@ -414,10 +418,12 @@ fn remove(caller: &Arc<ProcessControlBlock>, cap: u64, args: &Args<'_>, _: &mut 
     authorized(caller, cap, args, Rights::FILE_WRITE, |cat, mut row| {
         let file = inode(&row)?;
         let id = row.id();
+        let domain = le_u64(row.owner(), 8).unwrap();
         row.0[8..].fill(0);
         cat.save(row)?;
         capability::remove_resource(ResourceType::File, id);
         file.clear();
+        crate::agent_loop::file_changed(domain, id, 0);
         Ok(())
     })
 }

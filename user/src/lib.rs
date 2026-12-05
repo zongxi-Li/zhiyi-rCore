@@ -10,6 +10,7 @@ macro_rules! linker_symbol_addr {
 #[macro_use]
 pub mod console;
 mod agent;
+pub mod agent_loop;
 #[path = "../../abi/agent_runtime.rs"]
 pub mod agent_runtime_abi;
 pub mod tool;

@@ -51,7 +51,7 @@ mod sync;
 mod thread;
 
 use agent::*;
-use crate::agent_runtime_abi::{SYSCALL_TOOL_CALL, SYSCALL_TOOL_LIST, SYSCALL_WORKING_CONTEXT};
+use crate::agent_runtime_abi::*;
 use crate::context_path_abi::{
     SYSCALL_CONTEXT_CLEAR, SYSCALL_CONTEXT_PUSH, SYSCALL_CONTEXT_QUERY, SYSCALL_CONTEXT_ROLLBACK,
 };
@@ -112,6 +112,7 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         SYSCALL_WORKING_CONTEXT => sys_working_context(args[0], args[1], args[2]),
         SYSCALL_TOOL_CALL => crate::tool_runtime::call(args[0], args[1], args[2]),
         SYSCALL_TOOL_LIST => crate::tool_runtime::list(args[0], args[1], args[2]),
-        _ => panic!("Unsupported syscall_id: {}", syscall_id),
+        SYSCALL_HEARTBEAT_SET..=SYSCALL_AGENT_PRIORITY => crate::agent_loop::syscall(syscall_id, args),
+        _ => -38,
     }
 }

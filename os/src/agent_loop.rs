@@ -1,0 +1,294 @@
+//! Single-hart event delivery, scheduling state and bounded Agent IPC.
+
+use crate::agent::AgentLoopState as State;
+use crate::agent_runtime_abi::*;
+use crate::capability::{self, CapabilityRights, ResourceType};
+use crate::mm::{try_copy_to_user, validate_user_write};
+use crate::sync::UPIntrFreeCell;
+use crate::task::{self, ProcessControlBlock, TaskControlBlock};
+use crate::timer::get_time_ms;
+use crate::tool_runtime::{Args, Outcome, SCOPED, SELF_ONLY, Tool, arg, put, tool};
+use alloc::{collections::VecDeque, sync::{Arc, Weak}, vec::Vec};
+
+const MAX_AGENTS: usize = 256;
+const EVENTS: usize = 32;
+const MESSAGES: usize = 16;
+const EVENT_BYTES: usize = core::mem::size_of::<AgentEvent>();
+const EACCES: isize = -13;
+const EINVAL: isize = -22;
+const ENOMEM: isize = -12;
+
+static AGENTS: UPIntrFreeCell<Vec<Weak<ProcessControlBlock>>> = unsafe { UPIntrFreeCell::new(Vec::new()) };
+static WAIT_HANDOFF: UPIntrFreeCell<()> = unsafe { UPIntrFreeCell::new(()) };
+static NEXT_MESSAGE: UPIntrFreeCell<u64> = unsafe { UPIntrFreeCell::new(1) };
+
+struct Message {
+    fields: [u64; MESSAGE_HEADER / 8],
+    payload: Vec<u8>,
+}
+
+pub struct Runtime {
+    mask: u32,
+    events: VecDeque<AgentEvent>,
+    inbox: VecDeque<Message>,
+    waiter: Option<Weak<TaskControlBlock>>,
+    dropped: u64,
+    deadline: usize,
+    blocked_since: u64,
+    pub dispatches: u64,
+    pub wakeups: u64,
+    pub wait_ms: u64,
+}
+impl Runtime {
+    pub const fn new() -> Self {
+        Self { mask: 0, events: VecDeque::new(), inbox: VecDeque::new(), waiter: None, dropped: 0,
+            deadline: 0, blocked_since: 0, dispatches: 0, wakeups: 0, wait_ms: 0 }
+    }
+
+    fn publish(&mut self, ev: AgentEvent) {
+        if self.mask & event_mask(ev.kind) == 0 { return; }
+        if self.events.len() == EVENTS {
+            self.dropped = self.dropped.saturating_add(1);
+        } else {
+            self.events.push_back(ev);
+        }
+    }
+
+    fn wake(&mut self, state: &mut State, now: u64) -> Option<Arc<TaskControlBlock>> {
+        let task = self.waiter.take()?.upgrade()?;
+        *state = State::Ready;
+        self.wakeups = self.wakeups.saturating_add(1);
+        self.wait_ms = self.wait_ms.saturating_add(now.saturating_sub(self.blocked_since));
+        Some(task)
+    }
+}
+
+pub fn reserve_process() -> Outcome {
+    let mut agents = AGENTS.exclusive_access();
+    if agents.len() >= MAX_AGENTS { return Err(-11); }
+    agents.try_reserve(1).map_err(|_| ENOMEM)
+}
+pub fn register(process: &Arc<ProcessControlBlock>) {
+    AGENTS.exclusive_access().push(Arc::downgrade(process));
+}
+pub fn unregister(process: &Arc<ProcessControlBlock>) {
+    let mut agents = AGENTS.exclusive_access();
+    agents.retain(|p| p.as_ptr() != Arc::as_ptr(process));
+}
+
+fn event(kind: u32, now: u64, source: u64, value: u64) -> AgentEvent {
+    AgentEvent { abi_version: RUNTIME_ABI_VERSION, kind, timestamp_ms: now, source, value, dropped: 0 }
+}
+
+fn deliver(process: &ProcessControlBlock, ev: AgentEvent) {
+    let task = {
+        let mut inner = process.inner_exclusive_access();
+        let inner = &mut *inner;
+        let (Some(agent), Some(runtime)) = (inner.agent.as_mut(), inner.agent_loop.as_mut()) else { return };
+        runtime.publish(ev);
+        if runtime.events.is_empty() { None } else { runtime.wake(&mut agent.loop_state, ev.timestamp_ms) }
+    };
+    if let Some(task) = task { task::wakeup_task(task); }
+}
+
+pub fn interrupt_wait(process: &ProcessControlBlock) {
+    let task = {
+        let mut inner = process.inner_exclusive_access();
+        let inner = &mut *inner;
+        let (Some(agent), Some(runtime)) = (inner.agent.as_mut(), inner.agent_loop.as_mut()) else { return };
+        runtime.wake(&mut agent.loop_state, get_time_ms() as u64)
+    };
+    if let Some(task) = task { task::wakeup_task(task); }
+}
+
+pub fn tick(now: usize) {
+    let agents = AGENTS.exclusive_access();
+    for process in agents.iter().filter_map(Weak::upgrade) {
+        let elapsed = {
+            let mut inner = process.inner_exclusive_access();
+            let inner = &mut *inner;
+            let (Some(agent), Some(runtime)) = (inner.agent.as_ref(), inner.agent_loop.as_mut()) else { continue };
+            let period = agent.heartbeat_interval_ms;
+            if period == 0 || now < runtime.deadline { continue; }
+            let elapsed = 1 + (now - runtime.deadline) / period;
+            runtime.deadline = runtime.deadline.saturating_add(elapsed.saturating_mul(period));
+            elapsed
+        };
+        deliver(&process, event(HEARTBEAT, now as u64, process.getpid() as u64, elapsed as u64));
+    }
+}
+
+pub fn file_changed(domain: u64, id: u64, version: u64) {
+    let ev = event(FILE_CHANGED, get_time_ms() as u64, id, version);
+    let agents = AGENTS.exclusive_access();
+    for process in agents.iter().filter_map(Weak::upgrade) {
+        let binding = process.inner_exclusive_access().agent_domain.clone();
+        if binding.is_some_and(|b| b.domain.id() == domain && b.domain.snapshot().generation == b.generation) {
+            deliver(&process, ev);
+        }
+    }
+}
+
+pub fn syscall(id: usize, [version, argument, extra]: [usize; 3]) -> isize {
+    if version != RUNTIME_ABI_VERSION as usize { return -93; }
+    match call(id, argument, extra) {
+        Err(error) => error,
+        Ok(()) if id == SYSCALL_AGENT_LOOP && matches!(argument, LOOP_COMPLETE | LOOP_FAIL) => {
+            task::exit_current_and_run_next(if argument == LOOP_COMPLETE { 0 } else { 1 });
+            unreachable!("an exited Agent cannot be scheduled")
+        }
+        Ok(()) => 0,
+    }
+}
+
+fn call(id: usize, arg: usize, extra: usize) -> Outcome {
+    let process = task::current_process();
+    let principal = task::current_task().ok_or(EACCES)?;
+    if principal.inner_exclusive_access().res.as_ref().is_none_or(|r| r.tid != 0) {
+        return Err(EACCES);
+    }
+    if id == SYSCALL_AGENT_WAIT || (id == SYSCALL_AGENT_LOOP && arg == LOOP_WAIT) {
+        let (out, reserved) = if id == SYSCALL_AGENT_WAIT { (arg, extra) } else { (extra, 0) };
+        if reserved != 0 { return Err(EINVAL); }
+        return wait(&process, &principal, out);
+    }
+    if extra != 0 { return Err(EINVAL); }
+    let mut inner = process.inner_exclusive_access();
+    let inner = &mut *inner;
+    let agent = inner.agent.as_mut().ok_or(EACCES)?;
+    let runtime = inner.agent_loop.as_mut().ok_or(EACCES)?;
+    if agent.loop_state != State::Running { return Err(-16); }
+    match id {
+        SYSCALL_HEARTBEAT_SET if (10..=60_000).contains(&arg) => {
+            agent.heartbeat_interval_ms = arg;
+            runtime.deadline = get_time_ms().saturating_add(arg);
+            runtime.events.retain(|e| e.kind != HEARTBEAT);
+        }
+        SYSCALL_HEARTBEAT_STOP if arg == 0 => {
+            agent.heartbeat_interval_ms = 0;
+            runtime.deadline = 0;
+            runtime.events.retain(|e| e.kind != HEARTBEAT);
+        }
+        SYSCALL_AGENT_WATCH if arg != 0 && arg & !(EVENT_MASK as usize) == 0 => {
+            runtime.events.try_reserve_exact(EVENTS - runtime.events.len()).map_err(|_| ENOMEM)?;
+            let new = arg as u32 & !runtime.mask;
+            runtime.mask |= arg as u32;
+            if new & event_mask(MESSAGE_RECEIVED) != 0 && !runtime.inbox.is_empty() {
+                runtime.publish(event(MESSAGE_RECEIVED, get_time_ms() as u64, 0, runtime.inbox.len() as u64));
+            }
+        }
+        SYSCALL_AGENT_UNWATCH if arg != 0 && arg & !(EVENT_MASK as usize) == 0 => {
+            runtime.mask &= !(arg as u32);
+            let mask = runtime.mask;
+            runtime.events.retain(|e| mask & event_mask(e.kind) != 0);
+            if mask == 0 { runtime.dropped = 0; }
+        }
+        SYSCALL_AGENT_PRIORITY if arg <= 1 => {
+            principal.inner_exclusive_access().agent_priority = arg == 1;
+        }
+        SYSCALL_AGENT_LOOP if arg == LOOP_CONTINUE => {}
+        SYSCALL_AGENT_LOOP if arg == LOOP_COMPLETE || arg == LOOP_FAIL => {
+            agent.loop_state = if arg == LOOP_COMPLETE { State::Completed } else { State::Failed };
+        }
+        _ => return Err(EINVAL),
+    }
+    Ok(())
+}
+
+fn wait(process: &Arc<ProcessControlBlock>, principal: &Arc<TaskControlBlock>, out: usize) -> Outcome {
+    let token = task::current_user_token();
+    let out = out as *mut u8;
+    validate_user_write(token, out, EVENT_BYTES)?;
+    loop {
+        let handoff = WAIT_HANDOFF.exclusive_access();
+        {
+            let mut inner = process.inner_exclusive_access();
+            let inner = &mut *inner;
+            if inner.signals.check_error().is_some() { return Err(-4); }
+            let agent = inner.agent.as_mut().ok_or(EACCES)?;
+            let runtime = inner.agent_loop.as_mut().ok_or(EACCES)?;
+            if agent.loop_state != State::Running || runtime.mask == 0 { return Err(EINVAL); }
+            if let Some(ev) = runtime.events.front_mut() {
+                ev.dropped = runtime.dropped;
+                // Integer-only ABI with no padding.
+                let bytes = unsafe { core::slice::from_raw_parts(core::ptr::from_ref(ev).cast(), EVENT_BYTES) };
+                try_copy_to_user(token, out, bytes)?;
+                runtime.events.pop_front();
+                runtime.dropped = 0;
+                return Ok(());
+            }
+            runtime.waiter = Some(Arc::downgrade(principal));
+            runtime.blocked_since = get_time_ms() as u64;
+            agent.loop_state = State::Waiting;
+        }
+        // The separate interrupt guard keeps the subscription-to-block transition atomic.
+        let cx = task::block_current_task();
+        drop(handoff);
+        task::schedule(cx);
+    }
+}
+
+pub static TOOLS: &[Tool] = &[
+    tool(SEND_MESSAGE, "send_message", &[arg("pid", ARG_U64, 8), arg("instance", ARG_U64, 8),
+        arg("type", ARG_U64, 8), arg("payload", ARG_BYTES, MESSAGE_PAYLOAD_MAX as u16)], RESULT_RECORD, 8, SCOPED, send),
+    tool(RECEIVE_MESSAGE, "receive_message", &[], RESULT_RECORD, MESSAGE_HEADER + MESSAGE_PAYLOAD_MAX, SELF_ONLY, receive),
+    tool(IPC_GRANT, "ipc_grant", &[arg("sender_pid", ARG_U64, 8), arg("sender_instance", ARG_U64, 8),
+        arg("ttl_ms", ARG_U64, 8)], RESULT_RECORD, 8, SELF_ONLY, grant),
+];
+
+fn send(caller: &Arc<ProcessControlBlock>, cap: u64, args: &Args<'_>, out: &mut Vec<u8>) -> Outcome {
+    let pid = args.number(0) as usize;
+    let instance = args.number(1);
+    let target = task::pid2process(pid).ok_or(-2isize)?;
+    if target.capability_space.instance() != instance { return Err(-116); }
+    let sender = caller.inner_exclusive_access().agent_domain.clone().ok_or(EACCES)?;
+    let recipient = target.inner_exclusive_access().agent_domain.clone().ok_or(EACCES)?;
+    if sender.domain.snapshot().generation != sender.generation
+        || recipient.domain.snapshot().generation != recipient.generation { return Err(-116); }
+    if cap != 0 {
+        if capability::resource_scope(caller, cap, ResourceType::Endpoint, CapabilityRights::IPC_SEND)? != instance {
+            return Err(EACCES);
+        }
+    } else if sender.domain.id() != recipient.domain.id() {
+        return Err(EACCES);
+    }
+    let now = get_time_ms() as u64;
+    let message_id = {
+        let mut inner = target.inner_exclusive_access();
+        let runtime = inner.agent_loop.as_mut().ok_or(-2isize)?;
+        if runtime.inbox.len() == MESSAGES { return Err(-11); }
+        runtime.inbox.try_reserve(1).map_err(|_| ENOMEM)?;
+        let data = args.bytes(3);
+        let mut payload = Vec::new();
+        payload.try_reserve_exact(data.len()).map_err(|_| ENOMEM)?;
+        payload.extend_from_slice(data);
+        let mut id = NEXT_MESSAGE.exclusive_access();
+        let message_id = *id;
+        *id = id.checked_add(1).ok_or(-75isize)?;
+        runtime.inbox.push_back(Message {
+            fields: [message_id, caller.getpid() as u64, sender.domain.id(), pid as u64,
+                args.number(2), now, payload.len() as u64, caller.capability_space.instance()],
+            payload,
+        });
+        message_id
+    };
+    deliver(&target, event(MESSAGE_RECEIVED, now, caller.getpid() as u64, message_id));
+    put(out, message_id);
+    Ok(())
+}
+
+fn receive(caller: &Arc<ProcessControlBlock>, _: u64, _: &Args<'_>, out: &mut Vec<u8>) -> Outcome {
+    let mut inner = caller.inner_exclusive_access();
+    let runtime = inner.agent_loop.as_mut().ok_or(EACCES)?;
+    let msg = runtime.inbox.pop_front().ok_or(-11isize)?;
+    for field in msg.fields { put(out, field); }
+    out.extend_from_slice(&msg.payload);
+    Ok(())
+}
+
+fn grant(caller: &Arc<ProcessControlBlock>, _: u64, args: &Args<'_>, out: &mut Vec<u8>) -> Outcome {
+    let cap = capability::grant_resource(caller, args.number(0) as usize, args.number(1),
+        ResourceType::Endpoint, caller.capability_space.instance(), CapabilityRights::IPC_SEND, args.number(2))?;
+    put(out, cap as u64);
+    Ok(())
+}
