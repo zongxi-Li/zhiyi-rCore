@@ -42,7 +42,7 @@ ifeq ($(OSCODE),1)
 ifeq ($(TEST),1)
 $(error OSCODE=1 and TEST=1 select different boot modes)
 endif
-SERIAL := tcp:127.0.0.1:$(SERIAL_PORT),server=on,wait=off,nodelay=on
+SERIAL = tcp:127.0.0.1:$(SERIAL_PORT),server=on,wait=off,nodelay=on
 MODE_FEATURES := --features oscode
 endif
 
@@ -55,20 +55,18 @@ env:
 	rustup component add llvm-tools-preview
 
 $(KERNEL_BIN): kernel
-	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary $@
+	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary "$@"
 
 fs-img: $(APPS)
 	@$(MAKE) -C ../user build OSCODE=$(OSCODE)
-	@rm -f $(FS_IMG)
-	@cd ../easy-fs-fuse && cargo run --release -- -s ../user/src/bin/ -t ../user/target/riscv64gc-unknown-none-elf/release/ $(if $(filter 1,$(TEST)),--test)
+	@rm -f "$(FS_IMG)"
+	@cd ../easy-fs-fuse && cargo run --release -- -s ../user/src/bin/ -t ../user/target/$(TARGET)/$(MODE)/ --output "$(abspath $(FS_IMG))" $(if $(filter 1,$(TEST)),--test)
 
 $(APPS):
 
 kernel:
 	@echo Platform: $(BOARD)
-	@cp src/linker-$(BOARD).ld src/linker.ld
 	@cargo build --release $(MODE_FEATURES)
-	@rm src/linker.ld
 
 clean:
 	@cargo clean
@@ -85,18 +83,19 @@ run: run-inner
 
 QEMU_UDP_PORT ?= 6200
 QEMU_TCP_PORT ?= 6201
-QEMU_ARGS := -machine virt \
+QEMU_FORWARD = ,hostfwd=udp::$(QEMU_UDP_PORT)-:2000,hostfwd=tcp::$(QEMU_TCP_PORT)-:80
+QEMU_ARGS = -machine virt \
 			 -bios $(BOOTLOADER) \
 			 -serial $(SERIAL) \
 			 $(GUI_OPTION) \
-			 -device loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA) \
-			 -drive file=$(FS_IMG),if=none,format=raw,id=x0 \
+			 -device "loader,file=$(KERNEL_BIN),addr=$(KERNEL_ENTRY_PA)" \
+			 -drive "file=$(FS_IMG),if=none,format=raw,id=x0" \
 			 -device virtio-blk-device,drive=x0 \
 			 -device virtio-gpu-device \
 			 -device virtio-keyboard-device \
 			 -device virtio-mouse-device \
 			 -device virtio-net-device,netdev=net0 \
-			 -netdev user,id=net0,hostfwd=udp::$(QEMU_UDP_PORT)-:2000,hostfwd=tcp::$(QEMU_TCP_PORT)-:80
+			 -netdev user,id=net0$(QEMU_FORWARD)
 
 fdt:
 	@qemu-system-riscv64 -M 128m -machine virt,dumpdtb=virt.out
@@ -112,6 +111,22 @@ run-inner: qemu-version-check build
 run-existing: qemu-version-check
 	@qemu-system-riscv64 $(QEMU_ARGS)
 
+watch-build: kernel fs-img
+	@$(OBJCOPY) $(KERNEL_ELF) --strip-all -O binary "$(KERNEL_BIN)"
+
+# The development VM can run alongside a normal VM.
+WATCH_MAKE := $(MAKE)
+watch: private KERNEL_BIN := @WATCH_KERNEL@
+watch: private FS_IMG := @WATCH_IMAGE@
+watch: private QEMU_FORWARD :=
+ifeq ($(OSCODE),1)
+watch: private SERIAL_PORT := 4322
+else
+watch: private SERIAL := mon:stdio
+endif
+watch: qemu-version-check
+	@python3 scripts/dev-watch.py "$(WATCH_MAKE)" "$(QEMU_NAME)" $(QEMU_ARGS)
+
 debug: qemu-version-check build
 	@tmux new-session -d \
 		"qemu-system-riscv64 $(QEMU_ARGS) -s -S" && \
@@ -124,4 +139,4 @@ gdbserver: qemu-version-check build
 gdbclient:
 	@riscv64-unknown-elf-gdb -ex 'file $(KERNEL_ELF)' -ex 'set arch riscv:rv64' -ex 'target remote localhost:1234'
 
-.PHONY: build env kernel clean disasm disasm-vim run-inner run-existing fs-img gdbserver gdbclient fdt qemu-version-check
+.PHONY: build env kernel clean disasm disasm-vim run-inner run-existing watch watch-build fs-img gdbserver gdbclient fdt qemu-version-check

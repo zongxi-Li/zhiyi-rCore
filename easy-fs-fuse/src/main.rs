@@ -2,6 +2,7 @@ use clap::{App, Arg};
 use easy_fs::{BlockDevice, EasyFileSystem};
 use std::fs::{read_dir, File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -50,6 +51,12 @@ fn easy_fs_pack() -> std::io::Result<()> {
                 .help("Executable target dir(with backslash)"),
         )
         .arg(
+            Arg::with_name("output")
+                .long("output")
+                .takes_value(true)
+                .help("Output image path (defaults to fs.img in the executable directory)"),
+        )
+        .arg(
             Arg::with_name("test")
                 .long("test")
                 .help("Use usertests as the init process in this image"),
@@ -57,13 +64,18 @@ fn easy_fs_pack() -> std::io::Result<()> {
         .get_matches();
     let src_path = matches.value_of("source").unwrap();
     let target_path = matches.value_of("target").unwrap();
+    let image_path = matches.value_of("output").map_or_else(
+        || Path::new(target_path).join("fs.img"),
+        PathBuf::from,
+    );
     println!("src_path = {}\ntarget_path = {}", src_path, target_path);
     let block_file = Arc::new(BlockFile(Mutex::new({
         let f = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
-            .open(format!("{}{}", target_path, "fs.img"))?;
+            .truncate(true)
+            .open(image_path)?;
         f.set_len(32 * 2048 * 512).unwrap();
         f
     })));
@@ -85,7 +97,7 @@ fn easy_fs_pack() -> std::io::Result<()> {
         } else {
             &app
         };
-        let mut host_file = File::open(format!("{}{}", target_path, executable)).unwrap();
+        let mut host_file = File::open(Path::new(target_path).join(executable))?;
         let mut all_data: Vec<u8> = Vec::new();
         host_file.read_to_end(&mut all_data).unwrap();
         // create a file in easy-fs
