@@ -52,4 +52,4 @@ python3 os/scripts/bridge-smoke.py --connect --host 127.0.0.1 --port 4321
 
 Host 断线重连后先发送单独一个 LF 建立帧边界，再使用原 session_id 和稳定的 hello request_id 调用 system.hello；这样不会额外占用幂等缓存槽。Bridge 在握手成功后发送 `bridge.ready`。无法可信提取请求 ID 的非法 JSON 或超长帧，在已建立的 Session 中以 `bridge.error` 事件报告。Bridge 的解析上限为 4096 字节、512 个 JSON 节点和 16 层嵌套，串口接收队列上限为 8192 字节。
 
-OSCODE 使用 QEMU virt 已映射的 RTC 生成启动标识，通过 initproc 的 argv 传给 Bridge。Bridge 和 initproc 不需要新增 syscall。Agent 的标准输入在 OSCODE 模式读到 EOF，标准输出和错误输出被丢弃，以保护 UART 的 RPC 帧。Bridge 会非阻塞回收退出的直属子进程，已终止的 Domain 仍可按 ID 查询并释放。v1 的事件只覆盖 Bridge 自身的握手和协议错误。
+hello 响应同时返回 Guest `boot_id` 和 Bridge 当前进程的 `bridge_pid`。Host 必须同时比较两者；任一变化都表示旧的未决请求不能重放。OSCODE 使用 QEMU virt 已映射的 RTC 生成启动标识，通过 initproc 的 argv 传给 Bridge。Bridge 和 initproc 不需要新增 syscall。Agent 的标准输入在 OSCODE 模式读到 EOF，标准输出和错误输出被丢弃，以保护 UART 的 RPC 帧。Bridge 会非阻塞回收退出的直属子进程，已终止的 Domain 仍可按 ID 查询并释放。v1 的事件只覆盖 Bridge 自身的握手和协议错误。
