@@ -16,6 +16,10 @@ pub fn sys_framebuffer() -> isize {
 
     let current_process = current_process();
     let mut inner = current_process.inner_exclusive_access();
+    // Do not let a device mapping occupy an Agent guard page or context region.
+    if inner.agent.is_some() || !inner.memory_set.user_range_unmapped(FB_VADDR, FB_VADDR + len) {
+        return -13;
+    }
     inner.memory_set.push(
         MapArea::new(
             (FB_VADDR as usize).into(),

@@ -41,6 +41,22 @@ impl OSInode {
         }
         v
     }
+
+    pub fn read_elf(&self) -> Result<Vec<u8>, isize> {
+        const MAX_ELF_BYTES: usize = 2 * 1024 * 1024;
+        let inner = self.inner.exclusive_access();
+        let size = inner.inode.size();
+        if size > MAX_ELF_BYTES {
+            return Err(-27);
+        }
+        let mut bytes = Vec::new();
+        bytes.try_reserve_exact(size).map_err(|_| -12isize)?;
+        bytes.resize(size, 0);
+        if inner.inode.read_at(0, &mut bytes) != size {
+            return Err(-5);
+        }
+        Ok(bytes)
+    }
 }
 
 lazy_static! {

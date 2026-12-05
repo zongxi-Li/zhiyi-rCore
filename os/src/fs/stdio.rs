@@ -38,8 +38,10 @@ impl File for Stdout {
         panic!("Cannot read from stdout!");
     }
     fn write(&self, user_buf: UserBuffer) -> usize {
-        for buffer in user_buf.buffers.iter() {
-            print!("{}", core::str::from_utf8(*buffer).unwrap());
+        for buffer in &user_buf.buffers {
+            for &byte in buffer.iter() {
+                UART.write(byte);
+            }
         }
         user_buf.len()
     }

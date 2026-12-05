@@ -50,6 +50,15 @@ impl MemorySet {
     pub fn token(&self) -> usize {
         self.page_table.token()
     }
+
+    pub fn user_range_unmapped(&self, start: usize, end: usize) -> bool {
+        if start >= end || end > USER_VA_END { return false; }
+        let from = VirtAddr::from(start).floor();
+        let to = VirtAddr::from(end).ceil();
+        VPNRange::new(from, to).into_iter().all(|vpn| {
+            self.page_table.translate(vpn).is_none_or(|pte| !pte.is_valid())
+        })
+    }
     /// Assume that no conflicts.
     pub fn insert_framed_area(
         &mut self,
@@ -259,6 +268,17 @@ impl MemorySet {
             working_base,
             working_size,
         }))
+    }
+
+    pub fn from_user_elf(elf_data: &[u8]) -> Result<(Self, usize, usize), isize> {
+        let (image_end, frames) = Self::checked_agent_elf(elf_data).ok_or(-8isize)?;
+        if image_end + PAGE_SIZE + USER_STACK_SIZE > USER_VA_END {
+            return Err(-8);
+        }
+        if frames_available() < frames + Self::initial_task_frames() {
+            return Err(-12);
+        }
+        Ok(Self::from_elf(elf_data))
     }
 
     fn checked_agent_elf(data: &[u8]) -> Option<(usize, usize)> {

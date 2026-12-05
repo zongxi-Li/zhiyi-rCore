@@ -80,7 +80,10 @@ pub fn sys_agent_create(path_ptr: usize, agent_type_raw: usize, context_pages: u
         Some(inode) => inode,
         None => return ENOENT,
     };
-    let elf_data = inode.read_all();
+    let elf_data = match inode.read_elf() {
+        Ok(data) => data,
+        Err(error) => return error,
+    };
 
     let parent = current_process();
     let config = AgentProcessConfig {

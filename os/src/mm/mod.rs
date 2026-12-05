@@ -11,8 +11,8 @@ pub(crate) use frame_allocator::frames_available;
 pub use memory_set::{KERNEL_SPACE, MapArea, MapPermission, MapType, MemorySet, kernel_token};
 use page_table::PTEFlags;
 pub use page_table::{
-    PageTable, PageTableEntry, UserBuffer, translated_byte_buffer, translated_ref,
-    translated_refmut, translated_str, translated_str_checked, try_copy_from_user,
+    PageTable, PageTableEntry, UserBuffer, translated_byte_buffer,
+    translated_refmut, translated_str_checked, try_copy_from_user,
     try_copy_to_user, validate_user_write,
 };
 

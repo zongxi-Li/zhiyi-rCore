@@ -58,7 +58,10 @@ pub fn sys_exec(path: *const u8, args: *const usize) -> isize {
     let Some(app_inode) = open_file(path.as_str(), OpenFlags::RDONLY) else {
         return -1;
     };
-    let all_data = app_inode.read_all();
+    let all_data = match app_inode.read_elf() {
+        Ok(data) => data,
+        Err(error) => return error,
+    };
     let argc = args_vec.len();
     match current_process().exec(all_data.as_slice(), args_vec) {
         Ok(()) => argc as isize,

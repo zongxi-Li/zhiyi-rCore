@@ -241,7 +241,7 @@ impl ProcessControlBlock {
                     Some(regions),
                 )
             } else {
-                let (memory_set, ustack_base, entry_point) = MemorySet::from_elf(elf_data);
+                let (memory_set, ustack_base, entry_point) = MemorySet::from_user_elf(elf_data)?;
                 (memory_set, ustack_base, entry_point, None)
             };
         let new_token = memory_set.token();
