@@ -37,15 +37,13 @@ impl PartialEq for TimerCondVar {
 impl Eq for TimerCondVar {}
 impl PartialOrd for TimerCondVar {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        let a = -(self.expire_ms as isize);
-        let b = -(other.expire_ms as isize);
-        Some(a.cmp(&b))
+        Some(self.cmp(other))
     }
 }
 
 impl Ord for TimerCondVar {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.partial_cmp(other).unwrap()
+        other.expire_ms.cmp(&self.expire_ms)
     }
 }
 
@@ -54,9 +52,16 @@ lazy_static! {
         unsafe { UPIntrFreeCell::new(BinaryHeap::<TimerCondVar>::new()) };
 }
 
-pub fn add_timer(expire_ms: usize, task: Arc<TaskControlBlock>) {
+pub fn sleep_for(ms: usize) -> Result<(), isize> {
+    let expire_ms = get_time_ms().checked_add(ms).ok_or(-22isize)?;
+    let task = crate::task::current_task().ok_or(-22isize)?;
     let mut timers = TIMERS.exclusive_access();
+    timers.try_reserve(1).map_err(|_| -12isize)?;
     timers.push(TimerCondVar { expire_ms, task });
+    let cx = crate::task::block_current_task();
+    drop(timers);
+    crate::task::schedule(cx);
+    Ok(())
 }
 
 pub fn check_timer() {

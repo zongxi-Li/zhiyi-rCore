@@ -16,7 +16,11 @@ pub const MESSAGE_RECEIVED: u32 = 2;
 pub const FILE_CHANGED: u32 = 3;
 pub const EVENT_MASK: u32 = 7;
 pub const fn event_mask(kind: u32) -> u32 {
-    if kind >= 1 && kind <= 3 { 1 << (kind - 1) } else { 0 }
+    if kind >= 1 && kind <= 3 {
+        1 << (kind - 1)
+    } else {
+        0
+    }
 }
 pub const LOOP_CONTINUE: usize = 0;
 pub const LOOP_WAIT: usize = 1;
@@ -72,6 +76,8 @@ pub const FS_ATTR_DELETE: u32 = 17;
 pub const FS_REMOVE: u32 = 18;
 pub const FS_GRANT: u32 = 19;
 pub const FS_TRUNCATE: u32 = 20;
+pub const FS_RECOVERY_KEY: u32 = 24;
+pub const FS_RECOVER: u32 = 25;
 pub const FS_TYPE: u8 = 1;
 pub const FS_OWNER: u8 = 2;
 pub const FS_TAGS: u8 = 3;
@@ -87,15 +93,21 @@ pub const FILE_QUERY: u64 = 1 << 10;
 pub const FILE_ATTR: u64 = 1 << 11;
 
 pub fn le_u16(bytes: &[u8], at: usize) -> Option<u16> {
-    Some(u16::from_le_bytes(bytes.get(at..at.checked_add(2)?)?.try_into().ok()?))
+    Some(u16::from_le_bytes(
+        bytes.get(at..at.checked_add(2)?)?.try_into().ok()?,
+    ))
 }
 
 pub fn le_u32(bytes: &[u8], at: usize) -> Option<u32> {
-    Some(u32::from_le_bytes(bytes.get(at..at.checked_add(4)?)?.try_into().ok()?))
+    Some(u32::from_le_bytes(
+        bytes.get(at..at.checked_add(4)?)?.try_into().ok()?,
+    ))
 }
 
 pub fn le_u64(bytes: &[u8], at: usize) -> Option<u64> {
-    Some(u64::from_le_bytes(bytes.get(at..at.checked_add(8)?)?.try_into().ok()?))
+    Some(u64::from_le_bytes(
+        bytes.get(at..at.checked_add(8)?)?.try_into().ok()?,
+    ))
 }
 
 #[repr(C)]

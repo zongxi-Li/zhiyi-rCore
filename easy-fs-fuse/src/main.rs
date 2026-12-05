@@ -91,7 +91,9 @@ fn easy_fs_pack() -> std::io::Result<()> {
         // create a file in easy-fs
         let inode = root_inode.create(app.as_str()).unwrap();
         // write data to easy-fs
-        inode.write_at(0, all_data.as_slice());
+        if inode.try_write_at(0, &all_data) != Some(all_data.len()) {
+            return Err(std::io::Error::other(format!("image has no space for {app}")));
+        }
     }
     // list apps
     // for app in root_inode.ls() {

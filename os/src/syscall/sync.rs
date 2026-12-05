@@ -1,14 +1,9 @@
 use crate::sync::{Condvar, Mutex, MutexBlocking, MutexSpin, Semaphore};
-use crate::task::{block_current_and_run_next, current_process, current_task};
-use crate::timer::{add_timer, get_time_ms};
+use crate::task::current_process;
 use alloc::sync::Arc;
 
 pub fn sys_sleep(ms: usize) -> isize {
-    let expire_ms = get_time_ms() + ms;
-    let task = current_task().unwrap();
-    add_timer(expire_ms, task);
-    block_current_and_run_next();
-    0
+    crate::timer::sleep_for(ms).map_or_else(|e| e, |()| 0)
 }
 
 pub fn sys_mutex_create(blocking: bool) -> isize {

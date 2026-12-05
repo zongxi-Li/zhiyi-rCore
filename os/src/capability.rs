@@ -48,10 +48,10 @@ bitflags::bitflags! {
         const QUERY_DOMAIN = 1;
         const DELEGATE = 2;
         const ROTATE_DOMAIN = 4;
-        const FILE_READ = 1 << 8;
-        const FILE_WRITE = 1 << 9;
-        const FILE_QUERY = 1 << 10;
-        const FILE_ATTR = 1 << 11;
+        const FILE_READ = crate::agent_runtime_abi::FILE_READ;
+        const FILE_WRITE = crate::agent_runtime_abi::FILE_WRITE;
+        const FILE_QUERY = crate::agent_runtime_abi::FILE_QUERY;
+        const FILE_ATTR = crate::agent_runtime_abi::FILE_ATTR;
         const IPC_SEND = 1 << 12;
     }
 }

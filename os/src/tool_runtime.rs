@@ -32,26 +32,90 @@ pub struct Tool {
 }
 
 pub const fn tool(
-    id: u32, name: &'static str, args: &'static [ArgDef], result_type: u32,
-    max_result: usize, auth: u8, handle: Handler,
+    id: u32,
+    name: &'static str,
+    args: &'static [ArgDef],
+    result_type: u32,
+    max_result: usize,
+    auth: u8,
+    handle: Handler,
 ) -> Tool {
-    Tool { id, name, args, result_type, max_result, auth, handle }
+    Tool {
+        id,
+        name,
+        args,
+        result_type,
+        max_result,
+        auth,
+        handle,
+    }
 }
 
 pub const SELF_ONLY: u8 = 0;
 pub const SCOPED: u8 = 1;
 
 static TOOLS: &[Tool] = &[
-    tool(QUERY_PROCESS, "query_process", &[arg("pid", ARG_U64, 8)], RESULT_RECORD, 64, SCOPED, query_process),
-    tool(GET_SYSTEM_STATUS, "get_system_status", &[], RESULT_RECORD, 24, SELF_ONLY, system_status),
-    tool(READ_CONTEXT, "read_context", &[arg("sequence", ARG_U64, 8)], RESULT_RECORD, 512, SELF_ONLY, read_context),
-    tool(QUERY_AGENT, "query_agent", &[arg("pid", ARG_U64, 8)], RESULT_RECORD, 64, SCOPED, query_agent),
-    tool(QUERY_DOMAIN, "query_domain", &[arg("domain", ARG_U64, 8), arg("generation", ARG_U64, 8)], RESULT_RECORD, 48, SCOPED, query_domain),
-    tool(GET_RESOURCE_USAGE, "get_resource_usage", &[], RESULT_RECORD, 72, SELF_ONLY, usage),
+    tool(
+        QUERY_PROCESS,
+        "query_process",
+        &[arg("pid", ARG_U64, 8)],
+        RESULT_RECORD,
+        64,
+        SCOPED,
+        query_process,
+    ),
+    tool(
+        GET_SYSTEM_STATUS,
+        "get_system_status",
+        &[],
+        RESULT_RECORD,
+        24,
+        SELF_ONLY,
+        system_status,
+    ),
+    tool(
+        READ_CONTEXT,
+        "read_context",
+        &[arg("sequence", ARG_U64, 8)],
+        RESULT_RECORD,
+        512,
+        SELF_ONLY,
+        read_context,
+    ),
+    tool(
+        QUERY_AGENT,
+        "query_agent",
+        &[arg("pid", ARG_U64, 8)],
+        RESULT_RECORD,
+        64,
+        SCOPED,
+        query_agent,
+    ),
+    tool(
+        QUERY_DOMAIN,
+        "query_domain",
+        &[arg("domain", ARG_U64, 8), arg("generation", ARG_U64, 8)],
+        RESULT_RECORD,
+        48,
+        SCOPED,
+        query_domain,
+    ),
+    tool(
+        GET_RESOURCE_USAGE,
+        "get_resource_usage",
+        &[],
+        RESULT_RECORD,
+        72,
+        SELF_ONLY,
+        usage,
+    ),
 ];
 
 fn registry() -> impl Iterator<Item = &'static Tool> {
-    TOOLS.iter().chain(crate::agent_fs::TOOLS).chain(crate::agent_loop::TOOLS)
+    TOOLS
+        .iter()
+        .chain(crate::agent_fs::TOOLS)
+        .chain(crate::agent_loop::TOOLS)
 }
 
 pub struct Args<'a>([&'a [u8]; TOOL_MAX_ARGS]);
@@ -106,7 +170,9 @@ pub fn list(version: usize, index: usize, output: usize) -> isize {
     if version != RUNTIME_ABI_VERSION as usize {
         return -93;
     }
-    let Some(tool) = registry().nth(index) else { return 0 };
+    let Some(tool) = registry().nth(index) else {
+        return 0;
+    };
     let data = descriptor(tool);
     try_copy_to_user(current_user_token(), output as *mut u8, &data)
         .map_or_else(|error| error, |()| data.len() as isize)
@@ -130,7 +196,9 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
     let request_id = le_u64(&header, 16).ok_or(-22isize)?;
     let cap = le_u64(&header, 24).ok_or(-22isize)?;
     if !(TOOL_REQUEST_HEADER..=TOOL_MAX_INPUT).contains(&size)
-        || count > TOOL_MAX_ARGS || le_u16(&header, 14) != Some(0) || request_id == 0
+        || count > TOOL_MAX_ARGS
+        || le_u16(&header, 14) != Some(0)
+        || request_id == 0
     {
         return Err(-22);
     }
@@ -142,7 +210,9 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
         }
     }
     let mut input_bytes = Vec::new();
-    input_bytes.try_reserve_exact(size - TOOL_REQUEST_HEADER).map_err(|_| -12isize)?;
+    input_bytes
+        .try_reserve_exact(size - TOOL_REQUEST_HEADER)
+        .map_err(|_| -12isize)?;
     input_bytes.resize(size - TOOL_REQUEST_HEADER, 0);
     let data_ptr = input.checked_add(TOOL_REQUEST_HEADER).ok_or(-14isize)?;
     try_copy_from_user(token, data_ptr as *const u8, &mut input_bytes)?;
@@ -165,7 +235,8 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
             }
             for (index, schema) in tool.args.iter().enumerate() {
                 let (kind, value) = next_arg(&mut payload)?;
-                if kind != schema.kind || value.len() > schema.limit as usize
+                if kind != schema.kind
+                    || value.len() > schema.limit as usize
                     || (kind == ARG_U64 && value.len() != 8)
                     || (kind == ARG_TEXT && core::str::from_utf8(value).is_err())
                 {
@@ -183,7 +254,9 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
     };
     let max_result = parsed.as_ref().map_or(0, |tool| tool.max_result);
     let needed = TOOL_RESPONSE_HEADER + max_result;
-    if needed > TOOL_MAX_OUTPUT { return Err(-75); }
+    if needed > TOOL_MAX_OUTPUT {
+        return Err(-75);
+    }
     if capacity < needed {
         return Err(-105);
     }
@@ -199,7 +272,12 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
         agent.last_tool_request = request_id;
     }
     let (mut error, result_type) = match parsed {
-        Ok(tool) => ((tool.handle)(&caller, cap, &params, &mut result).err().unwrap_or(0), tool.result_type),
+        Ok(tool) => (
+            (tool.handle)(&caller, cap, &params, &mut result)
+                .err()
+                .unwrap_or(0),
+            tool.result_type,
+        ),
         Err(error) => (error, 0),
     };
     if result.len() > needed {
@@ -212,10 +290,22 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
         let mut inner = caller.inner_exclusive_access();
         let inner = &mut *inner;
         let agent = inner.agent.as_mut().ok_or(-13isize)?;
-        agent.context.record_tool(
-            &inner.memory_set, request_id, tool_id, &input_bytes, error as i32,
-            &result[TOOL_RESPONSE_HEADER..],
-        ).unwrap_or(0)
+        let summary_input = if matches!(tool_id, FS_RECOVERY_KEY | FS_RECOVER) {
+            &[][..]
+        } else {
+            &input_bytes
+        };
+        agent
+            .context
+            .record_tool(
+                &inner.memory_set,
+                request_id,
+                tool_id,
+                summary_input,
+                error as i32,
+                &result[TOOL_RESPONSE_HEADER..],
+            )
+            .unwrap_or(0)
     };
     let len = (result.len() - TOOL_RESPONSE_HEADER) as u32;
     result[..4].copy_from_slice(&RUNTIME_ABI_VERSION.to_le_bytes());
@@ -231,21 +321,40 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
 }
 
 fn process_record(
-    caller: &Arc<ProcessControlBlock>, cap: u64, args: &Args<'_>, out: &mut Vec<u8>, agent_only: bool,
+    caller: &Arc<ProcessControlBlock>,
+    cap: u64,
+    args: &Args<'_>,
+    out: &mut Vec<u8>,
+    agent_only: bool,
 ) -> Outcome {
     let pid = args.number(0) as usize;
     let target = if pid == 0 || pid == caller.getpid() {
         caller.clone()
     } else {
-        let child = caller.inner_exclusive_access().children.iter()
-            .find(|child| child.getpid() == pid).cloned();
+        let child = caller
+            .inner_exclusive_access()
+            .children
+            .iter()
+            .find(|child| child.getpid() == pid)
+            .cloned();
         if let Some(child) = child {
             child
         } else {
-            if cap == 0 { return Err(-13) }
+            if cap == 0 {
+                return Err(-13);
+            }
             let target = pid2process(pid).ok_or(-2isize)?;
-            let binding = target.inner_exclusive_access().agent_domain.clone().ok_or(-13isize)?;
-            capability::query_domain(caller, CapabilityHandle(cap), binding.domain.id(), binding.generation)?;
+            let binding = target
+                .inner_exclusive_access()
+                .agent_domain
+                .clone()
+                .ok_or(-13isize)?;
+            capability::query_domain(
+                caller,
+                CapabilityHandle(cap),
+                binding.domain.id(),
+                binding.generation,
+            )?;
             target
         }
     };
@@ -253,7 +362,10 @@ fn process_record(
     if inner.is_zombie || (agent_only && inner.agent.is_none()) {
         return Err(-2);
     }
-    let (domain, generation) = inner.agent_domain.as_ref().map_or((0, 0), |b| (b.domain.id(), b.generation));
+    let (domain, generation) = inner
+        .agent_domain
+        .as_ref()
+        .map_or((0, 0), |b| (b.domain.id(), b.generation));
     put(out, target.getpid() as u64);
     put(out, target.capability_space.instance());
     put(out, domain);
@@ -261,25 +373,47 @@ fn process_record(
     put(out, inner.thread_count() as u64);
     put(out, inner.agent.map_or(u64::MAX, |a| a.agent_type as u64));
     put(out, inner.agent.map_or(u64::MAX, |a| a.loop_state as u64));
-    put(out, inner.agent.map_or(0, |a| a.heartbeat_interval_ms as u64));
+    put(
+        out,
+        inner.agent.map_or(0, |a| a.heartbeat_interval_ms as u64),
+    );
     Ok(())
 }
 
-fn query_process(caller: &Arc<ProcessControlBlock>, cap: u64, args: &Args<'_>, out: &mut Vec<u8>) -> Outcome {
+fn query_process(
+    caller: &Arc<ProcessControlBlock>,
+    cap: u64,
+    args: &Args<'_>,
+    out: &mut Vec<u8>,
+) -> Outcome {
     process_record(caller, cap, args, out, false)
 }
 
-fn query_agent(caller: &Arc<ProcessControlBlock>, cap: u64, args: &Args<'_>, out: &mut Vec<u8>) -> Outcome {
+fn query_agent(
+    caller: &Arc<ProcessControlBlock>,
+    cap: u64,
+    args: &Args<'_>,
+    out: &mut Vec<u8>,
+) -> Outcome {
     process_record(caller, cap, args, out, true)
 }
 
-fn query_domain(caller: &Arc<ProcessControlBlock>, cap: u64, args: &Args<'_>, out: &mut Vec<u8>) -> Outcome {
+fn query_domain(
+    caller: &Arc<ProcessControlBlock>,
+    cap: u64,
+    args: &Args<'_>,
+    out: &mut Vec<u8>,
+) -> Outcome {
     let id = args.number(0);
     let generation = args.number(1);
     let snap = if cap != 0 {
         capability::query_domain(caller, CapabilityHandle(cap), id, generation)?
     } else {
-        let binding = caller.inner_exclusive_access().agent_domain.clone().ok_or(-13isize)?;
+        let binding = caller
+            .inner_exclusive_access()
+            .agent_domain
+            .clone()
+            .ok_or(-13isize)?;
         if id == binding.domain.id() && generation == binding.generation {
             binding.domain.snapshot()
         } else {
@@ -290,14 +424,25 @@ fn query_domain(caller: &Arc<ProcessControlBlock>, cap: u64, args: &Args<'_>, ou
             snap
         }
     };
-    for field in [snap.domain_id, snap.generation, snap.state as u64, snap.primary_pid as u64,
-        snap.owner_pid as u64, snap.member_count as u64] {
+    for field in [
+        snap.domain_id,
+        snap.generation,
+        snap.state as u64,
+        snap.primary_pid as u64,
+        snap.owner_pid as u64,
+        snap.member_count as u64,
+    ] {
         put(out, field);
     }
     Ok(())
 }
 
-fn read_context(caller: &Arc<ProcessControlBlock>, _: u64, args: &Args<'_>, out: &mut Vec<u8>) -> Outcome {
+fn read_context(
+    caller: &Arc<ProcessControlBlock>,
+    _: u64,
+    args: &Args<'_>,
+    out: &mut Vec<u8>,
+) -> Outcome {
     let inner = caller.inner_exclusive_access();
     let path = &inner.agent.as_ref().ok_or(-13isize)?.context;
     let seq = args.number(0);
@@ -305,13 +450,19 @@ fn read_context(caller: &Arc<ProcessControlBlock>, _: u64, args: &Args<'_>, out:
         let row = path.query_context(&inner.memory_set, 0)?;
         // ContextPathInfo has no padding.
         out.extend_from_slice(unsafe {
-            core::slice::from_raw_parts(core::ptr::from_ref(&row).cast(), core::mem::size_of_val(&row))
+            core::slice::from_raw_parts(
+                core::ptr::from_ref(&row).cast(),
+                core::mem::size_of_val(&row),
+            )
         });
     } else {
         let row = path.read_node(&inner.memory_set, seq)?;
         // ContextNode has no padding.
         out.extend_from_slice(unsafe {
-            core::slice::from_raw_parts(core::ptr::from_ref(&row).cast(), core::mem::size_of_val(&row))
+            core::slice::from_raw_parts(
+                core::ptr::from_ref(&row).cast(),
+                core::mem::size_of_val(&row),
+            )
         });
     }
     Ok(())

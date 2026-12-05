@@ -21,7 +21,14 @@ pub struct Reply<'a> {
 }
 
 pub fn list(index: usize, out: &mut [u8; TOOL_DESCRIPTOR_SIZE]) -> Result<bool, isize> {
-    let ret = syscall(SYSCALL_TOOL_LIST, [RUNTIME_ABI_VERSION as usize, index, out.as_mut_ptr() as usize]);
+    let ret = syscall(
+        SYSCALL_TOOL_LIST,
+        [
+            RUNTIME_ABI_VERSION as usize,
+            index,
+            out.as_mut_ptr() as usize,
+        ],
+    );
     if ret < 0 { Err(ret) } else { Ok(ret != 0) }
 }
 
@@ -36,20 +43,38 @@ fn tlv(out: &mut Vec<u8>, kind: u8, value: &[u8]) -> Result<(), isize> {
     Ok(())
 }
 
-pub fn call<'a>(id: u32, cap: u64, args: &[Argument<'_>], out: &'a mut [u8]) -> Result<Reply<'a>, isize> {
+pub fn call<'a>(
+    id: u32,
+    cap: u64,
+    args: &[Argument<'_>],
+    out: &'a mut [u8],
+) -> Result<Reply<'a>, isize> {
     invoke(id, None, cap, args, out)
 }
 
-pub fn call_named<'a>(name: &str, cap: u64, args: &[Argument<'_>], out: &'a mut [u8]) -> Result<Reply<'a>, isize> {
+pub fn call_named<'a>(
+    name: &str,
+    cap: u64,
+    args: &[Argument<'_>],
+    out: &'a mut [u8],
+) -> Result<Reply<'a>, isize> {
     invoke(0, Some(name), cap, args, out)
 }
 
-fn invoke<'a>(id: u32, name: Option<&str>, cap: u64, args: &[Argument<'_>], out: &'a mut [u8]) -> Result<Reply<'a>, isize> {
+fn invoke<'a>(
+    id: u32,
+    name: Option<&str>,
+    cap: u64,
+    args: &[Argument<'_>],
+    out: &'a mut [u8],
+) -> Result<Reply<'a>, isize> {
     if args.len() > TOOL_MAX_ARGS {
         return Err(-22);
     }
     let mut request = Vec::new();
-    request.try_reserve_exact(TOOL_REQUEST_HEADER).map_err(|_| -12isize)?;
+    request
+        .try_reserve_exact(TOOL_REQUEST_HEADER)
+        .map_err(|_| -12isize)?;
     request.resize(TOOL_REQUEST_HEADER, 0);
     if let Some(name) = name {
         tlv(&mut request, ARG_TEXT, name.as_bytes())?;
@@ -81,12 +106,25 @@ fn invoke<'a>(id: u32, name: Option<&str>, cap: u64, args: &[Argument<'_>], out:
 /// Assign a request ID in the current process. Serialize calls across threads.
 pub fn call_packet<'a>(request: &mut [u8], out: &'a mut [u8]) -> Result<&'a [u8], isize> {
     if !(TOOL_REQUEST_HEADER..=TOOL_MAX_INPUT).contains(&request.len())
-        || le_u32(request, 4) != Some(request.len() as u32) {
+        || le_u32(request, 4) != Some(request.len() as u32)
+    {
         return Err(-22);
     }
-    let id = REQUEST_ID.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
+    let id = REQUEST_ID
+        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
         .map_err(|_| -75isize)?;
     request[16..24].copy_from_slice(&id.to_le_bytes());
-    let ret = syscall(SYSCALL_TOOL_CALL, [request.as_ptr() as usize, out.as_mut_ptr() as usize, out.len()]);
-    if ret < 0 { Err(ret) } else { out.get(..ret as usize).ok_or(-5) }
+    let ret = syscall(
+        SYSCALL_TOOL_CALL,
+        [
+            request.as_ptr() as usize,
+            out.as_mut_ptr() as usize,
+            out.len(),
+        ],
+    );
+    if ret < 0 {
+        Err(ret)
+    } else {
+        out.get(..ret as usize).ok_or(-5)
+    }
 }
