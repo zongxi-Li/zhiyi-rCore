@@ -46,7 +46,7 @@ use crate::context_path_abi::{
     SYSCALL_CONTEXT_PUSH, SYSCALL_CONTEXT_QUERY, SYSCALL_CONTEXT_ROLLBACK,
 };
 
-fn syscall(id: usize, args: [usize; 3]) -> isize {
+pub(crate) fn syscall(id: usize, args: [usize; 3]) -> isize {
     let mut ret: isize;
     unsafe {
         core::arch::asm!(

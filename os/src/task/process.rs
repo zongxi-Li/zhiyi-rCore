@@ -337,7 +337,10 @@ impl ProcessControlBlock {
                     mutex_list: Vec::new(),
                     semaphore_list: Vec::new(),
                     condvar_list: Vec::new(),
-                    agent: parent.agent,
+                    agent: parent.agent.map(|mut agent| {
+                        agent.last_tool_request = 0;
+                        agent
+                    }),
                     agent_domain: agent_domain.clone(),
                 })
             },

@@ -104,8 +104,6 @@ impl AgentContextMeta {
         {
             return Err(EINVAL);
         }
-        let sequence = isize::try_from(self.next_sequence).map_err(|_| EOVERFLOW)?;
-        let version = self.changed_version()?;
         let mut node = ContextNode {
             sequence: self.next_sequence,
             timestamp: 0,
@@ -127,9 +125,15 @@ impl AgentContextMeta {
             args.result_ptr as *const u8,
             &mut node.result[..result_len],
         )?;
+        self.append(memory, node)
+    }
 
+    fn append(&mut self, memory: &MemorySet, mut node: ContextNode) -> Result<isize, isize> {
+        let sequence = isize::try_from(self.next_sequence).map_err(|_| EOVERFLOW)?;
+        let version = self.changed_version()?;
         let region = ContextRegion::new(memory, self)?;
         let capacity = self.size / NODE_SIZE;
+        node.sequence = self.next_sequence;
         node.timestamp = get_time_ms() as u64;
         region.write(self.slot(self.count), node);
         if self.count == capacity {
@@ -140,6 +144,49 @@ impl AgentContextMeta {
         self.version = version;
         self.next_sequence += 1;
         Ok(sequence)
+    }
+
+    pub(crate) fn prepare_tool_record(&self, memory: &MemorySet) -> Result<(), isize> {
+        self.changed_version()?;
+        isize::try_from(self.next_sequence).map_err(|_| EOVERFLOW)?;
+        ContextRegion::new(memory, self)?;
+        Ok(())
+    }
+
+    pub(crate) fn record_tool(
+        &mut self, memory: &MemorySet, id: u64, tool: u32, input: &[u8], error: i32, output: &[u8],
+    ) -> Result<isize, isize> {
+        let mut node = ContextNode {
+            sequence: 0,
+            timestamp: 0,
+            request_len: 16,
+            result_len: 8,
+            flags: 0,
+            request: [0; CONTEXT_SUMMARY_MAX],
+            result: [0; CONTEXT_SUMMARY_MAX],
+            reserved: crate::agent_runtime_abi::TOOL_CONTEXT_MARKER,
+        };
+        node.request[..8].copy_from_slice(&id.to_le_bytes());
+        node.request[8..12].copy_from_slice(&tool.to_le_bytes());
+        node.request[12..16].copy_from_slice(&(input.len() as u32).to_le_bytes());
+        node.result[..4].copy_from_slice(&error.to_le_bytes());
+        node.result[4..8].copy_from_slice(&(output.len() as u32).to_le_bytes());
+        // Keep bounded fingerprints instead of duplicating potentially sensitive payloads.
+        let fingerprint = |bytes: &[u8]| bytes.iter().fold(0xcbf29ce484222325u64, |h, b| {
+            (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
+        });
+        node.request[16..24].copy_from_slice(&fingerprint(input).to_le_bytes());
+        node.result[8..16].copy_from_slice(&fingerprint(output).to_le_bytes());
+        node.request_len = 24;
+        node.result_len = 16;
+        self.append(memory, node)
+    }
+
+    pub(crate) fn read_node(&self, memory: &MemorySet, sequence: u64) -> Result<ContextNode, isize> {
+        let region = ContextRegion::new(memory, self)?;
+        let index = self.find(&region, sequence)?;
+        // The checked mapping and PCB borrow keep this initialized slot stable.
+        Ok(unsafe { region.node(self.slot(index)).read() })
     }
 
     pub(crate) fn query_context(

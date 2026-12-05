@@ -12,6 +12,7 @@ pub mod console;
 mod agent;
 #[path = "../../abi/agent_runtime.rs"]
 pub mod agent_runtime_abi;
+pub mod tool;
 pub use syscall::working_context;
 #[path = "../../abi/context_path.rs"]
 pub mod context_path_abi;

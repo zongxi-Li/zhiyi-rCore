@@ -92,6 +92,7 @@ pub struct AgentControlBlock {
     pub context_quota_pages: usize,
     pub context: AgentContextMeta,
     pub regions: AgentRegions,
+    pub last_tool_request: u64,
 }
 
 impl AgentControlBlock {
@@ -110,6 +111,7 @@ impl AgentControlBlock {
                 config.context_pages,
             ),
             regions,
+            last_tool_request: 0,
         }
     }
 
@@ -120,6 +122,7 @@ impl AgentControlBlock {
             self.context_quota_pages,
         );
         self.regions = regions;
+        self.last_tool_request = 0;
     }
 }
 

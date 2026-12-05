@@ -25,6 +25,7 @@ mod agent;
 mod agent_domain;
 #[path = "../../abi/agent_runtime.rs"]
 mod agent_runtime_abi;
+mod tool_runtime;
 mod capability;
 mod config;
 mod context_path;
