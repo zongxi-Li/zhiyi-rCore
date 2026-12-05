@@ -131,6 +131,7 @@ class Client:
         result = success(response)
         assert result["protocol"] == "aob.rpc.v1" and result["guest_os"] == "zhiyi-rCore", result
         assert result["abi"] == dict(agent=1, domain=1, capability=1), result
+        assert isinstance(result.get("bridge_pid"), int) and result["bridge_pid"] > 0, result
         assert set(result["features"]) == {
             "system.hello", "system.ping", "system.capabilities", "agent.create", "agent.info",
             "domain.info", "domain.release", "capability.call",
@@ -139,7 +140,7 @@ class Client:
                 or self.events[-1]["session_id"] != self.session:
             event = self.receive()
             assert event["kind"] == "event" or (initial and event["id"] == req["id"]), event
-        return result["boot_id"]
+        return result["boot_id"], result["bridge_pid"]
 
     def call(self, method, params=None, key=None, request_id=None):
         req = self.request(method, params, key, request_id)
@@ -169,8 +170,9 @@ def capability(client, op, request, key=None):
 
 
 def exercise(client):
-    boot = client.ready(initial=True)
+    boot, bridge_pid = client.ready(initial=True)
     assert len(boot) == 16 and all(c in "0123456789abcdef" for c in boot)
+    assert bridge_pid > 0
     assert success(client.call("system.capabilities"))["abi"]["capability"] == 1
 
     split = client.request("system.ping", request_id="split-\u96ea")
@@ -273,13 +275,13 @@ def exercise(client):
     error(client.call("agent.create", params, "create-loop"), "OUTCOME_UNKNOWN")
     client.close()
     client.connect()
-    assert client.ready() == boot
+    assert client.ready() == (boot, bridge_pid)
     success(client.call("agent.info", {"pid": pid}))
     client.session = "bridge-reconnected"
     error(client.call("system.ping"), "INVALID_REQUEST")
     assert client.ready() == boot
     error(client.call("agent.create", params, "create-loop"), "OUTCOME_UNKNOWN")
-    print(f"[bridge-smoke] PASS boot={boot} pid={pid} domain={domain}", flush=True)
+    print(f"[bridge-smoke] PASS boot={boot} bridge_pid={bridge_pid} pid={pid} domain={domain}", flush=True)
     return boot
 
 
@@ -334,8 +336,8 @@ def main():
                 try:
                     client.connect(process)
                     second = client.ready(initial=True)
-                    assert first != second, (first, second)
-                    print(f"[bridge-smoke] reboot identity changed to {second}", flush=True)
+                    assert first[0] != second[0], (first, second)
+                    print(f"[bridge-smoke] reboot identity changed from {first} to {second}", flush=True)
                 finally:
                     client.close()
 
