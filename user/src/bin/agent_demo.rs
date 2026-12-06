@@ -9,14 +9,21 @@ use user_lib::{
 #[unsafe(no_mangle)]
 fn main(_: usize, args: &[&str]) -> i32 {
     let kind = match args.last().copied() {
-        Some("monitor") => AgentType::Monitor,
+        Some("monitor" | "loop") => AgentType::Monitor,
         Some("knowledge") => AgentType::Coordinator,
+        Some("bench") => AgentType::General,
+        Some("lease") => AgentType::Auditor,
         _ => {
-            println!("usage: agent_demo monitor|knowledge");
+            println!("usage: agent_demo monitor|loop|knowledge|bench|lease");
             return 2;
         }
     };
-    let pid = sys_agent_create("agent_scenario", kind, 0);
+    let program = if args.last().copied() == Some("loop") {
+        "agent_loop_monitor"
+    } else {
+        "agent_scenario"
+    };
+    let pid = sys_agent_create(program, kind, 0);
     if pid < 0 {
         println!("cannot create Agent: {}", pid);
         return 1;

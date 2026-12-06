@@ -19,11 +19,13 @@ def capture(*args):
 
 
 def run_qemu(mode, repeats):
-    command = ["make", "-C", "os", "run"]
+    command = ["make", "-C", "os", "run", "QEMU_FORWARD="]
     if mode == "suite":
         command.append("TEST=1")
     app = {
-        "smoke": b"agent_smoke", "capability": b"cap_smoke", "context": b"context_smoke"
+        "smoke": b"agent_smoke", "capability": b"cap_smoke", "context": b"context_smoke",
+        "lease": b"agent_demo lease", "bench": b"agent_demo bench",
+        "monitor": b"agent_demo monitor", "knowledge": b"agent_demo knowledge", "loop": b"agent_demo loop",
     }.get(mode)
     path = LOGS / (mode + ".log")
     process = subprocess.Popen(
@@ -78,6 +80,25 @@ def run_qemu(mode, repeats):
                     and b"Panicked" not in output and b"panicked at" not in output
                     and output.count(b">> ") > repeats
                 )
+            elif mode in ("lease", "bench", "monitor", "knowledge", "loop"):
+                marker = {
+                    "lease": b"LEASE_TEST read=0 write=-13",
+                    "bench": b"INDEX_BENCH files=96 rounds=300",
+                    "monitor": b"Monitor worker:",
+                    "knowledge": b"Coordinator: report",
+                    "loop": b"LOOP_WAITING file_changed",
+                }[mode]
+                passed = (
+                    not timed_out and output.count(marker) == repeats
+                    and (mode != "bench" or output.count(b"TOOL_CONTEXT calls=6 tools=3") == repeats)
+                    and (mode != "loop" or (
+                        output.count(b"LOOP_TRACE file_changed") == repeats
+                        and output.count(b"LOOP_TRACE heartbeat") == repeats
+                    ))
+                    and output.count(b"exit=0 domain_release=0") == repeats
+                    and b"Panicked" not in output and b"panicked at" not in output
+                    and output.count(b">> ") > repeats
+                )
             else:
                 passed = (
                     not timed_out and output.count(b"[agent-smoke] PASS") == repeats
@@ -100,7 +121,7 @@ def run_qemu(mode, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("all", "suite", "smoke", "capability", "context"), default="all")
+    parser.add_argument("--mode", choices=("all", "suite", "smoke", "capability", "context", "lease", "bench", "monitor", "knowledge", "loop"), default="all")
     parser.add_argument("--repeats", type=int, default=3)
     options = parser.parse_args()
     if options.repeats < 1:
@@ -133,15 +154,9 @@ def main():
             metadata["sources_sha256"][relative] = hashlib.sha256(
                 source.read_bytes()
             ).hexdigest()
-    results = []
-    if options.mode in ("all", "suite"):
-        results.append(run_qemu("suite", options.repeats))
-    if options.mode in ("all", "smoke"):
-        results.append(run_qemu("smoke", options.repeats))
-    if options.mode in ("all", "capability"):
-        results.append(run_qemu("capability", options.repeats))
-    if options.mode in ("all", "context"):
-        results.append(run_qemu("context", options.repeats))
+    modes = ("suite", "smoke", "capability", "context", "lease", "bench", "monitor", "knowledge", "loop")
+    selected = modes if options.mode == "all" else (options.mode,)
+    results = [run_qemu(mode, options.repeats) for mode in selected]
     metadata["results"] = results
     (LOGS / "result.json").write_text(json.dumps(metadata, indent=2) + "\n")
     return 0 if all(result["passed"] for result in results) else 1

@@ -194,13 +194,17 @@ fn check_pointers() {
         ),
         EFAULT
     );
-    let stack_edge = (end + 3 * PAGE - 8) as *const u64;
-    let edge_before = unsafe { stack_edge.read_volatile() };
+    let mut working = user_lib::agent_runtime_abi::WorkingContextInfo::default();
+    assert_eq!(user_lib::working_context(&mut working), 0);
+    let working_edge = (working.base + working.size - 8) as *mut u64;
+    let edge_before = 0x518a_a311_u64;
+    // The final word of Working Context is writable, followed by a guard page.
+    unsafe { working_edge.write_volatile(edge_before) };
     assert_eq!(
-        raw(SYSCALL_CONTEXT_QUERY, VERSION, 0, stack_edge as usize),
+        raw(SYSCALL_CONTEXT_QUERY, VERSION, 0, working_edge as usize),
         EFAULT
     );
-    assert_eq!(unsafe { stack_edge.read_volatile() }, edge_before);
+    assert_eq!(unsafe { working_edge.read_volatile() }, edge_before);
     good.request_ptr = c"valid".as_ptr() as u64;
     good.request_len = 5;
     good.result_ptr = (end - 8) as u64;
