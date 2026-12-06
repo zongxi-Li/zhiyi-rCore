@@ -1210,7 +1210,7 @@ fn monitor_trace(
 ) -> Result<(), Error> {
     let mut output = vec![0; abi::TOOL_MAX_OUTPUT];
     let reply = runtime_reply(
-        abi::READ_MONITOR_TRACE,
+        abi::READ_MONITOR_TRACE_CONTEXT,
         &[
             Number(domain_id),
             Number(generation),

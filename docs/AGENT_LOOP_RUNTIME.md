@@ -35,6 +35,6 @@ agent_demo loop 启动 Monitor 程序。子进程先只订阅文件变更。父�
 
 `agent.loop_trace` 的执行 PID 与创建返回的主 PID 有意分开：`agent_loop_monitor` 在主 Agent 内 fork 一个 Domain 成员等待和查询。trace 同时返回 `primary_pid`、执行 `pid`、`instance` 和 `domain_role`。其 `context` 子对象明确标记 `space=agent_context_path`，并返回所属 PID/instance/Domain/generation、sequence、Context version、节点时间、Tool ID 和 errno。它不是 Bridge 的 Context Path；`context.record` 只查询 Bridge 自己的路径。
 
-`READ_MONITOR_TRACE` 固定记录为 168 字节（21 个 little-endian u64 字段），工具描述符的最大结果长度必须与之相同。字段按顺序为执行 PID、instance、event kind、source、waiting since、event timestamp、dispatches at wait、dispatches at wake、wakeups、dispatches at query、file ID、match count、Context sequence、primary PID、Domain role、Domain ID、generation、Context version、Context timestamp、Tool ID 和 errno。
+`READ_MONITOR_TRACE`（ID 8）保持 104 字节（13 个 little-endian u64 字段）。`READ_MONITOR_TRACE_CONTEXT`（ID 9）返回 168 字节并保留前 13 个字段。两个工具描述符的最大结果长度分别为 104 和 168 字节。扩展记录的字段按顺序为执行 PID、instance、event kind、source、waiting since、event timestamp、dispatches at wait、dispatches at wake、wakeups、dispatches at query、file ID、match count、Context sequence、primary PID、Domain role、Domain ID、generation、Context version、Context timestamp、Tool ID 和 errno。
 
 2026-12-06 主干 QEMU 验收重复 3 轮。每轮同时运行两个 Monitor Domain；文件变更和心跳等待期间 dispatch 均不增长，唤醒后才增加。新鲜 OScode Guest 实测 Domain #4 的主 PID #4 fork 执行 PID #5（instance #6）；file_changed 等待 40 ms、dispatch 1->1、Context Path #5、version 6，heartbeat 等待 109 ms、dispatch 2->2、Context Path #8、version 9。两条 Context 节点均为 `query_file` / errno 0，均命中文件 #2。Host 的原始 JSON 回执保存在验收矩阵所列 evidence 目录。

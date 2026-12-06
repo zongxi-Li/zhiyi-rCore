@@ -107,7 +107,16 @@ static TOOLS: &[Tool] = &[
         RESULT_RECORD,
         MONITOR_TRACE_RECORD_SIZE,
         SELF_ONLY,
-        read_monitor_trace,
+        read_monitor_trace::<false>,
+    ),
+    tool(
+        READ_MONITOR_TRACE_CONTEXT,
+        "read_monitor_trace_context",
+        &[arg("domain", ARG_U64, 8), arg("generation", ARG_U64, 8), arg("kind", ARG_U64, 8)],
+        RESULT_RECORD,
+        MONITOR_TRACE_CONTEXT_RECORD_SIZE,
+        SELF_ONLY,
+        read_monitor_trace::<true>,
     ),
     tool(
         READ_WORKER_RECEIPT,
@@ -469,7 +478,7 @@ fn query_domain(
     Ok(())
 }
 
-fn read_monitor_trace(
+fn read_monitor_trace<const INCLUDE_CONTEXT: bool>(
     caller: &Arc<ProcessControlBlock>,
     _: u64,
     args: &Args<'_>,
@@ -491,16 +500,22 @@ fn read_monitor_trace(
             trace.file_id,
             trace.match_count,
             trace.context_sequence,
-            trace.primary_pid,
-            trace.role as u64,
-            trace.domain_id,
-            trace.generation,
-            trace.context_version,
-            trace.context_timestamp_ms,
-            trace.context_tool_id,
-            trace.context_errno as u64,
         ] {
             put(out, field);
+        }
+        if INCLUDE_CONTEXT {
+            for field in [
+                trace.primary_pid,
+                trace.role as u64,
+                trace.domain_id,
+                trace.generation,
+                trace.context_version,
+                trace.context_timestamp_ms,
+                trace.context_tool_id,
+                trace.context_errno as u64,
+            ] {
+                put(out, field);
+            }
         }
     }
     Ok(())

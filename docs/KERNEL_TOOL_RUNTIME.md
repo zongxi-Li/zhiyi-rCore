@@ -22,5 +22,6 @@
 | read_context | sequence=0 返回 ContextPathInfo v1，否则返回匹配的 ContextNode v1 |
 | query_domain | Domain ID、代次、状态、主 PID、所有者 PID、成员数 |
 | read_worker_receipt | 仅目标 Domain 所有者可查询当前代次。结果为空或包含 Worker PID、进程实例、文件 ID、授权句柄、读取字节数、Worker Context Path 序号，以 u64 编码 |
-| read_monitor_trace | 仅 Domain 所有者可验证当前代次。按事件类型返回空结果或 13 个 u64，依次为 Monitor PID、进程实例、事件类型、事件来源、进入等待时刻、事件时刻、阻塞起点调度数、唤醒时调度数、累计唤醒数、查询时调度数、唯一匹配文件 ID（否则为 0）、匹配数、Monitor Context Path 序号 |
+| read_monitor_trace | ID 8，仅 Domain 所有者可验证当前代次。按事件类型返回空结果或 13 个 u64，依次为 Monitor PID、进程实例、事件类型、事件来源、进入等待时刻、事件时刻、阻塞起点调度数、唤醒时调度数、累计唤醒数、查询时调度数、唯一匹配文件 ID（否则为 0）、匹配数、Monitor Context Path 序号 |
+| read_monitor_trace_context | ID 9，继承 read_monitor_trace 的权限和 13 个基础字段，追加主 PID、Domain 角色、Domain ID、代次、Context 版本、Context 时间戳、工具 ID 和 errno，共 21 个 u64 |
 | get_resource_usage | 路径字节、节点数、Working 字节、线程数、FD 数、已受理的最近请求 ID、dispatch 次数、wake 次数、累计事件等待毫秒 |

@@ -68,8 +68,10 @@ pub const QUERY_DOMAIN: u32 = 5;
 pub const GET_RESOURCE_USAGE: u32 = 6;
 pub const READ_WORKER_RECEIPT: u32 = 7;
 pub const READ_MONITOR_TRACE: u32 = 8;
-/// Original 13 fields followed by process, Domain and Context record evidence.
-pub const MONITOR_TRACE_RECORD_SIZE: usize = 21 * 8;
+pub const READ_MONITOR_TRACE_CONTEXT: u32 = 9;
+pub const MONITOR_TRACE_RECORD_SIZE: usize = 13 * 8;
+/// The original record followed by process, Domain and Context evidence.
+pub const MONITOR_TRACE_CONTEXT_RECORD_SIZE: usize = 21 * 8;
 pub const FS_READ: u32 = 10;
 pub const FS_WRITE: u32 = 11;
 pub const FS_LIST: u32 = 12;

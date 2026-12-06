@@ -82,7 +82,7 @@ fn query_trace(output: &mut [u8], domain: &AgentDomainInfo, event: u32) -> Vec<u
     let deadline = get_time() + 5000;
     loop {
         let reply = tool::call(
-            READ_MONITOR_TRACE,
+            READ_MONITOR_TRACE_CONTEXT,
             0,
             &[
                 Number(domain.domain_id),
@@ -94,12 +94,31 @@ fn query_trace(output: &mut [u8], domain: &AgentDomainInfo, event: u32) -> Vec<u
         .unwrap();
         assert_eq!(reply.error, 0);
         if !reply.data.is_empty() {
-            assert_eq!(reply.data.len(), MONITOR_TRACE_RECORD_SIZE);
+            assert_eq!(reply.data.len(), MONITOR_TRACE_CONTEXT_RECORD_SIZE);
             return reply.data.to_vec();
         }
         assert!(get_time() < deadline, "Monitor trace deadline");
         sleep(10);
     }
+}
+
+fn verify_legacy_trace(domain: &AgentDomainInfo, event: u32, extended: &[u8]) {
+    assert_eq!(READ_MONITOR_TRACE, 8);
+    assert_eq!(MONITOR_TRACE_RECORD_SIZE, 104);
+    let mut output = [0; 144];
+    let reply = tool::call(
+        READ_MONITOR_TRACE,
+        0,
+        &[
+            Number(domain.domain_id),
+            Number(domain.generation),
+            Number(u64::from(event)),
+        ],
+        &mut output,
+    )
+    .unwrap();
+    assert_eq!(reply.error, 0);
+    assert_eq!(reply.data, &extended[..104]);
 }
 
 fn parallel_monitors(output: &mut [u8]) {
@@ -125,6 +144,8 @@ fn parallel_monitors(output: &mut [u8]) {
     for index in 0..2 {
         let changed = query_trace(output, &domains[index], FILE_CHANGED);
         let heartbeat = query_trace(output, &domains[index], HEARTBEAT);
+        verify_legacy_trace(&domains[index], FILE_CHANGED, &changed);
+        verify_legacy_trace(&domains[index], HEARTBEAT, &heartbeat);
         for (trace, wakeups) in [(&changed, 1), (&heartbeat, 2)] {
             assert_ne!(number(trace, 0), pids[index] as u64);
             assert_eq!(number(trace, 104), pids[index] as u64);
@@ -168,7 +189,7 @@ fn parallel_monitors(output: &mut [u8]) {
         );
         assert_eq!(query_trace(output, &domains[index], HEARTBEAT), heartbeat);
         let stale = tool::call(
-            READ_MONITOR_TRACE,
+            READ_MONITOR_TRACE_CONTEXT,
             0,
             &[
                 Number(done.domain_id),
@@ -185,7 +206,7 @@ fn parallel_monitors(output: &mut [u8]) {
     assert_ne!(actors[0], actors[1]);
     assert_ne!(files[0], files[1]);
     println!(
-        "LOOP_PARALLEL agents=2 independent_domains=PASS blocked_dispatch=PASS wakeups=1,2 context=PASS stale=-116 release=PASS"
+        "LOOP_PARALLEL agents=2 independent_domains=PASS blocked_dispatch=PASS wakeups=1,2 context=PASS stale=-116 release=PASS legacy_trace=PASS"
     );
 }
 
