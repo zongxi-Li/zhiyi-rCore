@@ -38,6 +38,7 @@ const SYSCALL_AGENT_DOMAIN_INFO: usize = 4002;
 const SYSCALL_AGENT_DOMAIN_RELEASE: usize = 4003;
 const SYSCALL_AGENT_DOMAIN_INFO_BY_ID: usize = 4004;
 const SYSCALL_CAPABILITY: usize = 4100;
+const SYSCALL_FS_LIST: usize = 4200;
 
 use alloc::vec::Vec;
 use crate::agent::{AgentDomainInfo, AgentInfo, AgentType};
@@ -261,4 +262,9 @@ pub(crate) fn sys_capability(
     request: &crate::capability::CapabilityRequest,
 ) -> isize {
     syscall(SYSCALL_CAPABILITY, [version, operation, core::ptr::from_ref(request) as usize])
+}
+
+/// Copy the Guest root directory names into a newline-delimited buffer.
+pub fn sys_fs_list(offset: usize, buffer: &mut [u8]) -> isize {
+    syscall(SYSCALL_FS_LIST, [offset, buffer.as_mut_ptr() as usize, buffer.len()])
 }

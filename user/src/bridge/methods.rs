@@ -3,11 +3,12 @@ use super::json::{Json, Text, quote};
 use core::fmt::Write;
 use user_lib::capability::{CapabilityInfo, CapabilityOp, CapabilityRequest, capability_call};
 use user_lib::{
-    AgentDomainInfo, AgentInfo, AgentType, get_time, getpid, sys_agent_create, sys_agent_domain_info,
-    sys_agent_domain_info_by_id, sys_agent_domain_release, sys_agent_info,
+    AgentDomainInfo, AgentInfo, AgentType, OpenFlags, close, get_time, getpid, open, read,
+    sys_agent_create, sys_agent_domain_info, sys_agent_domain_info_by_id,
+    sys_agent_domain_release, sys_agent_info, sys_fs_list,
 };
 
-pub type Body = Text<768>;
+pub type Body = Text<2048>;
 
 #[derive(Clone, Copy)]
 pub struct Error {
@@ -49,7 +50,8 @@ pub const BUSY: Error = Error {
 
 const FEATURES: &str = concat!(
     "[\"system.hello\",\"system.ping\",\"system.capabilities\",",
-    "\"agent.create\",\"agent.info\",\"domain.info\",\"domain.release\",\"capability.call\"]",
+    "\"agent.create\",\"agent.info\",\"domain.info\",\"domain.release\",\"capability.call\",",
+    "\"fs.list\",\"fs.read\"]",
 );
 const ABI: &str = r#"{"agent":1,"domain":1,"capability":1}"#;
 
@@ -68,6 +70,8 @@ pub enum Method {
     DomainById(u64),
     DomainRelease(u64),
     Capability(CapabilityOp, CapabilityRequest),
+    FileList { offset: usize },
+    FileRead { path: Text<128>, offset: usize, limit: usize },
 }
 
 impl Method {
@@ -138,6 +142,28 @@ impl Method {
                 let (op, request) = parse_capability(args.number("operation")?, req)?;
                 Ok(Self::Capability(op, request))
             }
+            "fs.list" => {
+                args.only(&["offset"])?;
+                let offset = args.optional("offset", 0)?;
+                if offset > 4096 {
+                    return Err(INVALID_PARAMS);
+                }
+                Ok(Self::FileList { offset: offset as usize })
+            }
+            "fs.read" => {
+                args.only(&["path", "offset", "limit"])?;
+                let path: Text<128> = json.text(args.field("path")?, 127).ok_or(INVALID_PARAMS)?;
+                if path.as_str() == "." || path.as_str() == ".."
+                    || !path.as_str().bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_')) {
+                    return Err(INVALID_PARAMS);
+                }
+                let offset = args.optional("offset", 0)?;
+                let limit = args.optional("limit", 256)? as usize;
+                if offset > 1_048_576 || limit == 0 || limit > 256 {
+                    return Err(INVALID_PARAMS);
+                }
+                Ok(Self::FileRead { path, offset: offset as usize, limit })
+            }
             _ => Err(NOT_FOUND),
         }
     }
@@ -172,6 +198,8 @@ impl Method {
             })(),
             Self::Ping => write!(body, r#"{{"pong":true,"uptime_ms":{}}}"#, get_time()),
             Self::Capabilities => write!(body, r#"{{"abi":{ABI},"features":{FEATURES}}}"#),
+            Self::FileList { offset } => return invoke_file_list(offset, body),
+            Self::FileRead { path, offset, limit } => return invoke_file_read(path, offset, limit, body),
             Self::AgentCreate {
                 path,
                 agent_type,
@@ -219,6 +247,79 @@ impl Method {
         };
         written.map_err(|_| BUSY)
     }
+}
+
+fn invoke_file_list(offset: usize, body: &mut Body) -> Result<(), Error> {
+    let mut listing = [0u8; 1024];
+    let count = checked(sys_fs_list(offset, &mut listing))?;
+    let entries = listing[..count.min(listing.len())]
+        .split(|byte| *byte == b'\n')
+        .filter(|name| !name.is_empty());
+    let has_more = entries.clone().count() > 6;
+    let visible = entries.clone().take(6);
+    body.write_str(r#"{"path":".","offset":"#)
+        .and_then(|_| write!(body, "{offset},\"next_offset\":{},\"has_more\":{has_more},\"entries\":[", offset + visible.clone().count()))
+        .map_err(|_| BUSY)?;
+    for (index, raw_name) in visible.enumerate() {
+        if index > 0 {
+            body.write_char(',').map_err(|_| BUSY)?;
+        }
+        let name = core::str::from_utf8(raw_name)
+            .map_err(|_| Error::new("FILE_NAME_INVALID", "Guest file name is not UTF-8"))?;
+        body.write_str(r#"{"name":"#).map_err(|_| BUSY)?;
+        quote(name, body).map_err(|_| BUSY)?;
+        body.write_str(r#","type":"file"}"#).map_err(|_| BUSY)?;
+    }
+    body.write_str("]}").map_err(|_| BUSY)
+}
+
+fn invoke_file_read(path: Text<128>, offset: usize, limit: usize, body: &mut Body) -> Result<(), Error> {
+    let fd = open(path.as_str(), OpenFlags::RDONLY);
+    if fd < 0 {
+        return Err(Error::new("FILE_NOT_FOUND", "Guest file does not exist"));
+    }
+    let mut buffer = [0u8; 512];
+    let mut skipped = offset;
+    let mut output = [0u8; 256];
+    let mut count = 0usize;
+    while count < limit {
+        let read_count = read(fd as usize, &mut buffer);
+        if read_count <= 0 {
+            break;
+        }
+        let read_count = read_count as usize;
+        if skipped >= read_count {
+            skipped -= read_count;
+            continue;
+        }
+        let start = skipped;
+        skipped = 0;
+        let copy_count = (read_count - start).min(limit - count);
+        output[count..count + copy_count].copy_from_slice(&buffer[start..start + copy_count]);
+        count += copy_count;
+    }
+    let _ = close(fd as usize);
+    if output[..count].iter().any(|byte| {
+        *byte == 0 || (*byte < 0x20 && !matches!(*byte, b'\t' | b'\n' | b'\r')) || *byte == 0x7f
+    }) {
+        return Err(Error::new("FILE_BINARY", "Guest file is not UTF-8 text"));
+    }
+    let valid_count = (0..=count)
+        .rev()
+        .find(|&end| core::str::from_utf8(&output[..end]).is_ok())
+        .ok_or_else(|| Error::new("FILE_BINARY", "Guest file is not UTF-8 text"))?;
+    if count > 0 && valid_count == 0 {
+        return Err(Error::new("FILE_BINARY", "Guest file is not UTF-8 text"));
+    }
+    let content = core::str::from_utf8(&output[..valid_count])
+        .map_err(|_| Error::new("FILE_BINARY", "Guest file is not UTF-8 text"))?;
+    let next_offset = offset.saturating_add(valid_count);
+    write!(body, r#"{{"path":"#).map_err(|_| BUSY)?;
+    quote(path.as_str(), body).map_err(|_| BUSY)?;
+    write!(body, r#","offset":{offset},"next_offset":{next_offset},"eof":{},"content":"#, count < limit)
+        .map_err(|_| BUSY)?;
+    quote(content, body,).map_err(|_| BUSY)?;
+    body.write_str("}").map_err(|_| BUSY)
 }
 
 struct Args<'a> {

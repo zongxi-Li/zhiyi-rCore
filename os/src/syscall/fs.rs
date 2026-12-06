@@ -1,4 +1,4 @@
-use crate::fs::{OpenFlags, make_pipe, open_file};
+use crate::fs::{OpenFlags, ROOT_INODE, make_pipe, open_file};
 use crate::mm::{UserBuffer, translated_byte_buffer, translated_refmut, translated_str};
 use crate::task::{current_process, current_user_token};
 use alloc::sync::Arc;
@@ -96,4 +96,31 @@ pub fn sys_dup(fd: usize) -> isize {
     let new_fd = inner.alloc_fd();
     inner.fd_table[new_fd] = Some(Arc::clone(inner.fd_table[fd].as_ref().unwrap()));
     new_fd as isize
+}
+
+/// Copy a bounded, newline-delimited page of root directory names to userspace.
+pub fn sys_fs_list(offset: usize, buf: *mut u8, len: usize) -> isize {
+    if len == 0 || len > 4096 {
+        return -22;
+    }
+    let mut output = alloc::vec::Vec::new();
+    for name in ROOT_INODE.ls().into_iter().skip(offset).take(7) {
+        if output.len() + name.len() + 1 > len {
+            return -75;
+        }
+        output.extend_from_slice(name.as_bytes());
+        output.push(b'\n');
+    }
+    let token = current_user_token();
+    let buffers = translated_byte_buffer(token, buf, output.len());
+    let mut copied = 0;
+    for target in buffers {
+        let count = target.len().min(output.len() - copied);
+        target[..count].copy_from_slice(&output[copied..copied + count]);
+        copied += count;
+        if copied == output.len() {
+            break;
+        }
+    }
+    copied as isize
 }

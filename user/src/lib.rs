@@ -35,7 +35,7 @@ pub use sync::*;
 use syscall::*;
 pub use syscall::{
     sys_agent_create, sys_agent_domain_info, sys_agent_domain_info_by_id,
-    sys_agent_domain_release, sys_agent_info,
+    sys_agent_domain_release, sys_agent_info, sys_fs_list,
 };
 pub use task::*;
 

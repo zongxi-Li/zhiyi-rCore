@@ -1,0 +1,4 @@
+知弈 rCore Guest 巡检报告
+状态：运行正常
+Bridge：已连接
+文件预览：来自 Guest Easy-FS

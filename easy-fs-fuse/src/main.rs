@@ -2,6 +2,7 @@ use clap::{App, Arg};
 use easy_fs::{BlockDevice, EasyFileSystem};
 use std::fs::{read_dir, File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
+use std::path::Path;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -70,6 +71,11 @@ fn easy_fs_pack() -> std::io::Result<()> {
     // 32MiB, at most 4095 files
     let efs = EasyFileSystem::create(block_file, 32 * 2048, 1);
     let root_inode = Arc::new(EasyFileSystem::root_inode(&efs));
+    let patrol_path = Path::new(src_path).parent().unwrap().join("patrol.txt");
+    let mut patrol_file = File::open(patrol_path)?;
+    let mut patrol_content = Vec::new();
+    patrol_file.read_to_end(&mut patrol_content)?;
+    root_inode.create("patrol.txt").unwrap().write_at(0, &patrol_content);
     let apps: Vec<_> = read_dir(src_path)
         .unwrap()
         .into_iter()

@@ -38,6 +38,7 @@ const SYSCALL_AGENT_DOMAIN_INFO: usize = 4002;
 const SYSCALL_AGENT_DOMAIN_RELEASE: usize = 4003;
 const SYSCALL_AGENT_DOMAIN_INFO_BY_ID: usize = 4004;
 const SYSCALL_CAPABILITY: usize = 4100;
+const SYSCALL_FS_LIST: usize = 4200;
 
 mod agent;
 mod capability;
@@ -100,6 +101,7 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         SYSCALL_AGENT_DOMAIN_RELEASE => sys_agent_domain_release(args[0]),
         SYSCALL_AGENT_DOMAIN_INFO_BY_ID => sys_agent_domain_info_by_id(args[0], args[1]),
         SYSCALL_CAPABILITY => capability::sys_capability(args[0], args[1], args[2]),
+        SYSCALL_FS_LIST => sys_fs_list(args[0], args[1] as *mut u8, args[2]),
         _ => panic!("Unsupported syscall_id: {}", syscall_id),
     }
 }
