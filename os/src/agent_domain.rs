@@ -55,9 +55,12 @@ pub(crate) struct WorkerReadReceipt {
 
 #[derive(Clone, Copy)]
 pub(crate) struct MonitorTrace {
-    generation: u64,
+    pub generation: u64,
+    pub domain_id: u64,
     pub pid: u64,
     pub instance: u64,
+    pub primary_pid: u64,
+    pub role: AgentProcessRole,
     pub wake: crate::agent_loop::BlockedWake,
     pub dispatches_at_query: u64,
     pub file_id: u64,
@@ -559,6 +562,7 @@ pub(crate) fn record_monitor_query(
     if domain.generation != binding.generation {
         return;
     }
+    let primary_pid = domain.primary_pid as u64;
     let slot = match wake.event.kind {
         HEARTBEAT => &mut domain.heartbeat_trace,
         FILE_CHANGED => &mut domain.file_change_trace,
@@ -566,8 +570,11 @@ pub(crate) fn record_monitor_query(
     };
     *slot = Some(MonitorTrace {
         generation: binding.generation,
+        domain_id: binding.domain.id(),
         pid: monitor.getpid() as u64,
         instance: monitor.capability_space.instance(),
+        primary_pid,
+        role: binding.role,
         wake,
         dispatches_at_query,
         file_id,

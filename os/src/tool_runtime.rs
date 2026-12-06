@@ -491,6 +491,10 @@ fn read_monitor_trace(
             trace.file_id,
             trace.match_count,
             trace.context_sequence,
+            trace.primary_pid,
+            trace.role as u64,
+            trace.domain_id,
+            trace.generation,
         ] {
             put(out, field);
         }
