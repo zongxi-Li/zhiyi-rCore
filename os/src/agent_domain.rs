@@ -41,7 +41,34 @@ struct AgentMember {
     role: AgentProcessRole,
 }
 
+/// Metadata retained after an authorized Worker file read and process exit.
+#[derive(Clone, Copy)]
+pub(crate) struct WorkerReadReceipt {
+    pub generation: u64,
+    pub pid: u64,
+    pub instance: u64,
+    pub file_id: u64,
+    pub handle: u64,
+    pub bytes_read: u64,
+    pub context_sequence: u64,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct MonitorTrace {
+    generation: u64,
+    pub pid: u64,
+    pub instance: u64,
+    pub wake: crate::agent_loop::BlockedWake,
+    pub dispatches_at_query: u64,
+    pub file_id: u64,
+    pub match_count: u64,
+    pub context_sequence: u64,
+}
+
 struct AgentDomainInner {
+    heartbeat_trace: Option<MonitorTrace>,
+    file_change_trace: Option<MonitorTrace>,
+    worker_read_receipt: Option<WorkerReadReceipt>,
     owner: Option<Weak<ProcessControlBlock>>,
     generation: u64,
     state: AgentDomainState,
@@ -124,6 +151,9 @@ impl AgentDomain {
             inner: unsafe {
                 UPIntrFreeCell::new(AgentDomainInner {
                     owner: Some(Arc::downgrade(owner)),
+                    worker_read_receipt: None,
+                    heartbeat_trace: None,
+                    file_change_trace: None,
                     generation: 1,
                     state: AgentDomainState::Active,
                     primary_pid,
@@ -158,6 +188,43 @@ impl AgentDomain {
             member.pid == process.getpid() && member.generation == inner.generation
                 && member.role == binding.role
         })
+    }
+
+    pub(crate) fn worker_read_receipt(
+        &self,
+        caller: &Arc<ProcessControlBlock>,
+        generation: u64,
+    ) -> Result<Option<WorkerReadReceipt>, isize> {
+        let inner = self.inner.exclusive_access();
+        if !inner.owned_by(caller) {
+            return Err(-13);
+        }
+        if inner.generation != generation {
+            return Err(-116);
+        }
+        Ok(inner.worker_read_receipt.filter(|record| record.generation == generation))
+    }
+
+    pub(crate) fn monitor_trace(
+        &self,
+        caller: &Arc<ProcessControlBlock>,
+        generation: u64,
+        event_kind: u64,
+    ) -> Result<Option<MonitorTrace>, isize> {
+        use crate::agent_runtime_abi::{FILE_CHANGED, HEARTBEAT};
+        let inner = self.inner.exclusive_access();
+        if !inner.owned_by(caller) {
+            return Err(-13);
+        }
+        if inner.generation != generation {
+            return Err(-116);
+        }
+        let trace = match event_kind {
+            n if n == u64::from(HEARTBEAT) => inner.heartbeat_trace,
+            n if n == u64::from(FILE_CHANGED) => inner.file_change_trace,
+            _ => return Err(-22),
+        };
+        Ok(trace.filter(|record| record.generation == generation))
     }
 
     /// Rotate the active permission epoch without restarting existing members.
@@ -435,4 +502,76 @@ pub fn release_agent_domain(domain_id: u64, owner: &Arc<ProcessControlBlock>) ->
 
 pub(crate) fn find_domain(id: u64) -> Option<Arc<AgentDomain>> {
     AGENT_DOMAIN_MANAGER.exclusive_access().domains.get(&id).cloned()
+}
+
+
+pub(crate) fn record_worker_read(
+    worker: &Arc<ProcessControlBlock>,
+    file_id: u64,
+    handle: u64,
+    bytes_read: u64,
+    context_sequence: u64,
+) {
+    let binding = {
+        let pcb = worker.inner_exclusive_access();
+        if !pcb.agent.as_ref().is_some_and(|agent| agent.agent_type == crate::agent::AgentType::Worker)
+        {
+            return;
+        }
+        pcb.agent_domain.clone()
+    };
+    let Some(binding) = binding else { return };
+    let mut domain = binding.domain.inner.exclusive_access();
+    if domain.generation == binding.generation {
+        domain.worker_read_receipt = Some(WorkerReadReceipt {
+            generation: binding.generation,
+            pid: worker.getpid() as u64,
+            instance: worker.capability_space.instance(),
+            file_id,
+            handle,
+            bytes_read,
+            context_sequence,
+        });
+    }
+}
+
+
+pub(crate) fn record_monitor_query(
+    monitor: &Arc<ProcessControlBlock>,
+    file_id: u64,
+    match_count: u64,
+    context_sequence: u64,
+) {
+    use crate::agent::AgentType;
+    use crate::agent_runtime_abi::{FILE_CHANGED, HEARTBEAT};
+
+    let (binding, wake, dispatches_at_query) = {
+        let mut pcb = monitor.inner_exclusive_access();
+        if !pcb.agent.as_ref().is_some_and(|agent| agent.agent_type == AgentType::Monitor) {
+            return;
+        }
+        let Some(binding) = pcb.agent_domain.clone() else { return };
+        let Some(runtime) = pcb.agent_loop.as_mut() else { return };
+        let Some(wake) = runtime.blocked_wake.take() else { return };
+        (binding, wake, runtime.dispatches)
+    };
+    let mut domain = binding.domain.inner.exclusive_access();
+    if domain.generation != binding.generation {
+        return;
+    }
+    let slot = match wake.event.kind {
+        HEARTBEAT => &mut domain.heartbeat_trace,
+        FILE_CHANGED => &mut domain.file_change_trace,
+        _ => return,
+    };
+    *slot = Some(MonitorTrace {
+        generation: binding.generation,
+        pid: monitor.getpid() as u64,
+        instance: monitor.capability_space.instance(),
+        wake,
+        dispatches_at_query,
+        file_id,
+        match_count,
+        context_sequence,
+    });
 }

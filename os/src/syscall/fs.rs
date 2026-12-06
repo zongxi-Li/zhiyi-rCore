@@ -1,7 +1,7 @@
 use crate::fs::{OpenFlags, make_pipe, open_file};
 use crate::mm::{
-    UserBuffer, translated_byte_buffer, translated_str_checked, try_copy_from_user, try_copy_to_user,
-    validate_user_write,
+    UserBuffer, translated_byte_buffer, translated_str_checked, try_copy_from_user,
+    try_copy_to_user, validate_user_write,
 };
 use crate::task::{current_process, current_user_token};
 use alloc::sync::Arc;
@@ -93,7 +93,9 @@ pub fn sys_open(path: *const u8, flags: u32) -> isize {
         Ok(path) => path,
         Err(error) => return error,
     };
-    let Some(flags) = OpenFlags::from_bits(flags) else { return -22 };
+    let Some(flags) = OpenFlags::from_bits(flags) else {
+        return -22;
+    };
     if path.starts_with("af.") {
         return -13;
     }
@@ -157,4 +159,31 @@ pub fn sys_dup(fd: usize) -> isize {
     let new_fd = inner.alloc_fd();
     inner.fd_table[new_fd] = Some(Arc::clone(inner.fd_table[fd].as_ref().unwrap()));
     new_fd as isize
+}
+
+/// Return at most seven public root names, with one extra entry for pagination.
+pub fn sys_guest_root_list(offset: usize, output: usize, capacity: usize) -> isize {
+    if offset > 4096 || !(1..=4096).contains(&capacity) {
+        return -22;
+    }
+    let mut page = alloc::vec::Vec::new();
+    for name in crate::fs::ROOT_INODE
+        .ls()
+        .into_iter()
+        .filter(|name| !name.starts_with("af."))
+        .skip(offset)
+        .take(7)
+    {
+        if page.len() + name.len() + 1 > capacity {
+            return -105;
+        }
+        page.extend_from_slice(name.as_bytes());
+        page.push(b'\n');
+    }
+    if !page.is_empty() {
+        if let Err(error) = try_copy_to_user(current_user_token(), output as *mut u8, &page) {
+            return error;
+        }
+    }
+    page.len() as isize
 }

@@ -105,6 +105,7 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         SYSCALL_AGENT_DOMAIN_RELEASE => sys_agent_domain_release(args[0]),
         SYSCALL_AGENT_DOMAIN_INFO_BY_ID => sys_agent_domain_info_by_id(args[0], args[1]),
         SYSCALL_CAPABILITY => capability::sys_capability(args[0], args[1], args[2]),
+        crate::agent_runtime_abi::SYSCALL_GUEST_ROOT_LIST => sys_guest_root_list(args[0], args[1], args[2]),
         SYSCALL_CONTEXT_PUSH => context_path::sys_context_push(args[0], args[1], args[2]),
         SYSCALL_CONTEXT_QUERY => context_path::sys_context_query(args[0], args[1], args[2]),
         SYSCALL_CONTEXT_ROLLBACK => context_path::sys_context_rollback(args[0], args[1], args[2]),

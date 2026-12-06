@@ -2,6 +2,7 @@
 
 pub const RUNTIME_ABI_VERSION: u32 = 1;
 pub const SYSCALL_WORKING_CONTEXT: usize = 4204;
+pub const SYSCALL_GUEST_ROOT_LIST: usize = 4205;
 pub const SYSCALL_TOOL_CALL: usize = 4300;
 pub const SYSCALL_TOOL_LIST: usize = 4301;
 pub const SYSCALL_HEARTBEAT_SET: usize = 4400;
@@ -65,6 +66,8 @@ pub const READ_CONTEXT: u32 = 3;
 pub const QUERY_AGENT: u32 = 4;
 pub const QUERY_DOMAIN: u32 = 5;
 pub const GET_RESOURCE_USAGE: u32 = 6;
+pub const READ_WORKER_RECEIPT: u32 = 7;
+pub const READ_MONITOR_TRACE: u32 = 8;
 pub const FS_READ: u32 = 10;
 pub const FS_WRITE: u32 = 11;
 pub const FS_LIST: u32 = 12;

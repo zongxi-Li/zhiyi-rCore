@@ -101,6 +101,24 @@ static TOOLS: &[Tool] = &[
         query_domain,
     ),
     tool(
+        READ_MONITOR_TRACE,
+        "read_monitor_trace",
+        &[arg("domain", ARG_U64, 8), arg("generation", ARG_U64, 8), arg("kind", ARG_U64, 8)],
+        RESULT_RECORD,
+        104,
+        SELF_ONLY,
+        read_monitor_trace,
+    ),
+    tool(
+        READ_WORKER_RECEIPT,
+        "read_worker_receipt",
+        &[arg("domain", ARG_U64, 8), arg("generation", ARG_U64, 8)],
+        RESULT_RECORD,
+        48,
+        SELF_ONLY,
+        read_worker_receipt,
+    ),
+    tool(
         GET_RESOURCE_USAGE,
         "get_resource_usage",
         &[],
@@ -317,6 +335,20 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
     result[28..32].copy_from_slice(&len.to_le_bytes());
     result[32..40].copy_from_slice(&(sequence as u64).to_le_bytes());
     try_copy_to_user(token, output as *mut u8, &result)?;
+    if tool_id == FS_READ && error == 0 && cap != 0 {
+        crate::agent_domain::record_worker_read(
+            &caller, params.number(0), cap, u64::from(len), sequence as u64,
+        );
+    }
+    if tool_id == QUERY_FILE && error == 0 && sequence != 0 {
+        let matches = le_u64(&result, TOOL_RESPONSE_HEADER + 8).unwrap_or_default();
+        let file_id = if matches == 1 {
+            le_u64(&result, TOOL_RESPONSE_HEADER + 16).unwrap_or_default()
+        } else {
+            0
+        };
+        crate::agent_domain::record_monitor_query(&caller, file_id, matches, sequence as u64);
+    }
     Ok(result.len() as isize)
 }
 
@@ -433,6 +465,57 @@ fn query_domain(
         snap.member_count as u64,
     ] {
         put(out, field);
+    }
+    Ok(())
+}
+
+fn read_monitor_trace(
+    caller: &Arc<ProcessControlBlock>,
+    _: u64,
+    args: &Args<'_>,
+    out: &mut Vec<u8>,
+) -> Outcome {
+    let domain = crate::agent_domain::find_domain(args.number(0)).ok_or(-2isize)?;
+    if let Some(trace) = domain.monitor_trace(caller, args.number(1), args.number(2))? {
+        for field in [
+            trace.pid,
+            trace.instance,
+            u64::from(trace.wake.event.kind),
+            trace.wake.event.source,
+            trace.wake.waiting_since_ms,
+            trace.wake.event.timestamp_ms,
+            trace.wake.dispatches_at_wait,
+            trace.wake.dispatches_at_wake,
+            trace.wake.wakeups,
+            trace.dispatches_at_query,
+            trace.file_id,
+            trace.match_count,
+            trace.context_sequence,
+        ] {
+            put(out, field);
+        }
+    }
+    Ok(())
+}
+
+fn read_worker_receipt(
+    caller: &Arc<ProcessControlBlock>,
+    _: u64,
+    args: &Args<'_>,
+    out: &mut Vec<u8>,
+) -> Outcome {
+    let domain = crate::agent_domain::find_domain(args.number(0)).ok_or(-2isize)?;
+    if let Some(record) = domain.worker_read_receipt(caller, args.number(1))? {
+        for field in [
+            record.pid,
+            record.instance,
+            record.file_id,
+            record.handle,
+            record.bytes_read,
+            record.context_sequence,
+        ] {
+            put(out, field);
+        }
     }
     Ok(())
 }

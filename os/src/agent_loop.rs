@@ -32,6 +32,15 @@ struct Message {
     payload: Vec<u8>,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) struct BlockedWake {
+    pub event: AgentEvent,
+    pub waiting_since_ms: u64,
+    pub dispatches_at_wait: u64,
+    pub dispatches_at_wake: u64,
+    pub wakeups: u64,
+}
+
 pub struct Runtime {
     mask: u32,
     events: VecDeque<AgentEvent>,
@@ -40,6 +49,8 @@ pub struct Runtime {
     dropped: u64,
     deadline: usize,
     blocked_since: u64,
+    dispatches_at_wait: u64,
+    pub(crate) blocked_wake: Option<BlockedWake>,
     pub dispatches: u64,
     pub wakeups: u64,
     pub wait_ms: u64,
@@ -54,6 +65,8 @@ impl Runtime {
             dropped: 0,
             deadline: 0,
             blocked_since: 0,
+            dispatches_at_wait: 0,
+            blocked_wake: None,
             dispatches: 0,
             wakeups: 0,
             wait_ms: 0,
@@ -71,13 +84,25 @@ impl Runtime {
         }
     }
 
-    fn wake(&mut self, state: &mut State, now: u64) -> Option<Arc<TaskControlBlock>> {
+    fn wake(
+        &mut self,
+        state: &mut State,
+        now: u64,
+        event: Option<AgentEvent>,
+    ) -> Option<Arc<TaskControlBlock>> {
         let task = self.waiter.take()?.upgrade()?;
         *state = State::Ready;
         self.wakeups = self.wakeups.saturating_add(1);
         self.wait_ms = self
             .wait_ms
             .saturating_add(now.saturating_sub(self.blocked_since));
+        self.blocked_wake = event.map(|event| BlockedWake {
+            event,
+            waiting_since_ms: self.blocked_since,
+            dispatches_at_wait: self.dispatches_at_wait,
+            dispatches_at_wake: self.dispatches,
+            wakeups: self.wakeups,
+        });
         Some(task)
     }
 }
@@ -119,10 +144,10 @@ fn deliver(process: &ProcessControlBlock, ev: AgentEvent) {
             return;
         };
         runtime.publish(ev);
-        if runtime.events.is_empty() {
-            None
+        if let Some(event) = runtime.events.front().copied() {
+            runtime.wake(&mut agent.loop_state, ev.timestamp_ms, Some(event))
         } else {
-            runtime.wake(&mut agent.loop_state, ev.timestamp_ms)
+            None
         }
     };
     if let Some(task) = task {
@@ -137,7 +162,7 @@ pub fn interrupt_wait(process: &ProcessControlBlock) {
         let (Some(agent), Some(runtime)) = (inner.agent.as_mut(), inner.agent_loop.as_mut()) else {
             return;
         };
-        runtime.wake(&mut agent.loop_state, get_time_ms() as u64)
+        runtime.wake(&mut agent.loop_state, get_time_ms() as u64, None)
     };
     if let Some(task) = task {
         task::wakeup_task(task);
@@ -294,12 +319,18 @@ fn wait(
     let token = task::current_user_token();
     let out = out as *mut u8;
     validate_user_write(token, out, EVENT_BYTES)?;
+    if let Some(runtime) = process.inner_exclusive_access().agent_loop.as_mut() {
+        runtime.blocked_wake = None;
+    }
     loop {
         let handoff = WAIT_HANDOFF.exclusive_access();
         {
             let mut inner = process.inner_exclusive_access();
             let inner = &mut *inner;
             if inner.signals.check_error().is_some() {
+                if let Some(runtime) = inner.agent_loop.as_mut() {
+                    runtime.blocked_wake = None;
+                }
                 return Err(-4);
             }
             let agent = inner.agent.as_mut().ok_or(EACCES)?;
@@ -313,13 +344,17 @@ fn wait(
                 let bytes = unsafe {
                     core::slice::from_raw_parts(core::ptr::from_ref(ev).cast(), EVENT_BYTES)
                 };
-                try_copy_to_user(token, out, bytes)?;
+                if let Err(error) = try_copy_to_user(token, out, bytes) {
+                    runtime.blocked_wake = None;
+                    return Err(error);
+                }
                 runtime.events.pop_front();
                 runtime.dropped = 0;
                 return Ok(());
             }
             runtime.waiter = Some(Arc::downgrade(principal));
             runtime.blocked_since = get_time_ms() as u64;
+            runtime.dispatches_at_wait = runtime.dispatches;
             agent.loop_state = State::Waiting;
         }
         // The separate interrupt guard keeps the subscription-to-block transition atomic.

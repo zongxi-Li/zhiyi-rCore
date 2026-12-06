@@ -15,9 +15,9 @@ pub mod agent_loop;
 pub mod agent_runtime_abi;
 pub mod tool;
 pub use syscall::working_context;
+pub mod capability;
 #[path = "../../abi/context_path.rs"]
 pub mod context_path_abi;
-pub mod capability;
 mod file;
 mod io;
 mod lang_items;
@@ -32,12 +32,12 @@ extern crate bitflags;
 
 use core::ptr::addr_of_mut;
 
-use alloc::vec::Vec;
-use buddy_system_allocator::LockedHeap;
 pub use agent::{
     AgentDomainInfo, AgentDomainState, AgentInfo, AgentType, ContextPath, ContextPathIter,
     context_clear, context_push, context_query, context_rollback,
 };
+use alloc::vec::Vec;
+use buddy_system_allocator::LockedHeap;
 pub use context_path_abi::{
     CONTEXT_ABI_VERSION, CONTEXT_NO_SLOT, CONTEXT_SUMMARY_MAX, ContextNode, ContextPathInfo,
 };
@@ -47,8 +47,8 @@ pub use net::*;
 pub use sync::*;
 use syscall::*;
 pub use syscall::{
-    sys_agent_create, sys_agent_domain_info, sys_agent_domain_info_by_id,
-    sys_agent_domain_release, sys_agent_info,
+    sys_agent_create, sys_agent_domain_info, sys_agent_domain_info_by_id, sys_agent_domain_release,
+    sys_agent_info,
 };
 pub use task::*;
 
@@ -112,4 +112,12 @@ macro_rules! memory_fence {
     () => {
         core::sync::atomic::fence(core::sync::atomic::Ordering::SeqCst)
     };
+}
+
+/// Read a bounded page of public root entries.
+pub fn guest_root_list(offset: usize, out: &mut [u8]) -> isize {
+    syscall::syscall(
+        agent_runtime_abi::SYSCALL_GUEST_ROOT_LIST,
+        [offset, out.as_mut_ptr() as usize, out.len()],
+    )
 }
