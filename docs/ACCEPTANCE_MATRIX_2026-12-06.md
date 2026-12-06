@@ -18,7 +18,7 @@
 | Host Python / pytest | `3.14.5` / `8.4.2` |
 | Frontend Node / npm | `v24.19.0` / `11.17.0` |
 
-当前桌面使用的 `zhiyi-rcore-dev:4321` 仍是 `rcore-aob-fix` 工作树。主干验收使用独立容器 `zhiyi-rcore-main-acceptance-20261206:44326`，避免混用镜像。
+本次自动验收使用独立容器 `zhiyi-rcore-main-acceptance-20261206:44326`。矩阵保存此次验收的固定版本与哈希。重新构建后应另存对应版本、哈希和证据目录。
 
 ## 第一性原理不变量
 
@@ -58,18 +58,23 @@ python3 os/scripts/agent-phase1-verify.py --mode basic --repeats 3 \
 
 ### 知弈到主干 Guest 的真实调用
 
-证据目录：`os/target/acceptance-20261206-main-2c88720/host-fresh-session/`。
+本次归档目录为 `os/target/acceptance-20261206-main-2c88720/host-fresh-session/`。复测时先启动从同版初始镜像复制的独立 Guest，确保串口尚未被其它宿主占用，再从知弈仓库根目录运行。
 
 ```powershell
 $env:RCORE_KERNEL_BRIDGE_ENABLED = 'true'
 $env:RCORE_KERNEL_BRIDGE_HOST = '127.0.0.1'
 $env:RCORE_KERNEL_BRIDGE_PORT = '44326'
 $env:ZHIYI_AOB_QEMU_TEST = '1'
-python -m pytest --rootdir=. -c apps/agentOS/pytest.ini \
-  apps/agent/tests/test_chat_rcore_qemu.py -q -s
+$env:ZHIYI_AOB_REQUIRE_WORKER_RECEIPT = '1'
+$env:ZHIYI_AOB_REQUIRE_FILE_ATTRIBUTES = '1'
+$env:ZHIYI_AOB_REQUIRE_LOOP_TRACE = '1'
+$env:ZHIYI_AOB_EVIDENCE_DIR = Join-Path $env:TEMP ('acceptance-host-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+python -m pytest --rootdir=. -c apps/agentOS/pytest.ini apps/agent/tests/test_chat_rcore_qemu.py -x -q -s
 ```
 
-结果为 `2 passed`：
+三个 REQUIRE 开关让测试在 Guest 缺少任一必验功能时立即失败。两份 JSON 证据保存到本次专用目录。新版本的对账证据同时保存被丢弃的响应、原始请求 ID 和实际对账结果。
+
+归档结果为 `2 passed`：
 
 - Worker 只读租约 `FILE_READ`、文件属性/内容组合查询、receipt、读取字节数和 Domain 退出码闭环通过。
 - Monitor 文件变更/心跳 trace、主 PID 与实际执行 PID、Context Path 查询凭证和 stale generation 拒绝通过。
@@ -81,7 +86,27 @@ python -m pytest --rootdir=. -c apps/agentOS/pytest.ini \
 
 ## 人工验收入口
 
-人工验收时使用端口 `44326` 的主干 Guest，保留 `4321` 的当前工作 Guest。建议依次核对：
+在 `44327` 单独启动人工验收 Guest，使用同一版内核和一份独立的 `pristine.img` 副本。每次 Guest 启动只绑定一个 AOB Session。自动验收结束后，`44326` 的 Guest 仍绑定测试 Session，人工验收需要新启动的 Guest。
+
+如果用 Docker，在新容器发布 `-p 127.0.0.1:44327:44327`。在拥有配套构建产物的容器内，从 rCore 根目录运行下列命令。示例使用 `/acceptance/os.bin` 和 `/acceptance/pristine.img`。
+
+```sh
+manual_img="$(mktemp /tmp/agent-manual-XXXXXX.img)"
+cp /acceptance/pristine.img "$manual_img" &&
+make -C os run-existing OSCODE=1 KERNEL_BIN=/acceptance/os.bin FS_IMG="$manual_img" QEMU_FORWARD= \
+  SERIAL=tcp:0.0.0.0:44327,server=on,wait=off,nodelay=on
+```
+
+从知弈仓库根目录启动本次人工验收的 OScode，并记录新的 `boot_id`。
+
+```powershell
+$env:RCORE_KERNEL_BRIDGE_ENABLED = 'true'
+$env:RCORE_KERNEL_BRIDGE_HOST = '127.0.0.1'
+$env:RCORE_KERNEL_BRIDGE_PORT = '44327'
+& ./ops/scripts/start-local-desktop.ps1 -Recover -NoPause
+```
+
+Guest 在线后依次核对以下结果。
 
 1. `system.ping` 与 `system.capabilities` 的 `boot_id`、`bridge_pid`、ABI 和 features。
 2. `agent.create` 返回的主 PID、Domain 和 generation。
