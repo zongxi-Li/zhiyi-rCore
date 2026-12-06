@@ -23,7 +23,7 @@ make -C os run OSCODE=1
 | 方法 | params |
 | --- | --- |
 | system.hello、system.ping、system.capabilities | 空对象 |
-| agent.create | `path` 为已打包的 Guest ELF 名称。可选 `agent_type`（默认 0）和 `context_pages`（默认 0，沿用内核默认配额） |
+| agent.create | `path` 为已打包的 Guest ELF 名称。返回 PID；同步解析成功时同时返回 Domain ID 和代次。可选 `agent_type`（默认 0）和 `context_pages`（默认 0，沿用内核默认配额） |
 | agent.info | `pid` |
 | domain.info | 按 ID 查询时传 `domain_id`，按现有 4002 的自身或直接子进程语义查询时传 `pid` |
 | domain.release | `domain_id` |
@@ -31,6 +31,18 @@ make -C os run OSCODE=1
 | agent.bind | 空对象，返回 `pid`、`domain_id`、`generation` |
 | tool.list | `index`；返回 `descriptor_b64` 或 `done` |
 | agent.loop.info | bind 返回的三个身份字段 |
+| fs.list | offset。分页浏览公开根目录，返回 entries、next_offset 和 has_more |
+| fs.read | path、offset、limit。读取公开根目录的 UTF-8 文本 |
+| agent.programs | 空对象。返回已打包并通过 ELF 头检查的 Agent 程序 |
+| agent.subject | pid。返回可见 Agent 的进程实例和 Domain 代次 |
+| file.search | 可选 after、kind、tag、keyword、name。返回最多一个匹配条目和下一页游标 |
+| file.create | name。创建空的受保护 Agent 文件 |
+| file.write_text | file_id、content。从偏移零写入最多 255 字节 |
+| file.set_attribute | file_id、attribute、value。kind 设类型，tags 整体替换标签。需要绑定 Session 和幂等键，权限由内核文件属性检查决定 |
+| file.grant_read | file_id、pid、instance、lease_ms。给 Worker 发放指定文件的 FILE_READ，租期 1–60000 毫秒 |
+| context.record | sequence。返回 Bridge 内核工具记录的工具名、工具 ID、时间和 errno |
+| agent.worker_receipt | domain_id、generation。返回最近一条带租期授权的 Worker 文件读取凭证，或 receipt=null。仅 Domain 所有者可查 |
+| agent.loop_trace | domain_id、generation、event（file_changed 或 heartbeat）。仅 Domain 所有者可查该事件最近一次实际阻塞后的查询证据。没有记录时返回 trace=null |
 | tool.call、context.query、file.query、file.read、file.write、agent.message | bind 返回的三个身份字段及 `packet_b64` |
 
 `agent.info` 保留 Context Region 的大小、页数、计数和版本等元数据。地址字段只存在于本地 ABI 结构。4100 的输出缓冲区由 Bridge 在本地构造；RPC 遇到 Host 传入的 `output`、地址、未知字段或未知操作会拒绝。
