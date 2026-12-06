@@ -109,6 +109,14 @@ jobs:
         run: python3 os/scripts/agent-phase1-verify.py --mode context --repeats 1
         timeout-minutes: 10
 
+      - name: Verify tool history and parallel Agent waits
+        run: python3 os/scripts/agent-phase1-verify.py --mode foundation --repeats 1
+        timeout-minutes: 10
+
+      - name: Verify file and heartbeat wakeups
+        run: python3 os/scripts/agent-phase1-verify.py --mode loop --repeats 1
+        timeout-minutes: 10
+
       - name: Build AgentOS Bridge image
         run: make -C os target/riscv64gc-unknown-none-elf/release/os.bin fs-img OSCODE=1
         timeout-minutes: 10
