@@ -105,7 +105,7 @@ static TOOLS: &[Tool] = &[
         "read_monitor_trace",
         &[arg("domain", ARG_U64, 8), arg("generation", ARG_U64, 8), arg("kind", ARG_U64, 8)],
         RESULT_RECORD,
-        104,
+        MONITOR_TRACE_RECORD_SIZE,
         SELF_ONLY,
         read_monitor_trace,
     ),
@@ -495,6 +495,10 @@ fn read_monitor_trace(
             trace.role as u64,
             trace.domain_id,
             trace.generation,
+            trace.context_version,
+            trace.context_timestamp_ms,
+            trace.context_tool_id,
+            trace.context_errno as u64,
         ] {
             put(out, field);
         }

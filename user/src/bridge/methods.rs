@@ -1245,10 +1245,6 @@ fn monitor_trace(
         ("file_id", 80),
         ("match_count", 88),
         ("monitor_context_sequence", 96),
-        ("primary_pid", 104),
-        ("domain_role", 112),
-        ("context_domain_id", 120),
-        ("context_generation", 128),
     ] {
         write!(body, r#","{key}":{}"#, number(reply.data, offset)?).map_err(|_| BUSY)?;
     }
@@ -1264,7 +1260,13 @@ fn monitor_trace(
     let context_domain_id = number(reply.data, 120)?;
     let context_generation = number(reply.data, 128)?;
     let context_sequence = number(reply.data, 96)?;
+    let version = number(reply.data, 136)?;
+    let timestamp_ms = number(reply.data, 144)?;
+    let tool_id = number(reply.data, 152)?;
+    let errno = number(reply.data, 160)? as i64;
     write!(body, r#","wait_ms":{wait_ms},"primary_pid":{primary_pid},"domain_role":"{role}","context":{{"space":"agent_context_path","pid":{pid},"instance":{instance},"domain_id":{context_domain_id},"generation":{context_generation},"sequence":{context_sequence}"#)
+        .map_err(|_| BUSY)?;
+    write!(body, r#","version":{version},"timestamp_ms":{timestamp_ms},"tool_id":{tool_id},"errno":{errno}"#)
         .map_err(|_| BUSY)?;
     body.write_str("}}}").map_err(|_| BUSY)
 }

@@ -61,6 +61,10 @@ pub(crate) struct MonitorTrace {
     pub instance: u64,
     pub primary_pid: u64,
     pub role: AgentProcessRole,
+    pub context_version: u64,
+    pub context_timestamp_ms: u64,
+    pub context_tool_id: u64,
+    pub context_errno: i64,
     pub wake: crate::agent_loop::BlockedWake,
     pub dispatches_at_query: u64,
     pub file_id: u64,
@@ -548,15 +552,21 @@ pub(crate) fn record_monitor_query(
     use crate::agent::AgentType;
     use crate::agent_runtime_abi::{FILE_CHANGED, HEARTBEAT};
 
-    let (binding, wake, dispatches_at_query) = {
+    let (binding, wake, dispatches_at_query, context_version, node) = {
         let mut pcb = monitor.inner_exclusive_access();
         if !pcb.agent.as_ref().is_some_and(|agent| agent.agent_type == AgentType::Monitor) {
             return;
         }
         let Some(binding) = pcb.agent_domain.clone() else { return };
+        let agent = pcb.agent.as_ref().unwrap();
+        let context_version = agent.context.version;
+        let Ok(node) = agent.context.read_node(&pcb.memory_set, context_sequence) else { return };
+        if node.reserved != crate::agent_runtime_abi::TOOL_CONTEXT_MARKER {
+            return;
+        }
         let Some(runtime) = pcb.agent_loop.as_mut() else { return };
         let Some(wake) = runtime.blocked_wake.take() else { return };
-        (binding, wake, runtime.dispatches)
+        (binding, wake, runtime.dispatches, context_version, node)
     };
     let mut domain = binding.domain.inner.exclusive_access();
     if domain.generation != binding.generation {
@@ -575,6 +585,10 @@ pub(crate) fn record_monitor_query(
         instance: monitor.capability_space.instance(),
         primary_pid,
         role: binding.role,
+        context_version,
+        context_timestamp_ms: node.timestamp,
+        context_tool_id: u64::from(crate::agent_runtime_abi::le_u32(&node.request, 8).unwrap()),
+        context_errno: i64::from(crate::agent_runtime_abi::le_u32(&node.result, 0).unwrap() as i32),
         wake,
         dispatches_at_query,
         file_id,
