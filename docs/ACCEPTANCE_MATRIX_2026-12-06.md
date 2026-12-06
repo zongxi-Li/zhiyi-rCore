@@ -6,13 +6,13 @@
 
 | 组件 | 固定值 |
 | --- | --- |
-| rCore checkout | `main`，`2c887204dbf37ec3628fb50fe674718276af457c` |
+| Guest 构建源码 | rCore `main`，`2c887204dbf37ec3628fb50fe674718276af457c` |
 | rCore origin/main | `b21366e7dd88ea9a8543fef4f75db58e658d0dbe` |
 | 知弈 Host checkout | `master`，`bb6b9276c90ced11aa876b7ac6eb61e07a7e9b9e` |
 | 知弈 origin/master | `ae7e4420e5288874c2a9d0a19d6d5f5baec2f992` |
 | Guest kernel | `os.bin` SHA-256 `28860cc3feac2716187cdf24ca70249cf403ee1b3d5e35a6fa7b5c3d47fc0c48` |
 | 初始 Guest 磁盘 | `pristine.img` SHA-256 `d595161d02b076b6099571a1f4c5c18cbd3f50974f0703db43243597153cd5a8` |
-| Docker image | `zhiyi-rcore-dev:consolidated`, `sha256:f715f75bd2a157ef8e...` |
+| Docker image | `zhiyi-rcore-dev:consolidated`, `sha256:f715f75bd2a157efc17eeaab0f05b5f487e9fdfe57e12d787cdee8c572be3fd6` |
 | Rust / Cargo | `1.100.1` |
 | QEMU | `7.0.0` |
 | Host Python / pytest | `3.14.5` / `8.4.2` |
@@ -58,7 +58,7 @@ python3 os/scripts/agent-phase1-verify.py --mode basic --repeats 3 \
 
 ### 知弈到主干 Guest 的真实调用
 
-证据目录：`C:\Users\LZX\Desktop\kinlin_ai\.tmp-tests\rcore-main-2c88720\host-fresh-session\`。
+证据目录：`os/target/acceptance-20261206-main-2c88720/host-fresh-session/`。
 
 ```powershell
 $env:RCORE_KERNEL_BRIDGE_ENABLED = 'true'
@@ -74,6 +74,8 @@ python -m pytest --rootdir=. -c apps/agentOS/pytest.ini \
 - Worker 只读租约 `FILE_READ`、文件属性/内容组合查询、receipt、读取字节数和 Domain 退出码闭环通过。
 - Monitor 文件变更/心跳 trace、主 PID 与实际执行 PID、Context Path 查询凭证和 stale generation 拒绝通过。
 - AOB 响应丢失后只重放原始 mutation envelope；`request.recorded` 事件和原始 request ID 对应。
+
+该 Host 验收直接经过知弈 `ChatToolCatalog`、真实审批服务和 TCP Guest Bridge，不调用外部模型；现场自然语言选工具仍需人工验收。
 
 知弈侧回归：Python rCore 工具/适配器定向集 `32 passed`；前端 Guest 工作流和执行摘要定向集 `33 passed`；`vue-tsc --noEmit` 通过。
 

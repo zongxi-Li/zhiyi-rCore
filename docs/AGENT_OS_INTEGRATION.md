@@ -30,4 +30,4 @@ python3 os/scripts/agent-phase1-verify.py --mode bench --repeats 3
 
 ## OScode 事件驱动巡检
 
-通过 agent.programs 发现 agent_loop_monitor，并以 monitor 类型创建进程。使用 agent.create 返回的 domain_id 和 generation 查询 agent.loop_trace，event 分别传 file_changed 和 heartbeat。右侧命令与执行显示阻塞等待时长、等待期间的调度计数、实际唤醒原因、巡检查询结果和 Monitor Context Path 序号。使用 domain.info 按 Domain ID 核对退出状态，证据在 Domain 释放前可回读。
+通过 agent.programs 发现 agent_loop_monitor，并以 monitor 类型创建进程。使用 agent.create 返回的 domain_id 和 generation 查询 agent.loop_trace，event 分别传 file_changed 和 heartbeat。程序 fork 的等待进程属于同一 Domain；trace 同时返回创建主 PID、实际执行 PID、instance 和角色。右侧命令与执行显示等待时长、等待期间的调度计数、唤醒原因、查询命中和带 Agent PID/instance/Domain/generation/sequence/version/errno 的 Context Path 凭证。该 Context 是 Monitor 自己的路径，不是 Bridge 的 context.record 空间。使用 domain.info 按 Domain ID 核对退出状态，证据在 Domain 释放前可回读。
