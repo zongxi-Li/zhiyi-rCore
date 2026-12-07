@@ -17,6 +17,9 @@ use user_lib::{
 
 type Outcome<T> = Result<T, isize>;
 
+const PATROL_FILTERS: &[u8] =
+    b"\x01\x00\x06\x00report\x03\x00\x0a\x00inspection\x07\x00\x09\x00scheduler";
+
 fn field(data: &[u8], offset: usize) -> Outcome<u64> {
     le_u64(data, offset).ok_or(-5)
 }
@@ -38,8 +41,7 @@ fn exercise_wake(output: &mut [u8], trigger: u32, file_id: u64) -> Outcome<()> {
     if trigger == FILE_CHANGED {
         assert_eq!(event.source, file_id);
     }
-    let filters = b"\x01\x00\x06\x00report\x03\x00\x0a\x00inspection\x07\x00\x09\x00scheduler";
-    let query = call(output, QUERY_FILE, &[Number(0), Number(2), Bytes(filters)])?;
+    let query = call(output, QUERY_FILE, &[Number(0), Number(2), Bytes(PATROL_FILTERS)])?;
     assert_eq!(field(query.data, 8)?, 1);
     assert_eq!(field(query.data, 16)?, file_id);
     let sequence = query.context_sequence;
@@ -70,7 +72,7 @@ fn exercise_wake(output: &mut [u8], trigger: u32, file_id: u64) -> Outcome<()> {
 }
 
 fn monitor(output: &mut [u8], file_id: u64) -> Outcome<()> {
-    events::watch(event_mask(FILE_CHANGED))?;
+    events::watch_file(file_id as usize)?;
     exercise_wake(output, FILE_CHANGED, file_id)?;
     events::unwatch(event_mask(FILE_CHANGED))?;
     events::watch(event_mask(HEARTBEAT))?;
@@ -79,7 +81,12 @@ fn monitor(output: &mut [u8], file_id: u64) -> Outcome<()> {
     events::heartbeat_stop()
 }
 
-fn trigger_file_write(output: &mut [u8], pid: usize, file_id: u64) -> Outcome<()> {
+fn trigger_file_write(
+    output: &mut [u8],
+    pid: usize,
+    file_id: u64,
+    other_file: u64,
+) -> Outcome<()> {
     let deadline = get_time() + 2000;
     let mut info = AgentInfo::default();
     loop {
@@ -95,16 +102,31 @@ fn trigger_file_write(output: &mut [u8], pid: usize, file_id: u64) -> Outcome<()
         }
         sleep(10);
     }
-    // Keep the Monitor blocked for multiple timer ticks before causing a file event.
-    sleep(30);
-    let status = sys_agent_info(pid, &mut info);
-    if status < 0 {
-        return Err(status);
+    // A write to a different file in the same domain must leave the watcher asleep.
+    call(output, FS_WRITE, &[Number(other_file), Number(0), Bytes(b"unrelated change")])?;
+    let before = field(call(output, GET_RESOURCE_USAGE, &[])?.data, 48)?;
+    let started = get_time();
+    // Compare the watch with a 10 ms polling loop over the same idle window.
+    for _ in 0..3 {
+        sleep(10);
+        let query = call(output, QUERY_FILE, &[Number(0), Number(2), Bytes(PATROL_FILTERS)])?;
+        assert_eq!(field(query.data, 8)?, 0);
+        let status = sys_agent_info(pid, &mut info);
+        if status < 0 {
+            return Err(status);
+        }
+        if info.loop_state != 3 {
+            return Err(-5);
+        }
     }
-    if info.loop_state != 3 {
-        return Err(-5);
-    }
-    println!("LOOP_WAITING file_changed pid={}", pid);
+    let after = field(call(output, GET_RESOURCE_USAGE, &[])?.data, 48)?;
+    let dispatches = after.saturating_sub(before);
+    assert!(dispatches >= 3);
+    println!(
+        "LOOP_IDLE_COMPARE window_ms={} polls=3 poll_dispatches={} unrelated_file_ignored=true",
+        get_time().saturating_sub(started),
+        dispatches
+    );
     call(
         output,
         FS_WRITE,
@@ -124,6 +146,8 @@ fn run() -> Outcome<()> {
             &[Number(file_id), Number(u64::from(key)), Bytes(value)],
         )?;
     }
+    let other = call(&mut output, FS_CREATE, &[Text("loop_unrelated")])?;
+    let other_file = field(other.data, 0)?;
     let pid = fork();
     if pid < 0 {
         return Err(pid);
@@ -131,7 +155,7 @@ fn run() -> Outcome<()> {
     if pid == 0 {
         return monitor(&mut output, file_id);
     }
-    let result = trigger_file_write(&mut output, pid as usize, file_id);
+    let result = trigger_file_write(&mut output, pid as usize, file_id, other_file);
     if result.is_err() {
         let _ = kill(pid as usize, 1 << 9);
     }

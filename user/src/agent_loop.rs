@@ -14,6 +14,14 @@ pub fn heartbeat_stop() -> Result<(), isize> {
 pub fn watch(mask: u32) -> Result<(), isize> {
     call(SYSCALL_AGENT_WATCH, mask as usize, 0)
 }
+/// Subscribe to changes of one protected file in the current AgentDomain.
+pub fn watch_file(file_id: usize) -> Result<(), isize> {
+    if file_id == 0 {
+        return Err(-22);
+    }
+    call(SYSCALL_AGENT_WATCH, event_mask(FILE_CHANGED) as usize, file_id)
+}
+
 pub fn unwatch(mask: u32) -> Result<(), isize> {
     call(SYSCALL_AGENT_UNWATCH, mask as usize, 0)
 }

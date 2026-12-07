@@ -38,3 +38,15 @@ agent_demo loop 启动 Monitor 程序。子进程先只订阅文件变更。父�
 `READ_MONITOR_TRACE`（ID 8）保持 104 字节（13 个 little-endian u64 字段）。`READ_MONITOR_TRACE_CONTEXT`（ID 9）返回 168 字节并保留前 13 个字段。两个工具描述符的最大结果长度分别为 104 和 168 字节。扩展记录的字段按顺序为执行 PID、instance、event kind、source、waiting since、event timestamp、dispatches at wait、dispatches at wake、wakeups、dispatches at query、file ID、match count、Context sequence、primary PID、Domain role、Domain ID、generation、Context version、Context timestamp、Tool ID 和 errno。
 
 2026-12-06 主干 QEMU 验收重复 3 轮。每轮同时运行两个 Monitor Domain；文件变更和心跳等待期间 dispatch 均不增长，唤醒后才增加。新鲜 OScode Guest 实测 Domain #4 的主 PID #4 fork 执行 PID #5（instance #6）；file_changed 等待 40 ms、dispatch 1->1、Context Path #5、version 6，heartbeat 等待 109 ms、dispatch 2->2、Context Path #8、version 9。两条 Context 节点均为 `query_file` / errno 0，均命中文件 #2。Host 的原始 JSON 回执保存在验收矩阵所列 evidence 目录。
+
+### File-specific monitoring and comparison
+
+`agent_loop::watch_file(file_id)` subscribes to one protected file in the caller's AgentDomain. The kernel filters unrelated file IDs before enqueueing or waking the Agent. The existing event-mask API still accepts an unfiltered subscription.
+
+`agent_loop_monitor` updates an unrelated file while the Monitor is blocked, then runs three timed queries as a polling baseline. It asserts that the Monitor remains blocked after every query. The final target write wakes the Monitor; compare `LOOP_IDLE_COMPARE` with the dispatch counters in `agent.loop_trace`.
+
+### 通过知弈监视已有文件
+
+在知弈的 Agent 文件面板选中文件并启动巡检。Bridge 核验受保护文件的访问权限，在同一个 AgentDomain 内派生监视进程。监视进程通过 `watch_file` 指定文件 ID，并通过 `wait` 在 Guest 内阻塞。知弈短轮询 `watch.status`，只读取巡检状态。
+
+每个 Bridge 会话同时运行一个单次巡检。收到目标变更后，监视进程回报文件 ID、事件版本、进程实例及等待前和恢复后的调度计数。其他文件的变更由内核过滤。巡检可以取消，重新启动可等待下一次变更。

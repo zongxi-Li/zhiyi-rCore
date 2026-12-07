@@ -43,6 +43,7 @@ pub(crate) struct BlockedWake {
 
 pub struct Runtime {
     mask: u32,
+    watched_file: u64,
     events: VecDeque<AgentEvent>,
     inbox: VecDeque<Message>,
     waiter: Option<Weak<TaskControlBlock>>,
@@ -59,6 +60,7 @@ impl Runtime {
     pub const fn new() -> Self {
         Self {
             mask: 0,
+            watched_file: 0,
             events: VecDeque::new(),
             inbox: VecDeque::new(),
             waiter: None,
@@ -75,6 +77,9 @@ impl Runtime {
 
     fn publish(&mut self, ev: AgentEvent) {
         if self.mask & event_mask(ev.kind) == 0 {
+            return;
+        }
+        if ev.kind == FILE_CHANGED && self.watched_file != 0 && ev.source != self.watched_file {
             return;
         }
         if self.events.len() == EVENTS {
@@ -250,7 +255,7 @@ fn call(id: usize, arg: usize, extra: usize) -> Outcome {
         }
         return wait(&process, &principal, out);
     }
-    if extra != 0 {
+    if extra != 0 && (id != SYSCALL_AGENT_WATCH || arg & event_mask(FILE_CHANGED) as usize == 0) {
         return Err(EINVAL);
     }
     let mut inner = process.inner_exclusive_access();
@@ -278,6 +283,12 @@ fn call(id: usize, arg: usize, extra: usize) -> Outcome {
                 .map_err(|_| ENOMEM)?;
             let new = arg as u32 & !runtime.mask;
             runtime.mask |= arg as u32;
+            if arg as u32 & event_mask(FILE_CHANGED) != 0 {
+                runtime.watched_file = extra as u64;
+                runtime.events.retain(|event| {
+                    event.kind != FILE_CHANGED || extra == 0 || event.source == extra as u64
+                });
+            }
             if new & event_mask(MESSAGE_RECEIVED) != 0 && !runtime.inbox.is_empty() {
                 runtime.publish(event(
                     MESSAGE_RECEIVED,
