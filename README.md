@@ -1,345 +1,159 @@
-# rCore-Tutorial-v3
+<p align="center">
+  <img src="docs/assets/wreath-logo.webp" width="192" alt="知弈花环标志">
+</p>
 
-## 知弈 AgentOS
+<h1 align="center">知弈 rCore</h1>
 
-知弈 AgentOS 是运行在 QEMU RV64 上的 rCore 扩展。Guest Agent 可以调用内核工具、查询带属性的文件、通过消息协作，并在没有工作时阻塞等待。仓库自带两个确定性演示，无需模型账号或 API 密钥。
+<p align="center">
+  <strong>面向 Agent 的 RISC-V 教学操作系统扩展</strong><br>
+  Agent 在 QEMU Guest 内运行，通过结构化接口使用内核管理的进程、文件、上下文与事件。
+</p>
 
-### 第一次运行
+<p align="center">
+  <img src="https://img.shields.io/badge/Kernel-rCore-6658dc?style=for-the-badge" alt="Kernel rCore">
+  <img src="https://img.shields.io/badge/Platform-RISC--V%2064-1565c0?style=for-the-badge" alt="Platform RISC-V 64">
+  <a href="#验收与实验"><img src="https://img.shields.io/badge/Verification-QEMU-168354?style=for-the-badge" alt="Verification QEMU"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-0078ae?style=for-the-badge" alt="License GNU GPL v3"></a>
+</p>
 
-在已有开发容器或安装了 Rust stable、RV64 目标、cargo-binutils、GNU Make 和 QEMU 7+ 的环境中，进入仓库根目录：
+<p align="center">
+  <img src="https://img.shields.io/badge/Rust-stable-994b30?style=flat-square&amp;logo=rust" alt="Rust stable">
+  <img src="https://img.shields.io/badge/QEMU-7%2B-bf590e?style=flat-square" alt="QEMU 7+">
+  <a href="#接入知弈"><img src="https://img.shields.io/badge/Bridge-AOB%20RPC%20v1-176d86?style=flat-square" alt="Bridge AOB RPC v1"></a>
+  <a href="#内核机制"><img src="https://img.shields.io/badge/Access-Capability-8445a8?style=flat-square" alt="Access via Capability"></a>
+</p>
 
-```bash
-make -C os run
-```
+<p align="center">
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#内核机制">内核机制</a> ·
+  <a href="#系统架构">系统架构</a> ·
+  <a href="#接入知弈">接入知弈</a> ·
+  <a href="#验收与实验">验收与实验</a> ·
+  <a href="#文档">文档</a>
+</p>
 
-等串口出现 `Rust user shell` 和 `>>`，在 **Guest shell** 里输入：
+知弈 rCore 基于 rCore-Tutorial-v3，在 RISC-V 64 位 Guest 中为 Agent 增加进程身份、结构化工具调用、受配额约束的记忆路径、按属性查找文件以及事件驱动的等待。Guest 用户程序负责选择工具和制定任务策略，内核负责权限、配额、调度和操作记录。项目对应教学操作系统赛题中的 Agent-OS 内核扩展，提供可离线运行的 Guest 程序和可复现的性能对照。
 
-```text
-agent_demo monitor
-agent_demo knowledge
-```
+## 快速开始
 
-| 命令 | 预期输出 |
+需要 Linux 或 WSL2、Rustup、GNU Make 和 `qemu-system-riscv64` 7.0 或更新版本。Python 3 用于自动验收和开发时热重载。仓库的 `rust-toolchain.toml` 声明 Rust stable、RV64 编译目标和所需组件，Makefile 会按需准备工具链组件和 `cargo-binutils`。
+
+~~~sh
+git clone https://github.com/zongxi-Li/zhiyi-rCore.git
+cd zhiyi-rCore
+make -C os run QEMU_FORWARD=
+~~~
+
+看到 `Rust user shell` 和 `>>` 后，在 **Guest Shell** 中输入程序名。以下演示可以独立运行，无需模型账号或 API 密钥。
+
+| Guest 命令 | 观察什么 |
 | --- | --- |
-| `agent_demo monitor` | `Monitor worker` 收到消息，`Monitor` 打印巡检和心跳。 |
-| `agent_demo knowledge` | `Explorer` 查到文件，`Worker` 处理内容，`Auditor` 读回报告，`Coordinator` 汇总。 |
+| `agent_demo knowledge` | Explorer 通过属性和内容关键词查找文件，Worker 读取并处理内容，Auditor 回读报告，Coordinator 汇总结果。 |
+| `agent_demo loop` | Monitor 等待指定文件的变更并接收心跳。关注 `LOOP_IDLE_COMPARE`、`LOOP_TRACE file_changed` 与 `LOOP_TRACE heartbeat`。 |
+| `agent_demo lease` | 跨 Domain Worker 通过限时只读授权读取文件。比较有效读取、写入拒绝和到期拒绝。 |
 
-两套演示结束时都应显示 `exit=0 domain_release=0`。这些是预期验收标志。
+每个演示正常结束时，检查 `exit=0 domain_release=0`。日常开发可以使用 `make -C os watch` 自动构建和重启。`run` 会重新打包文件系统，`watch` 使用临时磁盘，需要复用同一份磁盘时使用 `make -C os run-existing`。
 
-### 日常开发和测试
+## 内核机制
 
-| 目的 | 在宿主机执行 |
+| 机制 | rCore 内核承担的职责 |
 | --- | --- |
-| 已经构建过，启动同一镜像 | `make -C os run-existing` |
-| 保存源码后自动构建并重启 | `make -C os watch` |
-| 跑 Agent、Capability、Context Path 等既有回归 | `python3 os/scripts/agent-phase1-verify.py --mode all --repeats 1` |
+| **Agent 进程与 AgentDomain** | 管理进程身份、实例、Domain 代次、Context 映射及终态回收。 |
+| **结构化工具调用** | 内核注册工具并校验请求参数，返回结构化结果、错误码和 Context Path 序号。 |
+| **Context Path 与 Working Context** | 内核维护受配额约束的审计路径、版本、回溯和 FIFO。Guest 用户态可直接读取路径映射，并在独立可写的 Working Context 中管理缓存。 |
+| **受保护文件与 Capability** | 文件支持属性与有界内容摘要查询。租约和撤销由内核检查，授权绑定具体文件及 Agent 实例。 |
+| **Agent Loop 与 IPC** | 心跳、消息和指定文件变更可以唤醒阻塞中的 Agent。普通和优先就绪队列均有任务时交替调度。 |
+| **内核执行凭证** | 关联进程实例、Domain 代次、文件版本、工具记录和唤醒轨迹，支持按授权范围核查实际操作。 |
 
-监听模式需要 Python 3。编译失败时，上一版 Guest 继续运行；修改后保存即可再试。普通监听模式按 `Ctrl+a`，再按 `x` 退出。`watch` 使用临时磁盘，每次重启会清空其中的 Guest 数据；测试持久性时应使用 `run-existing`，因为 `run` 会重新打包磁盘镜像。编辑器若还显示旧的目标诊断，在 VS Code 执行 `Rust Analyzer: Restart server`。
+## 系统架构
 
-### 从宿主机调用 Bridge
+```mermaid
+flowchart TB
+    HOST["Windows 宿主 · 知弈 OScode<br/>聊天、审批、模型交互与结果展示"]
 
-```bash
-make -C os watch OSCODE=1
+    subgraph VM["QEMU · RISC-V 64 Guest"]
+        subgraph USER["Guest 用户态"]
+            BRIDGE["AOB Bridge<br/>请求解析与结果回传"]
+            SHELL["Guest Shell<br/>命令执行"]
+            AGENT["Guest Agent<br/>任务策略与 Working Context"]
+            BRIDGE <-->|"Guest 管道"| SHELL
+        end
+
+        subgraph KERNEL["rCore 内核态"]
+            ABI["系统调用与结构化工具入口"]
+            PROC["进程与调度<br/>AgentDomain、IPC、事件等待与唤醒"]
+            DATA["文件与权限<br/>Easy-FS、属性索引、Capability"]
+            CTX["上下文与凭证<br/>Context Path、配额、操作记录"]
+            ABI --> PROC
+            ABI --> DATA
+            ABI --> CTX
+        end
+
+        BRIDGE <-->|"工具请求与回执"| ABI
+        SHELL -->|"进程与文件系统调用"| ABI
+        AGENT <-->|"工具结果与事件通知"| ABI
+    end
+
+    HOST <-->|"AOB RPC v1 · TCP 串口"| BRIDGE
+
+    classDef host fill:#e0eaff,stroke:#4667a6,color:#142943,stroke-width:2px
+    classDef guest fill:#dff3ec,stroke:#327e69,color:#123d33,stroke-width:1.5px
+    classDef api fill:#fff0d2,stroke:#a8681b,color:#4a2c06,stroke-width:2px
+    classDef kernel fill:#efe6fa,stroke:#76559c,color:#302046,stroke-width:1.5px
+    class HOST host
+    class BRIDGE,SHELL,AGENT guest
+    class ABI api
+    class PROC,DATA,CTX kernel
+    style VM fill:#f3f6fb,stroke:#77859a,color:#23354e
+    style USER fill:#edf8f3,stroke:#71a08e,color:#163e33
+    style KERNEL fill:#f7f1fb,stroke:#a78abf,color:#39264e
 ```
 
-另开宿主终端运行 `nc 127.0.0.1 4322`，按 [Bridge 联调示例](docs/bridge/GUEST_BRIDGE_IMPLEMENTATION.md) 发送 `system.hello`、`agent.bind`，再用 `tool.list` 或 `tool.call`。QEMU 重启后重新连接并握手。非监听方式 `make -C os run OSCODE=1` 默认使用端口 `4321`。Bridge 无需外部模型；如需接入模型，调用和密钥应留在宿主侧。
+知弈宿主侧的 ACG 负责语义规划和工作流编排，rCore 提供 Guest Agent 的操作系统机制。Guest Shell、文件读写和本仓库的演示程序都在 Guest 中执行。详细的信任边界、内存映射和内核接口见架构文档。[AgentOS 内核架构](docs/AGENT_OS_ARCHITECTURE.md)
 
-[使用与集成](docs/AGENT_OS_INTEGRATION.md) · [人工验收矩阵](docs/FINAL_ACCEPTANCE.md) · [架构](docs/AGENT_OS_ARCHITECTURE.md) · [工具 ABI](docs/KERNEL_TOOL_RUNTIME.md)
+## 接入知弈
 
-## 上游 rCore 教程资料
+在 rCore 仓库根目录启动专用的 AOB Bridge 模式：
 
-rCore-Tutorial version 3.6. See the [Documentation in Chinese](https://rcore-os.github.io/rCore-Tutorial-Book-v3/).
+~~~sh
+make -C os run OSCODE=1 QEMU_FORWARD=
+~~~
 
-rCore-Tutorial API Docs.  See the [API Docs of Ten OSes ](#OS-API-DOCS)
+Bridge 模式默认在 QEMU 所在环境监听 `127.0.0.1:4321`，监听开发模式 `make -C os watch OSCODE=1` 默认使用 `4322`。将知弈的 `RCORE_KERNEL_BRIDGE_ENABLED` 设为 `true`，并按实际可访问的地址设置 `RCORE_KERNEL_BRIDGE_HOST` 和 `RCORE_KERNEL_BRIDGE_PORT`。在知弈 OScode 选择 **rCore Guest**。若从另一环境访问，例如 Windows 到容器，请按集成文档配置本地端口映射。
 
-If you don't know  Rust Language and try to learn it, please visit [Rust Learning Resources](https://github.com/rcore-os/rCore/wiki/study-resource-of-system-programming-in-RUST)
+也可以在 QEMU 所在环境使用 `nc 127.0.0.1 4321`，按协议依次执行 `system.hello` 和 `agent.bind`。一个 Guest 启动周期绑定一个 AOB Session。重启后重新握手和绑定。模型 API 与密钥由宿主运行时管理。[知弈 AgentOS](https://github.com/zongxi-Li/zhiyi-AgentOS-2026) · [运行与集成](docs/AGENT_OS_INTEGRATION.md) · [AOB 协议与联调示例](docs/bridge/GUEST_BRIDGE_IMPLEMENTATION.md)
 
-Official QQ group number: 735045051
+## 验收与实验
 
-## news
-- 23/06/2022: Version 3.6.0 is on the way! Now we directly update the code on chX branches, please periodically check if there are any updates.
+先运行结构化工具和 Context Path 定向回归。命令在宿主终端执行，脚本自动启动 QEMU 并保存日志。
 
-## Overview
+~~~sh
+python3 os/scripts/agent-phase1-verify.py --mode foundation --repeats 3
+python3 os/scripts/agent-phase1-verify.py --mode context --repeats 3
+~~~
 
-This project aims to show how to write an **Unix-like OS** running on **RISC-V** platforms **from scratch** in **[Rust](https://www.rust-lang.org/)** for **beginners** without any background knowledge about **computer architectures, assembly languages or operating systems**.
+| 实验 | QEMU 实测结果 | 条件 |
+| --- | --- | --- |
+| 文件属性索引 | 内核全量扫描 **0.650 ms**，索引查询 **0.075 ms** | 1,024 个文件，命中 1 条，完整查询的中位数 |
+| Context Path 读取 | 按序号查询 **36.45 μs/节点**，直接读取稳定映射 **0.34 μs/节点** | 128 节点，计时期间路径无写入 |
+| 按文件唤醒 | 用户态集中分发 **2.48 次调度/报告**，内核按文件过滤 **1.08 次/报告** | 16 个巡检 Agent，每批 20 次额外写入 |
+| 文件 Capability | 同一进程持只读句柄读取的配对开销中位数 **+1.95 μs/次** | 同一文件、同一工具，每组各 1,024 次读取，共 12 对 |
+| 结构化 IPC | 等待队列管道 **1.00 次调度/消息、P95 4 ms**，Agent IPC **1.02 次/消息、P95 5 ms** | 16 个接收 Agent，同域、有间隔的点对点消息 |
 
-## Features
+管理员综合演示的实验程序通过文件事件和心跳触发巡检，每轮完成系统查询、文件检索、报告写入及上一轮上下文回读。独立启动 3 次，共 18 轮全部通过。实验程序、原始日志、数据和边界随知弈仓库归档。[六项赛题验收与完整实验](https://github.com/zongxi-Li/zhiyi-AgentOS-2026/blob/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/README.md)
 
-* Platform supported: `qemu-system-riscv64` simulator or dev boards based on [Kendryte K210 SoC](https://canaan.io/product/kendryteai) such as [Maix Dock](https://www.seeedstudio.com/Sipeed-MAIX-Dock-p-4815.html)
-* OS
-  * concurrency of multiple processes each of which contains mutiple native threads
-  * preemptive scheduling(Round-Robin algorithm)
-  * dynamic memory management in kernel
-  * virtual memory
-  * a simple file system with a block cache
-  * an interactive shell in the userspace
-* **only 4K+ LoC**
-* [A detailed documentation in Chinese](https://rcore-os.github.io/rCore-Tutorial-Book-v3/) in spite of the lack of comments in the code(English version is not available at present)
+当前主线的 Bridge 集成验收曾出现授权创建无应答、后续对账超时，以及监视恢复调度计数偶发波动。内核独立实验与宿主集成验收使用各自的测试入口。Loop 回归脚本仍匹配旧日志标记时，可依照实验记录核对新旧标记并单独复测。[验收矩阵](docs/ACCEPTANCE_MATRIX_2026-12-06.md)
 
-## Prerequisites
+## 文档
 
-### Install Rust
+| 主题 | 入口 |
+| --- | --- |
+| 架构与安全边界 | [内核架构](docs/AGENT_OS_ARCHITECTURE.md) · [安全模型](docs/AGENT_SECURITY_MODEL.md) |
+| 进程与上下文 | [AgentDomain](docs/AGENT_DOMAIN_PHASE2.md) · [Context 地址空间](docs/AGENT_CONTEXT_DESIGN.md) · [Context Path](docs/CONTEXT_PATH_DESIGN.md) |
+| 工具与文件 | [结构化工具 ABI](docs/KERNEL_TOOL_RUNTIME.md) · [Agent 文件系统](docs/AGENT_FILE_SYSTEM.md) · [Capability](docs/AGENT_CAPABILITY_P3.md) |
+| 事件与调度 | [Agent Loop、IPC 与优先级](docs/AGENT_LOOP_RUNTIME.md) |
+| 开发入口 | [内核源码](os/src/) · [用户态程序](user/src/bin/) · [共享 ABI](abi/) · [开发容器](Dockerfile) |
 
-See [official guide](https://www.rust-lang.org/tools/install).
+## 许可证与致谢
 
-Install some tools:
-
-```sh
-$ rustup target add riscv64gc-unknown-none-elf
-$ cargo install cargo-binutils --vers =0.3.3
-$ rustup component add llvm-tools-preview
-$ rustup component add rust-src
-```
-
-### Install Qemu
-
-Here we manually compile and install Qemu 7.0.0. For example, on Ubuntu 18.04:
-
-```sh
-# install dependency packages
-$ sudo apt install autoconf automake autotools-dev curl libmpc-dev libmpfr-dev libgmp-dev \
-              gawk build-essential bison flex texinfo gperf libtool patchutils bc \
-              zlib1g-dev libexpat-dev pkg-config  libglib2.0-dev libpixman-1-dev git tmux python3 python3-pip
-# download Qemu source code
-$ wget https://download.qemu.org/qemu-7.0.0.tar.xz
-# extract to qemu-7.0.0/
-$ tar xvJf qemu-7.0.0.tar.xz
-$ cd qemu-7.0.0
-# build
-$ ./configure --target-list=riscv64-softmmu,riscv64-linux-user
-$ make -j$(nproc)
-```
-
-Then, add following contents to `~/.bashrc`(please adjust these paths according to your environment):
-
-```
-export PATH=$PATH:/home/shinbokuow/Downloads/built/qemu-7.0.0
-export PATH=$PATH:/home/shinbokuow/Downloads/built/qemu-7.0.0/riscv64-softmmu
-export PATH=$PATH:/home/shinbokuow/Downloads/built/qemu-7.0.0/riscv64-linux-user
-```
-
-Finally, update the current shell:
-
-```sh
-$ source ~/.bashrc
-```
-
-Now we can check the version of Qemu:
-
-```sh
-$ qemu-system-riscv64 --version
-QEMU emulator version 7.0.0
-Copyright (c) 2003-2020 Fabrice Bellard and the QEMU Project developers
-```
-
-### Install RISC-V GNU Embedded Toolchain(including GDB)
-
-Download the compressed file according to your platform From [Sifive website](https://www.sifive.com/software)(Ctrl+F 'toolchain').
-
-Extract it and append the location of the 'bin' directory under its root directory to `$PATH`.
-
-For example, we can check the version of GDB:
-
-```sh
-$ riscv64-unknown-elf-gdb --version
-GNU gdb (SiFive GDB-Metal 10.1.0-2020.12.7) 10.1
-Copyright (C) 2020 Free Software Foundation, Inc.
-License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
-This is free software: you are free to change and redistribute it.
-There is NO WARRANTY, to the extent permitted by law.
-```
-
-### Install serial tools(Optional, if you want to run on K210)
-
-```sh
-$ pip3 install pyserial
-$ sudo apt install python3-serial
-```
-
-## Run our project
-
-### Qemu
-
-```sh
-$ git clone https://github.com/rcore-os/rCore-Tutorial-v3.git
-$ cd rCore-Tutorial-v3/os
-$ make run
-```
-
-After outputing some debug messages, the kernel lists all the applications available and enter the user shell:
-
-```
-/**** APPS ****
-mpsc_sem
-usertests
-pipetest
-forktest2
-cat
-initproc
-race_adder_loop
-threads_arg
-race_adder_mutex_spin
-race_adder_mutex_blocking
-forktree
-user_shell
-huge_write
-race_adder
-race_adder_atomic
-threads
-stack_overflow
-filetest_simple
-forktest_simple
-cmdline_args
-run_pipe_test
-forktest
-matrix
-exit
-fantastic_text
-sleep_simple
-yield
-hello_world
-pipe_large_test
-sleep
-phil_din_mutex
-**************/
-Rust user shell
->> 
-```
-
-You can run any application except for `initproc` and `user_shell` itself. To run an application, just input its filename and hit enter. `usertests` can run a bunch of applications, thus it is recommended.
-
-Type `Ctrl+a` then `x` to exit Qemu.
-
-### K210
-
-Before chapter 6, you do not need a SD card:
-
-```sh
-$ git clone https://github.com/rcore-os/rCore-Tutorial-v3.git
-$ cd rCore-Tutorial-v3/os
-$ make run BOARD=k210
-```
-
-From chapter 6, before running the kernel, we should insert a SD card into PC and manually write the filesystem image to it:
-
-```sh
-$ cd rCore-Tutorial-v3/os
-$ make sdcard
-```
-
-By default it will overwrite the device `/dev/sdb` which is the SD card, but you can provide another location. For example, `make sdcard SDCARD=/dev/sdc`.
-
-After that, remove the SD card from PC and insert it to the slot of K210. Connect the K210 to PC and then:
-
-```sh
-$ git clone https://github.com/rcore-os/rCore-Tutorial-v3.git
-$ cd rCore-Tutorial-v3/os
-$ make run BOARD=k210
-```
-
-Type `Ctrl+]` to disconnect from K210.
-
-
-## Show runtime debug info of OS kernel version
-The branch of ch9-log contains a lot of debug info. You could try to run rcore tutorial 
-for understand the internal behavior of os kernel.
-
-```sh
-$ git clone https://github.com/rcore-os/rCore-Tutorial-v3.git
-$ cd rCore-Tutorial-v3/os
-$ git checkout ch9-log
-$ make run
-......
-[rustsbi] RustSBI version 0.2.0-alpha.10, adapting to RISC-V SBI v0.3
-.______       __    __      _______.___________.  _______..______   __
-|   _  \     |  |  |  |    /       |           | /       ||   _  \ |  |
-|  |_)  |    |  |  |  |   |   (----`---|  |----`|   (----`|  |_)  ||  |
-|      /     |  |  |  |    \   \       |  |      \   \    |   _  < |  |
-|  |\  \----.|  `--'  |.----)   |      |  |  .----)   |   |  |_)  ||  |
-| _| `._____| \______/ |_______/       |__|  |_______/    |______/ |__|
-
-[rustsbi] Implementation: RustSBI-QEMU Version 0.0.2
-[rustsbi-dtb] Hart count: cluster0 with 1 cores
-[rustsbi] misa: RV64ACDFIMSU
-[rustsbi] mideleg: ssoft, stimer, sext (0x222)
-[rustsbi] medeleg: ima, ia, bkpt, la, sa, uecall, ipage, lpage, spage (0xb1ab)
-[rustsbi] pmp0: 0x10000000 ..= 0x10001fff (rw-)
-[rustsbi] pmp1: 0x2000000 ..= 0x200ffff (rw-)
-[rustsbi] pmp2: 0xc000000 ..= 0xc3fffff (rw-)
-[rustsbi] pmp3: 0x80000000 ..= 0x8fffffff (rwx)
-[rustsbi] enter supervisor 0x80200000
-[KERN] rust_main() begin
-[KERN] clear_bss() begin
-[KERN] clear_bss() end
-[KERN] mm::init() begin
-[KERN] mm::init_heap() begin
-[KERN] mm::init_heap() end
-[KERN] mm::init_frame_allocator() begin
-[KERN] mm::frame_allocator::lazy_static!FRAME_ALLOCATOR begin
-......
-```
-
-## Rustdoc
-
-Currently it can only help you view the code since only a tiny part of the code has been documented.
-
-You can open a doc html of `os` using `cargo doc --no-deps --open` under `os` directory.
-
-### OS-API-DOCS
-The API Docs for Ten OS
-1. [Lib-OS API doc](https://learningos.github.io/rCore-Tutorial-v3/ch1/os/index.html)
-1. [Batch-OS API doc](https://learningos.github.io/rCore-Tutorial-v3/ch2/os/index.html)
-1. [MultiProg-OS API doc](https://learningos.github.io/rCore-Tutorial-v3/ch3-coop/os/index.html)
-1. [TimeSharing-OS API doc](https://learningos.github.io/rCore-Tutorial-v3/ch3/os/index.html)
-1. [AddrSpace-OS API doc](https://learningos.github.io/rCore-Tutorial-v3/ch4/os/index.html)
-1. [Process-OS API doc](https://learningos.github.io/rCore-Tutorial-v3/ch5/os/index.html)
-1. [FileSystem-OS API doc](https://learningos.github.io/rCore-Tutorial-v3/ch6/os/index.html)
-1. [IPC-OS API doc](https://learningos.github.io/rCore-Tutorial-v3/ch7/os/index.html)
-1. [SyncMutex-OS API doc](https://learningos.github.io/rCore-Tutorial-v3/ch8/os/index.html)
-1. [IODevice-OS API doc](https://learningos.github.io/rCore-Tutorial-v3/ch9/os/index.html)
-
-## Working in progress
-
-Our first release 3.6.0 (chapter 1-9) has been published, and we are still working on it.
-
-* chapter 9: need more descripts about different I/O devices
-
-Here are the updates since 3.5.0:
-
-### Completed
-
-* [x] automatically clean up and rebuild before running our project on a different platform
-* [x] fix `power` series application in early chapters, now you can find modulus in the output
-* [x] use `UPSafeCell` instead of `RefCell` or `spin::Mutex` in order to access static data structures and adjust its API so that it cannot be borrowed twice at a time(mention `& .exclusive_access().task[0]` in `run_first_task`)
-* [x] move `TaskContext` into `TaskControlBlock` instead of restoring it in place on kernel stack(since ch3), eliminating annoying `task_cx_ptr2`
-* [x] replace `llvm_asm!` with `asm!`
-* [x] expand the fs image size generated by `rcore-fs-fuse` to 128MiB
-* [x] add a new test named `huge_write` which evaluates the fs performance(qemu\~500KiB/s k210\~50KiB/s)
-* [x] flush all block cache to disk after a fs transaction which involves write operation
-* [x] replace `spin::Mutex` with `UPSafeCell` before SMP chapter
-* [x] add codes for a new chapter about synchronization & mutual exclusion(uniprocessor only)
-* [x] bug fix: we should call `find_pte` rather than `find_pte_create` in `PageTable::unmap`
-* [x] clarify: "check validity of level-3 pte in `find_pte` instead of checking it outside this function" should not be a bug
-* [x] code of chapter 8: synchronization on a uniprocessor
-* [x] switch the code of chapter 6 and chapter 7
-* [x] support signal mechanism in chapter 7/8(only works for apps with a single thread)
-* [x] Add boards/ directory and support rustdoc, for example you can use `cargo doc --no-deps --open` to view the documentation of a crate
-* [x] code of chapter 9: device drivers based on interrupts, including UART, block, keyboard, mouse, gpu devices
-* [x] add CI autotest and doc in github 
-### Todo(High priority)
-
-* [ ] review documentation, current progress: 8/9
-* [ ] use old fs image optionally, do not always rebuild the image
-* [ ] shell functionality improvement(to be continued...)
-* [ ] give every non-zero process exit code an unique and clear error type
-* [ ] effective error handling of mm module
-* [ ] add more os functions for understanding os conecpts and principles
-### Todo(Low priority)
-
-* [ ] rewrite practice doc and remove some inproper questions
-* [ ] provide smooth debug experience at a Rust source code level
-* [ ] format the code using official tools
-
-### Crates
-
-We will add them later.
+本仓库使用 [GNU GPL v3](LICENSE)。项目基于 [rCore-Tutorial-v3](https://github.com/rcore-os/rCore-Tutorial-v3)，感谢 rCore 社区提供教学内核、章节代码和教程。[rCore-Tutorial 中文教程](https://rcore-os.github.io/rCore-Tutorial-Book-v3/)
