@@ -9,7 +9,7 @@ mod methods;
 
 use core::{fmt::Write, str};
 use json::{Document, Json, Kind, Text, quote};
-use methods::{Body, Error, INVALID_PARAMS, Method};
+use methods::{Body, Error, FileWatch, GuestTerminal, INVALID_PARAMS, Method};
 use user_lib::{read, waitpid_nb, write};
 
 const PREFIX: &str = "@@AOB/1 ";
@@ -301,6 +301,9 @@ struct Bridge {
     binding: Session,
     seq: u64,
     cache: Cache,
+    terminal: Option<GuestTerminal>,
+    shell: Option<GuestTerminal>,
+    watch: Option<FileWatch>,
     wire: Text<{ FRAME_MAX + 1 }>,
 }
 
@@ -311,6 +314,9 @@ impl Bridge {
             binding: Session::new(),
             seq: 0,
             cache: Cache::new(),
+            terminal: None,
+            shell: None,
+            watch: None,
             wire: Text::new(),
         }
     }
@@ -426,7 +432,7 @@ impl Bridge {
                     .method
                     .as_ref()
                     .map_err(|&error| error)
-                    .and_then(|method| method.invoke(boot_id, &mut entry.body));
+                    .and_then(|method| method.invoke(boot_id, &mut entry.body, &mut self.terminal, &mut self.shell, &mut self.watch));
                 index
             }
             Err(error) => {
@@ -538,7 +544,18 @@ fn main(_argc: usize, args: &[&str]) -> i32 {
             }
             // Reap completed children without blocking the RPC loop.
             let mut code = 0;
-            while waitpid_nb(usize::MAX, &mut code) >= 0 {}
+            loop {
+                let pid = waitpid_nb(usize::MAX, &mut code);
+                if pid < 0 {
+                    break;
+                }
+                if let Some(shell) = bridge.shell.as_mut() {
+                    shell.observe_exit(pid as usize, code);
+                }
+                if let Some(watch) = bridge.watch.as_mut() {
+                    watch.observe_exit(pid as usize, code);
+                }
+            }
         }
     }
     0

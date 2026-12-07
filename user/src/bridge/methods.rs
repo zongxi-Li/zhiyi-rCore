@@ -56,8 +56,289 @@ const FEATURES: &str = concat!(
     "\"agent.create\",\"agent.info\",\"domain.info\",\"domain.release\",\"capability.call\",",
     "\"agent.bind\",\"tool.list\",\"tool.call\",\"context.query\",\"file.query\",\"file.read\",",
     "\"file.write\",\"agent.message\",\"agent.loop.info\",",
-    "\"fs.list\",\"fs.read\",\"agent.programs\",\"agent.subject\",\"file.search\",\"file.grant_read\",\"file.create\",\"file.write_text\",\"file.set_attribute\",\"context.record\",\"agent.worker_receipt\",\"agent.loop_trace\"]",
+    "\"terminal.open\",\"terminal.exchange\",\"shell.start\",\"shell.poll\",\"watch.start\",\"watch.status\",\"watch.cancel\",",
+    "\"fs.list\",\"fs.read\",\"agent.programs\",\"agent.subject\",\"file.search\",\"file.grant_read\",\"file.create\",\"file.read_content\",\"file.write_text\",\"file.set_attribute\",\"context.record\",\"agent.worker_receipt\",\"agent.worker_snapshot\",\"agent.loop_trace\"]",
 );
+pub struct GuestTerminal {
+    pid: usize,
+    input: usize,
+    output: usize,
+    exit_code: Option<i32>,
+}
+
+impl GuestTerminal {
+    #[inline(never)]
+    fn start(command: Option<&str>) -> Result<Self, Error> {
+        use user_lib::{dup, exec, exit, fork, pipe_with_nonblocking_ends};
+        let (mut stdin, mut stdout) = ([0; 2], [0; 2]);
+        let status = pipe_with_nonblocking_ends(&mut stdin, false, true);
+        if status < 0 {
+            return Err(Error::kernel(status));
+        }
+        let status = pipe_with_nonblocking_ends(&mut stdout, true, false);
+        if status < 0 {
+            stdin.into_iter().for_each(|fd| { close(fd); });
+            return Err(Error::kernel(status));
+        }
+        let pid = fork();
+        if pid == 0 {
+            close(0);
+            close(1);
+            close(2);
+            if dup(stdin[0]) != 0 || dup(stdout[1]) != 1 || dup(stdout[1]) != 2 {
+                exit(126);
+            }
+            stdin.into_iter().chain(stdout).for_each(|fd| { close(fd); });
+            if let Some(command) = command {
+                let mut argument = vec![0u8; command.len() + 1];
+                argument[..command.len()].copy_from_slice(command.as_bytes());
+                exec("user_shell\0", &[
+                    b"user_shell\0".as_ptr(), b"-c\0".as_ptr(), argument.as_ptr(), core::ptr::null(),
+                ]);
+            } else {
+                exec("user_shell\0", &[core::ptr::null()]);
+            }
+            exit(127);
+        }
+        close(stdin[0]);
+        close(stdout[1]);
+        if pid < 0 {
+            close(stdin[1]);
+            close(stdout[0]);
+            return Err(Error::kernel(pid));
+        }
+        Ok(Self { pid: pid as usize, input: stdin[1], output: stdout[0], exit_code: None })
+    }
+
+    pub fn observe_exit(&mut self, pid: usize, code: i32) {
+        if self.pid == pid {
+            self.exit_code = Some(code);
+        }
+    }
+
+    #[inline(never)]
+    fn start_shell(slot: &mut Option<Self>, args: &Args<'_>, body: &mut Body) -> Result<(), Error> {
+        if slot.is_some() {
+            return Err(Error::new("GUEST_SHELL_BUSY", "Collect the previous Guest command first"));
+        }
+        let command: Text<256> = args.json.text(args.field("command")?, 255).ok_or(INVALID_PARAMS)?;
+        let command = command.as_str();
+        if command.trim().is_empty() || command.chars().any(char::is_control) {
+            return Err(INVALID_PARAMS);
+        }
+        let job = Self::start(Some(command))?;
+        close(job.input);
+        let pid = job.pid;
+        *slot = Some(job);
+        write!(body, r#"{{"pid":{pid}}}"#).map_err(|_| BUSY)
+    }
+
+    #[inline(never)]
+    fn poll_shell(slot: &mut Option<Self>, pid: usize, body: &mut Body) -> Result<(), Error> {
+        let job = slot.as_ref().filter(|job| job.pid == pid).ok_or(NOT_FOUND)?;
+        let mut buffer = [0u8; 384];
+        let len = read(job.output, &mut buffer);
+        if len < 0 {
+            return Err(Error::kernel(len));
+        }
+        let code = if len == 0 { job.exit_code } else { None };
+        if let Some(code) = code {
+            close(job.output);
+            *slot = None;
+            write!(body, r#"{{"pid":{pid},"exit_code":{code},"output_b64":""#).map_err(|_| BUSY)?;
+        } else {
+            write!(body, r#"{{"pid":{pid},"exit_code":null,"output_b64":""#).map_err(|_| BUSY)?;
+        }
+        write_base64(&buffer[..len as usize], body).map_err(|_| BUSY)?;
+        body.write_str("\"}").map_err(|_| BUSY)
+    }
+
+    #[inline(never)]
+    fn exchange(slot: &mut Option<Self>, input: &str, body: &mut Body) -> Result<(), Error> {
+        use user_lib::{waitpid_nb, write as fd_write};
+        let Some(terminal) = slot else {
+            return Err(Error::new("GUEST_TERMINAL_CLOSED", "Open the Guest terminal first"));
+        };
+        let mut buffer = [0u8; 384];
+        let len = read(terminal.output, &mut buffer);
+        if len < 0 {
+            return Err(Error::kernel(len));
+        }
+        let mut code = 0;
+        let closed = len == 0 && waitpid_nb(terminal.pid, &mut code) != -2;
+        let consumed = if closed || input.is_empty() { 0 } else { fd_write(terminal.input, input.as_bytes()) };
+        if consumed < 0 {
+            return Err(Error::kernel(consumed));
+        }
+        if closed {
+            close(terminal.input);
+            close(terminal.output);
+            *slot = None;
+        }
+        write!(body, r#"{{"accepted":{consumed},"closed":{closed},"output_b64":""#).map_err(|_| BUSY)?;
+        write_base64(&buffer[..len as usize], body).map_err(|_| BUSY)?;
+        body.write_str("\"}").map_err(|_| BUSY)
+    }
+}
+
+const WATCH_EVIDENCE_SIZE: usize = 72;
+
+pub struct FileWatch {
+    id: u64,
+    pid: usize,
+    file_id: u64,
+    pipe: Option<usize>,
+    evidence: [u8; WATCH_EVIDENCE_SIZE],
+    filled: usize,
+    exit_code: Option<i32>,
+    cancelled: bool,
+}
+
+impl FileWatch {
+    #[inline(never)]
+    fn start(slot: &mut Option<Self>, file_id: u64) -> Result<(), Error> {
+        use user_lib::{exit, fork, pipe_with_nonblocking_ends, write as fd_write};
+        if let Some(old) = slot.as_mut() {
+            old.collect()?;
+            if old.exit_code.is_none() {
+                return Err(Error::new("GUEST_WATCH_BUSY", "A Guest file watch is already active"));
+            }
+        }
+        let id = slot.as_ref().map_or(1, |watch| watch.id + 1);
+        let mut output = vec![0; abi::TOOL_MAX_OUTPUT];
+        runtime_reply(abi::FS_READ, &[Number(file_id), Number(0), Number(1)], &mut output)?;
+        let mut pipe = [0; 2];
+        checked(pipe_with_nonblocking_ends(&mut pipe, true, false))?;
+        let pid = fork();
+        if pid == 0 {
+            close(pipe[0]);
+            close(0);
+            close(1);
+            close(2);
+            let result = Self::wait_for_file(file_id, &mut output).and_then(|evidence| {
+                let mut bytes = [0u8; WATCH_EVIDENCE_SIZE];
+                for (chunk, value) in bytes.chunks_exact_mut(8).zip(evidence) {
+                    chunk.copy_from_slice(&value.to_le_bytes());
+                }
+                if fd_write(pipe[1], &bytes) != bytes.len() as isize {
+                    return Err(Error::kernel(-5));
+                }
+                Ok(())
+            });
+            close(pipe[1]);
+            exit(if result.is_ok() { 0 } else { 1 });
+        }
+        close(pipe[1]);
+        if pid < 0 {
+            close(pipe[0]);
+            return Err(Error::kernel(pid));
+        }
+        if let Some(old) = slot.as_mut() {
+            old.close_pipe();
+        }
+        *slot = Some(Self {
+            id, pid: pid as usize, file_id, pipe: Some(pipe[0]), evidence: [0; WATCH_EVIDENCE_SIZE],
+            filled: 0, exit_code: None, cancelled: false,
+        });
+        Ok(())
+    }
+
+    #[inline(never)]
+    fn wait_for_file(file_id: u64, output: &mut [u8]) -> Result<[u64; WATCH_EVIDENCE_SIZE / 8], Error> {
+        use user_lib::agent_loop;
+        let subject = runtime_reply(abi::QUERY_AGENT, &[Number(0)], output)?;
+        let instance = number(subject.data, 8)?;
+        let domain = number(subject.data, 16)?;
+        let generation = number(subject.data, 24)?;
+        agent_loop::watch_file(file_id as usize).map_err(Error::kernel)?;
+        let before = runtime_reply(abi::GET_RESOURCE_USAGE, &[], output)?;
+        let wait_ms = number(before.data, 64)?;
+        let dispatches = number(before.data, 48)?;
+        let event = agent_loop::wait().map_err(Error::kernel)?;
+        if event.kind != abi::FILE_CHANGED || event.source != file_id {
+            return Err(Error::kernel(-5));
+        }
+        let after = runtime_reply(abi::GET_RESOURCE_USAGE, &[], output)?;
+        Ok([
+            event.source, event.value, event.timestamp_ms, instance, domain, generation,
+            number(after.data, 64)?.saturating_sub(wait_ms),
+            dispatches, number(after.data, 48)?,
+        ])
+    }
+
+    fn close_pipe(&mut self) {
+        if let Some(fd) = self.pipe.take() {
+            close(fd);
+        }
+    }
+
+    fn collect(&mut self) -> Result<(), Error> {
+        if let Some(fd) = self.pipe {
+            let received = read(fd, &mut self.evidence[self.filled..]);
+            if received < 0 {
+                return Err(Error::kernel(received));
+            }
+            self.filled += received as usize;
+            if self.filled == self.evidence.len() || self.exit_code.is_some() {
+                self.close_pipe();
+            }
+        }
+        Ok(())
+    }
+
+    pub fn observe_exit(&mut self, pid: usize, code: i32) {
+        if self.pid == pid {
+            self.exit_code = Some(code);
+        }
+    }
+
+    #[inline(never)]
+    fn status(slot: &mut Option<Self>, body: &mut Body) -> Result<(), Error> {
+        let Some(watch) = slot.as_mut() else {
+            return body.write_str(r#"{"state":"idle"}"#).map_err(|_| BUSY);
+        };
+        watch.collect()?;
+        let triggered = watch.filled == watch.evidence.len();
+        let state = if watch.cancelled {
+            "cancelled"
+        } else if triggered {
+            "triggered"
+        } else if watch.exit_code.is_some() {
+            "failed"
+        } else {
+            let mut info = AgentInfo::default();
+            if sys_agent_info(watch.pid, &mut info) == 0 && info.loop_state == 3 {
+                "waiting"
+            } else {
+                "starting"
+            }
+        };
+        write!(body, r#"{{"watch_id":{},"file_id":{},"pid":{},"state":"{state}""#, watch.id, watch.file_id, watch.pid).map_err(|_| BUSY)?;
+        if triggered && !watch.cancelled {
+            for (index, name) in [
+                "event_source", "version", "event_timestamp_ms", "instance", "domain_id",
+                "generation", "wait_ms", "dispatches_before_wait", "dispatches_after_resume",
+            ].into_iter().enumerate() {
+                write!(body, r#","{name}":{}"#, number(&watch.evidence, index * 8)?).map_err(|_| BUSY)?;
+            }
+        }
+        body.write_char('}').map_err(|_| BUSY)
+    }
+
+    fn cancel(slot: &mut Option<Self>, id: u64, body: &mut Body) -> Result<(), Error> {
+        let watch = slot.as_mut().filter(|watch| watch.id == id).ok_or(NOT_FOUND)?;
+        watch.collect()?;
+        if watch.exit_code.is_none() && watch.filled != watch.evidence.len() {
+            let result = user_lib::kill(watch.pid, user_lib::SignalFlags::SIGINT.bits());
+            if result < 0 {
+                return Err(Error::kernel(result));
+            }
+            watch.cancelled = true;
+        }
+        Self::status(slot, body)
+    }
+}
+
 const ABI: &str = r#"{"agent":1,"domain":1,"capability":1,"runtime":1}"#;
 
 #[derive(Clone, Copy)]
@@ -91,7 +372,19 @@ pub enum Method<'a> {
     FileList(usize),
     FileRead(Text<128>, usize, usize),
     Programs,
+    WatchStart(u64),
+    WatchStatus,
+    WatchCancel(u64),
+    TerminalOpen,
+    TerminalExchange(Text<33>),
+    ShellStart(Args<'a>),
+    ShellPoll(usize),
     CreateFile(Text<64>),
+    ReadContent {
+        file_id: u64,
+        offset: u64,
+        limit: u64,
+    },
     WriteText {
         file_id: u64,
         args: Args<'a>,
@@ -105,6 +398,7 @@ pub enum Method<'a> {
     WorkerReceipt {
         domain_id: u64,
         generation: u64,
+        snapshot: bool,
     },
     Search {
         after: u64,
@@ -234,11 +528,12 @@ impl<'a> Method<'a> {
                     event,
                 })
             }
-            "agent.worker_receipt" => {
+            "agent.worker_receipt" | "agent.worker_snapshot" => {
                 args.only(&["domain_id", "generation"])?;
                 Ok(Self::WorkerReceipt {
                     domain_id: args.positive("domain_id")?,
                     generation: args.positive("generation")?,
+                    snapshot: name == "agent.worker_snapshot",
                 })
             }
             "context.record" => {
@@ -259,6 +554,19 @@ impl<'a> Method<'a> {
                     return Err(INVALID_PARAMS);
                 }
                 Ok(Self::CreateFile(name))
+            }
+            "file.read_content" => {
+                args.only(&["file_id", "offset", "limit"])?;
+                let offset = args.optional("offset", 0)?;
+                let limit = args.optional("limit", 480)?;
+                if offset > 64 * 1024 || !(1..=480).contains(&limit) {
+                    return Err(INVALID_PARAMS);
+                }
+                Ok(Self::ReadContent {
+                    file_id: args.positive("file_id")?,
+                    offset,
+                    limit,
+                })
             }
             "file.write_text" => {
                 args.only(&["file_id", "content"])?;
@@ -289,6 +597,41 @@ impl<'a> Method<'a> {
                     instance: args.positive("instance")?,
                     lease_ms,
                 })
+            }
+            "watch.start" => {
+                args.only(&["file_id"])?;
+                Ok(Self::WatchStart(args.positive("file_id")?))
+            }
+            "watch.status" => {
+                args.only(&[])?;
+                Ok(Self::WatchStatus)
+            }
+            "watch.cancel" => {
+                args.only(&["watch_id"])?;
+                Ok(Self::WatchCancel(args.positive("watch_id")?))
+            }
+            "shell.start" => {
+                args.only(&["command"])?;
+                args.field("command")?;
+                Ok(Self::ShellStart(args))
+            }
+            "shell.poll" => {
+                args.only(&["pid"])?;
+                Ok(Self::ShellPoll(args.positive("pid")? as usize))
+            }
+            "terminal.open" => {
+                args.only(&[])?;
+                Ok(Self::TerminalOpen)
+            }
+            "terminal.exchange" => {
+                args.only(&["input"])?;
+                let field = args.field("input")?;
+                let input = if json.raw(field) == "\"\"" {
+                    Text::new()
+                } else {
+                    json.text(field, 32).ok_or(INVALID_PARAMS)?
+                };
+                Ok(Self::TerminalExchange(input))
             }
             "agent.bind" => {
                 args.only(&[])?;
@@ -332,10 +675,18 @@ impl<'a> Method<'a> {
         matches!(
             self,
             Self::Runtime { .. }
+                | Self::WatchStart(_)
+                | Self::WatchStatus
+                | Self::WatchCancel(_)
+                | Self::TerminalOpen
+                | Self::TerminalExchange(_)
+                | Self::ShellStart(_)
+                | Self::ShellPoll(_)
                 | Self::LoopInfo(_)
                 | Self::LoopTrace { .. }
                 | Self::Subject(_)
                 | Self::Search { .. }
+                | Self::ReadContent { .. }
                 | Self::GrantRead { .. }
                 | Self::CreateFile(_)
                 | Self::WriteText { .. }
@@ -349,6 +700,12 @@ impl<'a> Method<'a> {
         matches!(
             self,
             Self::AgentCreate { .. }
+                | Self::WatchStart(_)
+                | Self::WatchCancel(_)
+                | Self::TerminalOpen
+                | Self::TerminalExchange(_)
+                | Self::ShellStart(_)
+                | Self::ShellPoll(_)
                 | Self::DomainRelease(_)
                 | Self::GrantRead { .. }
                 | Self::CreateFile(_)
@@ -368,7 +725,7 @@ impl<'a> Method<'a> {
     }
 
     #[inline(never)]
-    pub fn invoke(self, boot_id: &str, body: &mut Body) -> Result<(), Error> {
+    pub fn invoke(self, boot_id: &str, body: &mut Body, terminal: &mut Option<GuestTerminal>, shell: &mut Option<GuestTerminal>, watch: &mut Option<FileWatch>) -> Result<(), Error> {
         let written = match self {
             Self::Hello => (|| {
                 body.write_str(r#"{"protocol":"aob.rpc.v1","guest_os":"zhiyi-rCore","boot_id":"#)?;
@@ -439,7 +796,27 @@ impl<'a> Method<'a> {
                 return invoke_file_read(path, offset, limit, body);
             }
             Self::Programs => return list_programs(body),
+            Self::WatchStart(file_id) => {
+                FileWatch::start(watch, file_id)?;
+                return FileWatch::status(watch, body);
+            }
+            Self::WatchStatus => return FileWatch::status(watch, body),
+            Self::WatchCancel(id) => return FileWatch::cancel(watch, id, body),
+            Self::ShellStart(args) => return GuestTerminal::start_shell(shell, &args, body),
+            Self::ShellPoll(pid) => return GuestTerminal::poll_shell(shell, pid, body),
+            Self::TerminalOpen => {
+                if terminal.is_none() {
+                    *terminal = Some(GuestTerminal::start(None)?);
+                }
+                write!(body, r#"{{"pid":{}}}"#, terminal.as_ref().unwrap().pid)
+            }
+            Self::TerminalExchange(input) => {
+                return GuestTerminal::exchange(terminal, input.as_str(), body);
+            }
             Self::CreateFile(name) => return create_file(name.as_str(), body),
+            Self::ReadContent { file_id, offset, limit } => {
+                return read_content(file_id, offset, limit, body);
+            }
             Self::WriteText { file_id, args } => return write_text(file_id, &args, body),
             Self::SetFileAttribute { file_id, args } => {
                 return set_file_attribute(file_id, &args, body);
@@ -449,7 +826,8 @@ impl<'a> Method<'a> {
             Self::WorkerReceipt {
                 domain_id,
                 generation,
-            } => return worker_receipt(domain_id, generation, body),
+                snapshot,
+            } => return worker_receipt(domain_id, generation, snapshot, body),
             Self::Search { after, args } => return search_files(after, &args, body),
             Self::GrantRead {
                 file_id,
@@ -491,7 +869,7 @@ impl<'a> Method<'a> {
             }
             Self::LoopInfo(target) => {
                 check_identity(target)?;
-                return Self::AgentInfo(0).invoke(boot_id, body);
+                return Self::AgentInfo(0).invoke(boot_id, body, terminal, shell, watch);
             }
         };
         written.map_err(|_| BUSY)
@@ -649,6 +1027,11 @@ fn check_identity(expected: [u64; 3]) -> Result<(), Error> {
 
 fn write_blob(key: &str, bytes: &[u8], body: &mut Body) -> core::fmt::Result {
     write!(body, r#"{{"{key}":""#)?;
+    write_base64(bytes, body)?;
+    body.write_str("\"}")
+}
+
+fn write_base64(bytes: &[u8], body: &mut Body) -> core::fmt::Result {
     for chunk in bytes.chunks(3) {
         let a = chunk[0] as usize;
         let b = *chunk.get(1).unwrap_or(&0) as usize;
@@ -669,7 +1052,7 @@ fn write_blob(key: &str, bytes: &[u8], body: &mut Body) -> core::fmt::Result {
             })?;
         }
     }
-    body.write_str("\"}")
+    Ok(())
 }
 
 #[inline(never)]
@@ -1016,9 +1399,10 @@ fn search_files(after: u64, args: &Args<'_>, body: &mut Body) -> Result<(), Erro
             .ok_or_else(|| Error::kernel(-5))?;
         write!(
             body,
-            r#"{{"file_id":{},"owner_domain_id":{}"#,
+            r#"{{"file_id":{},"owner_domain_id":{},"version":{}"#,
             number(row, 0)?,
-            number(row, 16)?
+            number(row, 16)?,
+            number(row, 24)?
         )
         .map_err(|_| BUSY)?;
         for (key, start, len) in [
@@ -1046,6 +1430,30 @@ fn create_file(name: &str, body: &mut Body) -> Result<(), Error> {
 }
 
 #[inline(never)]
+fn read_content(file_id: u64, offset: u64, limit: u64, body: &mut Body) -> Result<(), Error> {
+    let mut output = vec![0; abi::TOOL_MAX_OUTPUT];
+    let args = [Number(file_id), Number(offset), Number(limit)];
+    let reply = runtime_reply(abi::FS_READ, &args, &mut output)?;
+    let bytes_read = reply.data.len() as u64;
+    write!(
+        body,
+        concat!(
+            r#"{{"file_id":{file_id},"offset":{offset},"bytes_read":{bytes_read},"next_offset":{},"#,
+            r#""eof":{},"context_sequence":{},"content_b64":""#
+        ),
+        offset + bytes_read,
+        bytes_read < limit,
+        reply.context_sequence,
+        file_id = file_id,
+        offset = offset,
+        bytes_read = bytes_read,
+    )
+    .map_err(|_| BUSY)?;
+    write_base64(reply.data, body).map_err(|_| BUSY)?;
+    body.write_str("\"}").map_err(|_| BUSY)
+}
+
+#[inline(never)]
 fn write_text(file_id: u64, args: &Args<'_>, body: &mut Body) -> Result<(), Error> {
     let content: Text<256> = args
         .json
@@ -1057,8 +1465,10 @@ fn write_text(file_id: u64, args: &Args<'_>, body: &mut Body) -> Result<(), Erro
     let reply = runtime_reply(abi::FS_WRITE, &args, &mut output)?;
     write!(
         body,
-        r#"{{"file_id":{file_id},"bytes_written":{}}}"#,
-        number(reply.data, 0)?
+        r#"{{"file_id":{file_id},"bytes_written":{},"version":{},"context_sequence":{}}}"#,
+        number(reply.data, 0)?,
+        number(reply.data, 8)?,
+        reply.context_sequence,
     )
     .map_err(|_| BUSY)
 }
@@ -1178,10 +1588,10 @@ fn read_context_record(sequence: u64, body: &mut Body) -> Result<(), Error> {
 }
 
 #[inline(never)]
-fn worker_receipt(domain_id: u64, generation: u64, body: &mut Body) -> Result<(), Error> {
+fn worker_receipt(domain_id: u64, generation: u64, snapshot: bool, body: &mut Body) -> Result<(), Error> {
     let mut output = vec![0; abi::TOOL_MAX_OUTPUT];
     let reply = runtime_reply(
-        abi::READ_WORKER_RECEIPT,
+        if snapshot { abi::READ_WORKER_SNAPSHOT } else { abi::READ_WORKER_RECEIPT },
         &[Number(domain_id), Number(generation)],
         &mut output,
     )?;
@@ -1193,12 +1603,20 @@ fn worker_receipt(domain_id: u64, generation: u64, body: &mut Body) -> Result<()
     if reply.data.is_empty() {
         return body.write_str("null}").map_err(|_| BUSY);
     }
-    write!(body, concat!(
+    write!(
+        body,
         r#"{{"pid":{},"instance":{},"file_id":{},"handle":{},"bytes_read":{},"worker_context_sequence":{}"#,
-        "}}}}"
-    ), number(reply.data, 0)?, number(reply.data, 8)?, number(reply.data, 16)?,
+        number(reply.data, 0)?, number(reply.data, 8)?, number(reply.data, 16)?,
         number(reply.data, 24)?, number(reply.data, 32)?, number(reply.data, 40)?
-    ).map_err(|_| BUSY)
+    ).map_err(|_| BUSY)?;
+    if snapshot {
+        write!(body, r#","version":{},"file_size":{},"content_b64":""#,
+            number(reply.data, 48)?, number(reply.data, 56)?
+        ).map_err(|_| BUSY)?;
+        write_base64(reply.data.get(64..).ok_or_else(|| Error::kernel(-5))?, body).map_err(|_| BUSY)?;
+        body.write_char('"').map_err(|_| BUSY)?;
+    }
+    body.write_str("}}").map_err(|_| BUSY)
 }
 
 #[inline(never)]

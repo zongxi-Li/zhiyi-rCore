@@ -37,6 +37,7 @@ make -C os run OSCODE=1
 | agent.subject | pid。返回可见 Agent 的进程实例和 Domain 代次 |
 | file.search | 可选 after、kind、tag、keyword、name。返回最多一个匹配条目和下一页游标 |
 | file.create | name。创建空的受保护 Agent 文件 |
+| file.read_content | file_id, offset, limit (1-480 bytes). Bound to the active Session and checked by the kernel under the Bridge Agent's identity. Returns content_b64 and Context Path sequence. |
 | file.write_text | file_id、content。从偏移零写入最多 255 字节 |
 | file.set_attribute | file_id、attribute、value。kind 设类型，tags 整体替换标签。需要绑定 Session 和幂等键，权限由内核文件属性检查决定 |
 | file.grant_read | file_id、pid、instance、lease_ms。给 Worker 发放指定文件的 FILE_READ，租期 1–60000 毫秒 |
@@ -66,3 +67,15 @@ Host 断线重连后先发送单独一个 LF 建立帧边界，再使用原 sess
 hello 返回 Guest `boot_id` 和 `bridge_pid`。任一变化都表示旧请求不能重放。内核读 QEMU virt RTC，经 argv 传给专用 Bridge Agent。其他 Agent 的标准输入在 OSCODE 模式读到 EOF，输出被丢弃，避免进入协议。Bridge 会非阻塞回收退出的直属子进程，已终止的 Domain 仍可按 ID 查询并释放。
 
 首次成功的 `agent.bind` 使整个启动中的 Agent 专属于该 AOB Session。其余 Session 只保留握手和工具列表。重连须使用原 Session；绑定不转移给其他 PID。所有 runtime 请求和 bind 都要有幂等键，工具请求在 Guest 中分配内核请求 ID。 `packet_b64` 是标准 Base64 编码的 [RV64 工具请求](../KERNEL_TOOL_RUNTIME.md)，须用数值 Tool ID；可将请求 ID 置零。返回 `reply_b64`，解码后检查内核响应头的 errno 和记录序号。命名方法只接受对应 Tool ID。单帧读取限制为 640 字节，文件分页限两条。恢复密钥工具仅可从 Guest 调用。Bridge 不代理任意 Guest 地址、PID 或宿主 LLM。
+
+## rCore 终端
+
+知弈侧栏的终端由 Guest 内的 `user_shell` 处理命令。Bridge 为 Shell 子进程接入 Guest 管道，分别转接标准输入、输出和错误。串口上传输的是 AOB 帧，Shell 输出以 Base64 返回。
+
+`terminal.open` 在绑定会话内启动或重新连接同一个终端。 `terminal.exchange` 每次接收最多 32 字节输入，返回实际接收字节数及输出片段。宿主仅继续发送尚未接收的部分。两个方法都使用 AOB 的请求关联与幂等协议。当前终端沿用 Guest Shell 的行编辑，由管道提供输入输出。
+
+## Worker 正文凭证
+
+`agent.worker_receipt` 保留原有元数据响应。`agent.worker_snapshot` 返回专用 `fs_read_snapshot` 读取的文件版本、文件长度及 Base64 正文。该内核工具要求文件 Capability，每次从偏移零读取最多 128 字节。凭证同时关联读取进程实例、文件 ID、句柄和 Worker 的 Context Path 序号。
+
+读取正文凭证需要通过两项检查：调用进程拥有该 Worker Domain，且调用进程本身仍有权限读原文件。自动巡检要求事件版本与 Worker 读取版本一致，正文为一份完整的短 UTF-8 文件。普通 Worker 读取凭证不返回正文。

@@ -15,7 +15,6 @@ const LINE_START: &str = ">> ";
 
 use alloc::string::String;
 use alloc::vec::Vec;
-use user_lib::console::getchar;
 use user_lib::{OpenFlags, close, dup, exec, fork, open, pipe, waitpid};
 
 #[derive(Debug)]
@@ -28,7 +27,7 @@ struct ProcessArguments {
 
 impl ProcessArguments {
     pub fn new(command: &str) -> Self {
-        let args: Vec<_> = command.split(' ').collect();
+        let args: Vec<_> = command.split_whitespace().collect();
         let mut args_copy: Vec<String> = args
             .iter()
             .filter(|&arg| !arg.is_empty())
@@ -74,125 +73,145 @@ impl ProcessArguments {
     }
 }
 
+fn execute_line(line: &str) -> i32 {
+    let splited: Vec<_> = line.split('|').collect();
+    if splited.iter().any(|command| {
+        let words: Vec<_> = command.split_whitespace().collect();
+        words.first().is_none_or(|word| matches!(*word, "<" | ">"))
+            || words.last().is_some_and(|word| matches!(*word, "<" | ">"))
+        || words.windows(2).any(|pair| pair.iter().all(|word| matches!(*word, "<" | ">")))
+    }) {
+        println!("Invalid command");
+        return 2;
+    }
+    let process_arguments_list: Vec<_> = splited
+        .iter()
+        .map(|&cmd| ProcessArguments::new(cmd))
+        .collect();
+    let mut valid = true;
+    for (i, process_args) in process_arguments_list.iter().enumerate() {
+        if i == 0 {
+            if !process_args.output.is_empty() {
+                valid = false;
+            }
+        } else if i == process_arguments_list.len() - 1 {
+            if !process_args.input.is_empty() {
+                valid = false;
+            }
+        } else if !process_args.output.is_empty() || !process_args.input.is_empty()
+        {
+            valid = false;
+        }
+    }
+    if process_arguments_list.len() == 1 {
+        valid = true;
+    }
+    if !valid {
+        println!("Invalid command: Inputs/Outputs cannot be correctly binded!");
+        return 2;
+    }
+    {
+        // create pipes
+        let mut pipes_fd: Vec<[usize; 2]> = Vec::new();
+        if !process_arguments_list.is_empty() {
+            for _ in 0..process_arguments_list.len() - 1 {
+                let mut pipe_fd = [0usize; 2];
+                pipe(&mut pipe_fd);
+                pipes_fd.push(pipe_fd);
+            }
+        }
+        let mut children: Vec<_> = Vec::new();
+        for (i, process_argument) in process_arguments_list.iter().enumerate() {
+            let pid = fork();
+            if pid == 0 {
+                let input = &process_argument.input;
+                let output = &process_argument.output;
+                let args_copy = &process_argument.args_copy;
+                let args_addr = &process_argument.args_addr;
+                // redirect input
+                if !input.is_empty() {
+                    let input_fd = open(input.as_str(), OpenFlags::RDONLY);
+                    if input_fd == -1 {
+                        println!("Error when opening file {}", input);
+                        return -4;
+                    }
+                    let input_fd = input_fd as usize;
+                    close(0);
+                    assert_eq!(dup(input_fd), 0);
+                    close(input_fd);
+                }
+                // redirect output
+                if !output.is_empty() {
+                    let output_fd = open(
+                        output.as_str(),
+                        OpenFlags::CREATE | OpenFlags::WRONLY,
+                    );
+                    if output_fd == -1 {
+                        println!("Error when opening file {}", output);
+                        return -4;
+                    }
+                    let output_fd = output_fd as usize;
+                    close(1);
+                    assert_eq!(dup(output_fd), 1);
+                    close(output_fd);
+                }
+                // receive input from the previous process
+                if i > 0 {
+                    close(0);
+                    let read_end = pipes_fd.get(i - 1).unwrap()[0];
+                    assert_eq!(dup(read_end), 0);
+                }
+                // send output to the next process
+                if i < process_arguments_list.len() - 1 {
+                    close(1);
+                    let write_end = pipes_fd.get(i).unwrap()[1];
+                    assert_eq!(dup(write_end), 1);
+                }
+                // close all pipe ends inherited from the parent process
+                for pipe_fd in pipes_fd.iter() {
+                    close(pipe_fd[0]);
+                    close(pipe_fd[1]);
+                }
+                // execute new application
+                if exec(args_copy[0].as_str(), args_addr.as_slice()) < 0 {
+                    println!("Error when executing!");
+                    return -4;
+                }
+                unreachable!();
+            } else if pid > 0 {
+                children.push(pid);
+            }
+        }
+        for pipe_fd in pipes_fd.iter() {
+            close(pipe_fd[0]);
+            close(pipe_fd[1]);
+        }
+        let spawn_failed = children.len() != process_arguments_list.len();
+        let mut exit_code: i32 = 0;
+        for pid in children.into_iter() {
+            let exit_pid = waitpid(pid as usize, &mut exit_code);
+            assert_eq!(pid, exit_pid);
+        }
+        if spawn_failed { 1 } else { exit_code }
+    }
+}
+
 #[unsafe(no_mangle)]
-pub fn main() -> i32 {
+pub fn main(argc: usize, argv: &[&str]) -> i32 {
+    if argc == 3 && argv[1] == "-c" {
+        return execute_line(argv[2]);
+    }
     println!("Rust user shell");
     let mut line: String = String::new();
     print!("{}", LINE_START);
-    loop {
-        let c = getchar();
+    let mut input = [0_u8; 1];
+    while user_lib::read(0, &mut input) == 1 {
+        let c = input[0];
         match c {
             LF | CR => {
                 println!("");
                 if !line.is_empty() {
-                    let splited: Vec<_> = line.as_str().split('|').collect();
-                    let process_arguments_list: Vec<_> = splited
-                        .iter()
-                        .map(|&cmd| ProcessArguments::new(cmd))
-                        .collect();
-                    let mut valid = true;
-                    for (i, process_args) in process_arguments_list.iter().enumerate() {
-                        if i == 0 {
-                            if !process_args.output.is_empty() {
-                                valid = false;
-                            }
-                        } else if i == process_arguments_list.len() - 1 {
-                            if !process_args.input.is_empty() {
-                                valid = false;
-                            }
-                        } else if !process_args.output.is_empty() || !process_args.input.is_empty()
-                        {
-                            valid = false;
-                        }
-                    }
-                    if process_arguments_list.len() == 1 {
-                        valid = true;
-                    }
-                    if !valid {
-                        println!("Invalid command: Inputs/Outputs cannot be correctly binded!");
-                    } else {
-                        // create pipes
-                        let mut pipes_fd: Vec<[usize; 2]> = Vec::new();
-                        if !process_arguments_list.is_empty() {
-                            for _ in 0..process_arguments_list.len() - 1 {
-                                let mut pipe_fd = [0usize; 2];
-                                pipe(&mut pipe_fd);
-                                pipes_fd.push(pipe_fd);
-                            }
-                        }
-                        let mut children: Vec<_> = Vec::new();
-                        for (i, process_argument) in process_arguments_list.iter().enumerate() {
-                            let pid = fork();
-                            if pid == 0 {
-                                let input = &process_argument.input;
-                                let output = &process_argument.output;
-                                let args_copy = &process_argument.args_copy;
-                                let args_addr = &process_argument.args_addr;
-                                // redirect input
-                                if !input.is_empty() {
-                                    let input_fd = open(input.as_str(), OpenFlags::RDONLY);
-                                    if input_fd == -1 {
-                                        println!("Error when opening file {}", input);
-                                        return -4;
-                                    }
-                                    let input_fd = input_fd as usize;
-                                    close(0);
-                                    assert_eq!(dup(input_fd), 0);
-                                    close(input_fd);
-                                }
-                                // redirect output
-                                if !output.is_empty() {
-                                    let output_fd = open(
-                                        output.as_str(),
-                                        OpenFlags::CREATE | OpenFlags::WRONLY,
-                                    );
-                                    if output_fd == -1 {
-                                        println!("Error when opening file {}", output);
-                                        return -4;
-                                    }
-                                    let output_fd = output_fd as usize;
-                                    close(1);
-                                    assert_eq!(dup(output_fd), 1);
-                                    close(output_fd);
-                                }
-                                // receive input from the previous process
-                                if i > 0 {
-                                    close(0);
-                                    let read_end = pipes_fd.get(i - 1).unwrap()[0];
-                                    assert_eq!(dup(read_end), 0);
-                                }
-                                // send output to the next process
-                                if i < process_arguments_list.len() - 1 {
-                                    close(1);
-                                    let write_end = pipes_fd.get(i).unwrap()[1];
-                                    assert_eq!(dup(write_end), 1);
-                                }
-                                // close all pipe ends inherited from the parent process
-                                for pipe_fd in pipes_fd.iter() {
-                                    close(pipe_fd[0]);
-                                    close(pipe_fd[1]);
-                                }
-                                // execute new application
-                                if exec(args_copy[0].as_str(), args_addr.as_slice()) < 0 {
-                                    println!("Error when executing!");
-                                    return -4;
-                                }
-                                unreachable!();
-                            } else {
-                                children.push(pid);
-                            }
-                        }
-                        for pipe_fd in pipes_fd.iter() {
-                            close(pipe_fd[0]);
-                            close(pipe_fd[1]);
-                        }
-                        let mut exit_code: i32 = 0;
-                        for pid in children.into_iter() {
-                            let exit_pid = waitpid(pid as usize, &mut exit_code);
-                            assert_eq!(pid, exit_pid);
-                            //println!("Shell: Process {} exited with code {}", pid, exit_code);
-                        }
-                    }
+                    execute_line(&line);
                     line.clear();
                 }
                 print!("{}", LINE_START);
@@ -211,4 +230,5 @@ pub fn main() -> i32 {
             }
         }
     }
+    0
 }
