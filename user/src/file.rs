@@ -20,7 +20,10 @@ pub fn close(fd: usize) -> isize {
     sys_close(fd)
 }
 pub fn pipe(pipe_fd: &mut [usize]) -> isize {
-    sys_pipe(pipe_fd)
+    sys_pipe(pipe_fd, 0)
+}
+pub fn pipe_with_nonblocking_ends(pipe_fd: &mut [usize; 2], read: bool, write: bool) -> isize {
+    sys_pipe(pipe_fd, usize::from(read) | (usize::from(write) << 1))
 }
 pub fn read(fd: usize, buf: &mut [u8]) -> isize {
     sys_read(fd, buf)

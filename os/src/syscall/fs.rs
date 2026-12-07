@@ -122,7 +122,10 @@ pub fn sys_close(fd: usize) -> isize {
     0
 }
 
-pub fn sys_pipe(pipe: *mut usize) -> isize {
+pub fn sys_pipe(pipe: *mut usize, flags: usize) -> isize {
+    if flags & !3 != 0 {
+        return -22;
+    }
     let process = current_process();
     let token = current_user_token();
     let mut inner = process.inner_exclusive_access();
@@ -131,7 +134,7 @@ pub fn sys_pipe(pipe: *mut usize) -> isize {
     if let Err(error) = validate_user_write(token, output, 2 * fd_size) {
         return error;
     }
-    let (pipe_read, pipe_write) = make_pipe();
+    let (pipe_read, pipe_write) = make_pipe(flags & 1 != 0, flags & 2 != 0);
     let read_fd = inner.alloc_fd();
     inner.fd_table[read_fd] = Some(pipe_read);
     let write_fd = inner.alloc_fd();
