@@ -51,6 +51,14 @@ pub(crate) struct WorkerReadReceipt {
     pub handle: u64,
     pub bytes_read: u64,
     pub context_sequence: u64,
+    pub snapshot: Option<WorkerReadSnapshot>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct WorkerReadSnapshot {
+    pub version: u64,
+    pub file_size: u64,
+    pub content: [u8; crate::agent_runtime_abi::WORKER_SNAPSHOT_BYTES],
 }
 
 #[derive(Clone, Copy)]
@@ -518,6 +526,7 @@ pub(crate) fn record_worker_read(
     handle: u64,
     bytes_read: u64,
     context_sequence: u64,
+    snapshot: Option<WorkerReadSnapshot>,
 ) {
     let binding = {
         let pcb = worker.inner_exclusive_access();
@@ -538,6 +547,7 @@ pub(crate) fn record_worker_read(
             handle,
             bytes_read,
             context_sequence,
+            snapshot,
         });
     }
 }

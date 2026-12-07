@@ -125,7 +125,16 @@ static TOOLS: &[Tool] = &[
         RESULT_RECORD,
         48,
         SELF_ONLY,
-        read_worker_receipt,
+        read_worker_receipt::<false>,
+    ),
+    tool(
+        READ_WORKER_SNAPSHOT,
+        "read_worker_snapshot",
+        &[arg("domain", ARG_U64, 8), arg("generation", ARG_U64, 8)],
+        RESULT_RECORD,
+        64 + WORKER_SNAPSHOT_BYTES,
+        SELF_ONLY,
+        read_worker_receipt::<true>,
     ),
     tool(
         GET_RESOURCE_USAGE,
@@ -344,9 +353,22 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
     result[28..32].copy_from_slice(&len.to_le_bytes());
     result[32..40].copy_from_slice(&(sequence as u64).to_le_bytes());
     try_copy_to_user(token, output as *mut u8, &result)?;
-    if tool_id == FS_READ && error == 0 && cap != 0 {
+    if matches!(tool_id, FS_READ | FS_READ_SNAPSHOT) && error == 0 && cap != 0 {
+        let (bytes_read, snapshot) = if tool_id == FS_READ_SNAPSHOT {
+            let data = &result[TOOL_RESPONSE_HEADER..];
+            let content = &data[16..];
+            let mut snapshot = crate::agent_domain::WorkerReadSnapshot {
+                version: le_u64(data, 0).unwrap(),
+                file_size: le_u64(data, 8).unwrap(),
+                content: [0; WORKER_SNAPSHOT_BYTES],
+            };
+            snapshot.content[..content.len()].copy_from_slice(content);
+            (content.len() as u64, Some(snapshot))
+        } else {
+            (u64::from(len), None)
+        };
         crate::agent_domain::record_worker_read(
-            &caller, params.number(0), cap, u64::from(len), sequence as u64,
+            &caller, params.number(0), cap, bytes_read, sequence as u64, snapshot,
         );
     }
     if tool_id == QUERY_FILE && error == 0 && sequence != 0 {
@@ -521,7 +543,7 @@ fn read_monitor_trace<const INCLUDE_CONTEXT: bool>(
     Ok(())
 }
 
-fn read_worker_receipt(
+fn read_worker_receipt<const INCLUDE_SNAPSHOT: bool>(
     caller: &Arc<ProcessControlBlock>,
     _: u64,
     args: &Args<'_>,
@@ -529,6 +551,13 @@ fn read_worker_receipt(
 ) -> Outcome {
     let domain = crate::agent_domain::find_domain(args.number(0)).ok_or(-2isize)?;
     if let Some(record) = domain.worker_read_receipt(caller, args.number(1))? {
+        let snapshot = if INCLUDE_SNAPSHOT {
+            let Some(snapshot) = record.snapshot else { return Ok(()) };
+            crate::agent_fs::verify_snapshot_reader(caller, record.file_id)?;
+            Some(snapshot)
+        } else {
+            None
+        };
         for field in [
             record.pid,
             record.instance,
@@ -538,6 +567,11 @@ fn read_worker_receipt(
             record.context_sequence,
         ] {
             put(out, field);
+        }
+        if let Some(snapshot) = snapshot {
+            put(out, snapshot.version);
+            put(out, snapshot.file_size);
+            out.extend_from_slice(&snapshot.content[..record.bytes_read as usize]);
         }
     }
     Ok(())

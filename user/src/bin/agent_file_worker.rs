@@ -33,13 +33,13 @@ fn main() -> i32 {
                 && info.rights == abi::FILE_READ
                 && info.resource_type == 2
             {
-                let args = [Number(info.resource_id), Number(0), Number(128)];
-                match tool::call(abi::FS_READ, handle as u64, &args, &mut output) {
+                let args = [Number(info.resource_id)];
+                match tool::call(abi::FS_READ_SNAPSHOT, handle as u64, &args, &mut output) {
                     Ok(reply) if reply.error == 0 => {
                         println!(
                             "worker read file {} ({} bytes)",
                             info.resource_id,
-                            reply.data.len()
+                            reply.data.len().saturating_sub(16)
                         );
                         return 0;
                     }

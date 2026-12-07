@@ -40,6 +40,15 @@ pub static TOOLS: &[Tool] = &[
         read,
     ),
     tool(
+        FS_READ_SNAPSHOT,
+        "fs_read_snapshot",
+        &[arg("file", ARG_U64, 8)],
+        RESULT_RECORD,
+        16 + WORKER_SNAPSHOT_BYTES,
+        SCOPED,
+        read_snapshot,
+    ),
+    tool(
         FS_WRITE,
         "fs_write",
         &[
@@ -556,6 +565,35 @@ fn read(
         let n = file.read_at(offset, &mut out[start..]);
         out.truncate(start + n);
         Ok(())
+    })
+}
+
+fn read_snapshot(
+    caller: &Arc<ProcessControlBlock>,
+    cap: u64,
+    args: &Args<'_>,
+    out: &mut Vec<u8>,
+) -> Outcome {
+    if cap == 0 {
+        return Err(EACCES);
+    }
+    authorized(caller, cap, args, Rights::FILE_READ, |_, row| {
+        let file = inode(&row)?;
+        let start = out.len();
+        put(out, row.version());
+        put(out, file.size() as u64);
+        out.resize(start + 16 + WORKER_SNAPSHOT_BYTES, 0);
+        let len = file.read_at(0, &mut out[start + 16..]);
+        out.truncate(start + 16 + len);
+        Ok(())
+    })
+}
+
+pub(crate) fn verify_snapshot_reader(caller: &Arc<ProcessControlBlock>, file_id: u64) -> Outcome {
+    with_catalog(|cat| {
+        let access = scope(caller, cat, 0, Rights::FILE_READ)?;
+        let row = cat.row(file_id).map_err(|_| EACCES)?;
+        if access.permits(&row) { Ok(()) } else { Err(EACCES) }
     })
 }
 
