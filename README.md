@@ -54,6 +54,10 @@ make -C os run QEMU_FORWARD=
 
 每个演示正常结束时，检查 `exit=0 domain_release=0`。日常开发可以使用 `make -C os watch` 自动构建和重启。`run` 会重新打包文件系统，`watch` 使用临时磁盘，需要复用同一份磁盘时使用 `make -C os run-existing`。
 
+## 独立 OScode 工作台
+
+本仓库提供共用的 Web 和 Electron 界面。Windows 便携包启动本地宿主服务与独立的 rCore Guest，提供 Guest 终端、文件预览、巡检和内核轨迹。配置模型后可在对话中调用 Guest 工具。[OScode 运行与构建](host/oscode/README.md)
+
 ## 内核机制
 
 | 机制 | rCore 内核承担的职责 |
