@@ -1,0 +1,38 @@
+appId: com.rcore.oscode
+productName: rCore OScode
+directories:
+  output: release
+  buildResources: electron
+files:
+  - electron/main.cjs
+  - electron/preload.cjs
+  - package.json
+extraResources:
+  - from: dist
+    to: renderer
+  - from: build/host/oscode-host
+    to: host
+  - from: guest/rcore-oscode-guest.tar
+    to: guest/rcore-oscode-guest.tar
+extraFiles:
+  - from: scripts/Open OScode Web.cmd
+    to: Open OScode Web.cmd
+  - from: model.env.example
+    to: model.env.example
+  - from: THIRD-PARTY-KINLIN-LICENSE
+    to: THIRD-PARTY-KINLIN-LICENSE
+  - from: LICENSE
+    to: LICENSE-rCore
+  - from: README.md
+    to: README.md
+asar: true
+win:
+  icon: electron/icon.ico
+  signExecutable: false
+  artifactName: rCore-OScode-${version}-Setup.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: rCore OScode

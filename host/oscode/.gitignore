@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+build/
+.venv/
+__pycache__/
+.env
+*.pyc
+*.log
+guest/rcore-oscode-guest.tar
+.playwright-cli/

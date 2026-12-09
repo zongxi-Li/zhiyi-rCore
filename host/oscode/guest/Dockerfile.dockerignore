@@ -1,0 +1,17 @@
+*
+!rust-toolchain.toml
+!abi/
+!abi/**
+!os/
+!os/**
+!user/
+!user/**
+!easy-fs/
+!easy-fs/**
+!easy-fs-fuse/
+!easy-fs-fuse/**
+!bootloader/
+!bootloader/**
+**/target/
+os/src/link_app.S
+os/src/linker.ld
