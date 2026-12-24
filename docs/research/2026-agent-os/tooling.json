@@ -1,0 +1,20 @@
+[
+  {
+    "file": "node-v24.24.0-win-x64.zip",
+    "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+    "timeout_seconds": 180,
+    "max_bytes": 104857600
+  },
+  {
+    "file": "node-SHASUMS256.txt",
+    "url": "https://nodejs.org/dist/v24.24.0/SHASUMS256.txt",
+    "timeout_seconds": 180,
+    "max_bytes": 104857600
+  },
+  {
+    "file": "uv-x86_64-pc-windows-msvc.zip",
+    "url": "https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip",
+    "timeout_seconds": 180,
+    "max_bytes": 104857600
+  }
+]

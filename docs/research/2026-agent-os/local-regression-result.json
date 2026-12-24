@@ -1,0 +1,137 @@
+{
+  "head": "1399d03034242361b1a148902a6c758579b956a5",
+  "rust": "info: syncing channel updates for stable-x86_64-unknown-linux-gnu\ninfo: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)\ninfo: downloading 8 components\nwarn: the missing active toolchain `stable-x86_64-unknown-linux-gnu` has been auto-installed\nwarn: this might cause rustup commands to take longer time to finish than expected\ninfo: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`\nrustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "qemu": "QEMU emulator version 7.2.22 (Debian 1:7.2+dfsg-7+deb12u18+b3)\nCopyright (c) 2003-2022 Fabrice Bellard and the QEMU Project developers",
+  "repeats": 3,
+  "results": [
+    {
+      "mode": "suite",
+      "passed": false,
+      "timeout": true,
+      "seconds": 620.919,
+      "log": "/workspace/os/target/local-basic/suite.log",
+      "command": [
+        "make",
+        "-C",
+        "os",
+        "run",
+        "QEMU_FORWARD=",
+        "FS_IMG=/workspace/os/target/local-basic/suite.img",
+        "TEST=1"
+      ],
+      "artifacts": {
+        "kernel": {
+          "path": "/workspace/os/target/local-basic/suite-kernel.bin",
+          "sha256": "532bdbdd1be6110f161f2039dc03ef545dac47f4bce19db46fba0d4615bc4a30"
+        }
+      }
+    },
+    {
+      "mode": "smoke",
+      "passed": false,
+      "timeout": true,
+      "seconds": 696.813,
+      "log": "/workspace/os/target/local-basic/smoke.log",
+      "command": [
+        "make",
+        "-C",
+        "os",
+        "run",
+        "QEMU_FORWARD=",
+        "FS_IMG=/workspace/os/target/local-basic/smoke.img"
+      ],
+      "artifacts": {
+        "kernel": {
+          "path": "/workspace/os/target/local-basic/smoke-kernel.bin",
+          "sha256": "532bdbdd1be6110f161f2039dc03ef545dac47f4bce19db46fba0d4615bc4a30"
+        }
+      }
+    },
+    {
+      "mode": "capability",
+      "passed": false,
+      "timeout": true,
+      "seconds": 657.902,
+      "log": "/workspace/os/target/local-basic/capability.log",
+      "command": [
+        "make",
+        "-C",
+        "os",
+        "run",
+        "QEMU_FORWARD=",
+        "FS_IMG=/workspace/os/target/local-basic/capability.img"
+      ],
+      "artifacts": {
+        "kernel": {
+          "path": "/workspace/os/target/local-basic/capability-kernel.bin",
+          "sha256": "532bdbdd1be6110f161f2039dc03ef545dac47f4bce19db46fba0d4615bc4a30"
+        }
+      }
+    },
+    {
+      "mode": "context",
+      "passed": false,
+      "timeout": true,
+      "seconds": 1182.993,
+      "log": "/workspace/os/target/local-basic/context.log",
+      "command": [
+        "make",
+        "-C",
+        "os",
+        "run",
+        "QEMU_FORWARD=",
+        "FS_IMG=/workspace/os/target/local-basic/context.img"
+      ],
+      "artifacts": {
+        "kernel": {
+          "path": "/workspace/os/target/local-basic/context-kernel.bin",
+          "sha256": "532bdbdd1be6110f161f2039dc03ef545dac47f4bce19db46fba0d4615bc4a30"
+        }
+      }
+    },
+    {
+      "mode": "foundation",
+      "passed": false,
+      "timeout": true,
+      "seconds": 614.875,
+      "log": "/workspace/os/target/local-basic/foundation.log",
+      "command": [
+        "make",
+        "-C",
+        "os",
+        "run",
+        "QEMU_FORWARD=",
+        "FS_IMG=/workspace/os/target/local-basic/foundation.img"
+      ],
+      "artifacts": {
+        "kernel": {
+          "path": "/workspace/os/target/local-basic/foundation-kernel.bin",
+          "sha256": "532bdbdd1be6110f161f2039dc03ef545dac47f4bce19db46fba0d4615bc4a30"
+        }
+      }
+    },
+    {
+      "mode": "loop",
+      "passed": false,
+      "timeout": true,
+      "seconds": 604.107,
+      "log": "/workspace/os/target/local-basic/loop.log",
+      "command": [
+        "make",
+        "-C",
+        "os",
+        "run",
+        "QEMU_FORWARD=",
+        "FS_IMG=/workspace/os/target/local-basic/loop.img"
+      ],
+      "artifacts": {
+        "kernel": {
+          "path": "/workspace/os/target/local-basic/loop-kernel.bin",
+          "sha256": "532bdbdd1be6110f161f2039dc03ef545dac47f4bce19db46fba0d4615bc4a30"
+        }
+      }
+    }
+  ],
+  "note": "Cold builds and a diagnostic pause were included in the runner timeout; no QEMU pass claim."
+}

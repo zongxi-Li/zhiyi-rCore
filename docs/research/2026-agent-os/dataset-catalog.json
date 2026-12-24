@@ -1,0 +1,37 @@
+{
+  "agentbench_os_dev": {
+    "url": "https://github.com/THUDM/AgentBench/blob/main/data/os_interaction/data/dev.json",
+    "count": 26,
+    "sha256": "c5554248e6c1cb606e27d2f81025b751a490c9a5ccd37aabf4c86879a52e9274",
+    "labels": {
+      "file": 14,
+      "process": 4,
+      "background": 4,
+      "command": 5,
+      "device": 1,
+      "system": 1,
+      "user": 8,
+      "packages": 1,
+      "permission": 1,
+      "log": 1
+    },
+    "contains_answers": true,
+    "usable_as_guest_standard_score": false
+  },
+  "kbench": {
+    "expected_count_from_project_readme": 279,
+    "downloaded": true,
+    "bytes": 171394091,
+    "sha256": "b976436ffde19f2a11aac4b5bda19313fe26f63622d4476485455e48ea69de9b",
+    "license": "CC-BY-SA-4.0",
+    "preview_rows": 10,
+    "full_dataset_executed": false
+  },
+  "official_cagent": {
+    "count": 10,
+    "version": "final-2026",
+    "judge_maximum_from_downloaded_weights": 199.1,
+    "readme_nominal_maximum": 200,
+    "guest_compatible": false
+  }
+}

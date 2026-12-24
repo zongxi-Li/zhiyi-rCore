@@ -1,0 +1,66 @@
+[
+  {
+    "file": "search-google-agent.html",
+    "url": "https://www.google.com/search?q=2026%20%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1%E8%B5%9B%20AgentOS&gbv=1"
+  },
+  {
+    "file": "search-bing-agent.html",
+    "url": "https://www.bing.com/search?q=%22oscomp%22%20%22Agent%22&mkt=zh-CN"
+  },
+  {
+    "file": "search-baidu-agent.html",
+    "url": "https://www.baidu.com/s?wd=2026%20%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1%E8%B5%9B%20AgentOS"
+  },
+  {
+    "file": "github-agent-readme.json",
+    "url": "https://api.github.com/search/repositories?q=AgentOS%20oscomp%20in%3Areadme&per_page=10"
+  },
+  {
+    "file": "github-titanix.json",
+    "url": "https://api.github.com/search/repositories?q=Titanix&per_page=5"
+  },
+  {
+    "file": "starry-readme.md",
+    "url": "https://raw.githubusercontent.com/Starry-OS/Starry/main/README.md"
+  },
+  {
+    "file": "phoenix-readme.md",
+    "url": "https://raw.githubusercontent.com/Phoenix-Flames/Phoenix/main/README.md"
+  },
+  {
+    "file": "maturin-readme.md",
+    "url": "https://raw.githubusercontent.com/scPointer/maturin/master/README.md"
+  },
+  {
+    "file": "aios-readme.md",
+    "url": "https://raw.githubusercontent.com/agiresearch/AIOS/main/README.md"
+  },
+  {
+    "file": "agentbench-readme.md",
+    "url": "https://raw.githubusercontent.com/THUDM/AgentBench/main/README.md"
+  },
+  {
+    "file": "terminalbench-readme.md",
+    "url": "https://raw.githubusercontent.com/laude-institute/terminal-bench/main/README.md"
+  },
+  {
+    "file": "osworld-readme.md",
+    "url": "https://raw.githubusercontent.com/xlang-ai/OSWorld/main/README.md"
+  },
+  {
+    "file": "oscomp-index.js",
+    "url": "https://os.educg.net/js/index.2f9c9c5d.js"
+  },
+  {
+    "file": "oscomp-app.js",
+    "url": "https://os.educg.net/js/app.2af11084.js"
+  },
+  {
+    "file": "oscomp-tests-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/master/README.md"
+  },
+  {
+    "file": "existing-experiments.md",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/README.md"
+  }
+]

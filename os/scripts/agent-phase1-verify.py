@@ -99,7 +99,7 @@ def run_qemu(mode, repeats):
                     "bench": b"INDEX_BENCH files=96 rounds=300",
                     "monitor": b"Monitor worker:",
                     "knowledge": b"Coordinator: report",
-                    "loop": b"LOOP_WAITING file_changed",
+                    "loop": b"LOOP_IDLE_COMPARE",
                 }[mode]
                 passed = (
                     not timed_out and output.count(marker) == repeats
@@ -107,6 +107,7 @@ def run_qemu(mode, repeats):
                     and (mode != "loop" or (
                         output.count(b"LOOP_TRACE file_changed") == repeats
                         and output.count(b"LOOP_TRACE heartbeat") == repeats
+                        and output.count(b"unrelated_file_ignored=true") == repeats
                     ))
                     and output.count(b"exit=0 domain_release=0") == repeats
                     and b"Panicked" not in output and b"panicked at" not in output
