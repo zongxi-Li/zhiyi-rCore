@@ -1,5 +1,9 @@
 # Agent File System
 
+第二阶段详见[共享查询计划、修订缓存与目录容量实验](AGENT_COLLABORATION_V2.md)。
+
+持续查询使用与 QUERY_FILE 相同的过滤编码。新增 4501–4504 支持域内成员位图、差量、等待和溢出恢复。详见[协作内核 ABI 与验证边界](AGENT_COLLABORATION_RUNTIME.md)。
+
 Easy-FS 仍是根目录文件系统。传统 `open`、`exec` 和 `agent_create` 均禁止访问保留前缀 `af.`。Agent 文件工具通过独立检查访问此空间。物理文件以目录项绑定到 inode，目录 `af.@catalog` 实际是普通 Easy-FS 元数据文件。公共命名空间的读写方式沿用原 ABI，没有多级目录。
 
 ## 数据和恢复

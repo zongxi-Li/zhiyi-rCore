@@ -48,6 +48,10 @@ make -C os run QEMU_FORWARD=
 
 | Guest 命令 | 观察什么 |
 | --- | --- |
+| `agent_demo incident` | 故障订阅、共享分支、指定回复、依赖环拒绝与溢出恢复。核对 `COLLAB_VERIFY` 和域释放状态。 |
+| `agent_fair` | 两个不同规模的 AgentDomain 和普通进程组竞争 CPU，运行中调整权重。 |
+| `agent_demo snapshot` | 历史 Path 分支、跨域只读视图、租约失效与主动撤销。 |
+| `agent_demo scale` | 1–64 个观察者、最多 16 个同条件订阅及退出清理。 |
 | `agent_demo knowledge` | Explorer 通过属性和内容关键词查找文件，Worker 读取并处理内容，Auditor 回读报告，Coordinator 汇总结果。 |
 | `agent_demo loop` | Monitor 等待指定文件的变更并接收心跳。关注 `LOOP_IDLE_COMPARE`、`LOOP_TRACE file_changed` 与 `LOOP_TRACE heartbeat`。 |
 | `agent_demo lease` | 跨 Domain Worker 通过限时只读授权读取文件。比较有效读取、写入拒绝和到期拒绝。 |
@@ -64,9 +68,9 @@ make -C os run QEMU_FORWARD=
 | --- | --- |
 | **Agent 进程与 AgentDomain** | 管理进程身份、实例、Domain 代次、Context 映射及终态回收。 |
 | **结构化工具调用** | 内核注册工具并校验请求参数，返回结构化结果、错误码和 Context Path 序号。 |
-| **Context Path 与 Working Context** | 内核维护受配额约束的审计路径、版本、回溯和 FIFO。Guest 用户态可直接读取路径映射，并在独立可写的 Working Context 中管理缓存。 |
+| **Context Path 与 Working Context** | 内核维护受配额约束的审计路径、版本、回溯和 FIFO。Guest 用户态可直接读取路径映射，并在独立可写的 Working Context 中管理缓存。Path 可从历史快照分支，也可按租约授权跨域只读访问。 |
 | **受保护文件与 Capability** | 文件支持属性与有界内容摘要查询。租约和撤销由内核检查，授权绑定具体文件及 Agent 实例。 |
-| **Agent Loop 与 IPC** | 心跳、消息和指定文件变更可以唤醒阻塞中的 Agent。普通和优先就绪队列均有任务时交替调度。 |
+| **Agent Loop 与 IPC** | 心跳、消息和指定文件变更可以唤醒阻塞中的 Agent。默认按域权重分配 CPU，同组内交替调度普通和优先队列。 |
 | **内核执行凭证** | 关联进程实例、Domain 代次、文件版本、工具记录和唤醒轨迹，支持按授权范围核查实际操作。 |
 
 ## 系统架构
@@ -146,7 +150,7 @@ python3 os/scripts/agent-phase1-verify.py --mode context --repeats 3
 
 管理员综合演示的实验程序通过文件事件和心跳触发巡检，每轮完成系统查询、文件检索、报告写入及上一轮上下文回读。独立启动 3 次，共 18 轮全部通过。实验程序、原始日志、数据和边界随知弈仓库归档。[六项赛题验收与完整实验](https://github.com/zongxi-Li/zhiyi-AgentOS-2026/blob/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/README.md)
 
-当前主线的 Bridge 集成验收曾出现授权创建无应答、后续对账超时，以及监视恢复调度计数偶发波动。内核独立实验与宿主集成验收使用各自的测试入口。Loop 回归脚本仍匹配旧日志标记时，可依照实验记录核对新旧标记并单独复测。[验收矩阵](docs/ACCEPTANCE_MATRIX_2026-12-06.md)
+当前主线的 Bridge 集成验收曾出现授权创建无应答、后续对账超时，以及监视恢复调度计数偶发波动。内核独立实验与宿主集成验收使用各自的测试入口。Loop 脚本已改为核对空闲对照、无关写入过滤和两类唤醒。[验收矩阵](docs/ACCEPTANCE_MATRIX_2026-12-06.md)
 
 ## 文档
 
@@ -155,6 +159,7 @@ python3 os/scripts/agent-phase1-verify.py --mode context --repeats 3
 | 架构与安全边界 | [内核架构](docs/AGENT_OS_ARCHITECTURE.md) · [安全模型](docs/AGENT_SECURITY_MODEL.md) |
 | 进程与上下文 | [AgentDomain](docs/AGENT_DOMAIN_PHASE2.md) · [Context 地址空间](docs/AGENT_CONTEXT_DESIGN.md) · [Context Path](docs/CONTEXT_PATH_DESIGN.md) |
 | 工具与文件 | [结构化工具 ABI](docs/KERNEL_TOOL_RUNTIME.md) · [Agent 文件系统](docs/AGENT_FILE_SYSTEM.md) · [Capability](docs/AGENT_CAPABILITY_P3.md) |
+| 多智能体协作 | [域调度、快照授权与规模实验](docs/AGENT_COLLABORATION_V2.md) · [第一阶段 ABI 与对照](docs/AGENT_COLLABORATION_RUNTIME.md) · [分阶段方案](docs/AGENT_COLLABORATION_PLAN.md) |
 | 事件与调度 | [Agent Loop、IPC 与优先级](docs/AGENT_LOOP_RUNTIME.md) |
 | 开发入口 | [内核源码](os/src/) · [用户态程序](user/src/bin/) · [共享 ABI](abi/) · [开发容器](Dockerfile) |
 

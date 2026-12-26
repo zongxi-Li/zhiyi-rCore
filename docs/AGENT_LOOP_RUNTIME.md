@@ -1,5 +1,9 @@
 # Agent Loop Runtime
 
+第二阶段详见[心跳到期堆及域内等待交接](AGENT_COLLABORATION_V2.md)。
+
+普通事件继续使用 4400–4406。新增 4500 支持同域精确回复等待和限深优先级继承，4502 等待查询就绪。详见[协作内核 ABI 与验证边界](AGENT_COLLABORATION_RUNTIME.md)。
+
 ```mermaid
 stateDiagram-v2
     [*] --> Created
@@ -20,7 +24,7 @@ stateDiagram-v2
 
 队列最多 32 事件，满时丢新并累计，在下一次成功读取时返回计数。unwatch 清除对应事件。wait 校验可写范围，再在同一中断屏蔽区内注册 waiter 并把 TCB 转成 Blocked；释放 PCB 后才调用调度器。事件生产先移除登记再唤醒，调度器只把有效 Blocked TCB 放一次就绪队列，不靠轮询。Exit 清除注册、定时器、就绪项和消息队列。RESOURCE_AVAILABLE、DOMAIN_STATE_CHANGED、SHUTDOWN 尚未接入，掩码拒绝未实现的位。
 
-IPC 接收队列 16 条，payload 512 字节。消息头 64 字节：ID、发送 PID、发送 Domain、接收 PID、类型、毫秒、payload 长、发送实例，均为 u64。同 Domain 直接送达；跨 Domain 由真实接收者发放带租期的 Endpoint Capability，目标 PID 还需匹配实例。满队列返回 `-11`，已入队的消息不会因为授权后来撤销而删除。普通和优先各自 FIFO；两队均有任务时交替取，优先不能饿死普通任务。资源工具提供 dispatch、wake、累计事件等待毫秒统计。
+IPC 接收队列 16 条，payload 512 字节。消息头 64 字节：ID、发送 PID、发送 Domain、接收 PID、类型、毫秒、payload 长、发送实例，均为 u64。同 Domain 直接送达；跨 Domain 由真实接收者发放带租期的 Endpoint Capability，目标 PID 还需匹配实例。满队列返回 `-11`，已入队的消息不会因为授权后来撤销而删除。默认先按组的加权服务量选组，再在组内交替取普通与优先任务。一次性交接只能在优先队列轮次内改变目标次序。资源工具提供 dispatch、wake、累计事件等待毫秒统计。
 
 
 ## 等待和唤醒验收

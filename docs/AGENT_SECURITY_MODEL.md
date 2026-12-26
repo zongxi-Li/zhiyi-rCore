@@ -1,5 +1,7 @@
 # Agent 安全边界
 
+本地 Path 在 fork 或创建者从快照分支时共享，内核写入前分离。跨域只读挂载要求独立的 SNAP_READ 授权，不能替换本地 Path。撤销生效边界见[快照授权](AGENT_COLLABORATION_V2.md)。持续查询按进程实例持有，域轮换时失效。精确等待只接受同域同代次实例。详见[协作内核 ABI 与验证边界](AGENT_COLLABORATION_RUNTIME.md)。
+
 - Protected Path PTE 禁 W/X；Working 禁 X；两者间及前后有未映射页。用户写回校验低半区、加法边界及各页 U/R/W。工具在执行前预检整个输出；Context 物理写只走经过专门校验的环。
 - 传统 `read`、pipe/writeback、进程等待、Context、Capability 和 tool/event 的写回共享页权限。设备映射不允许占据 Agent 地址空间。用户 ELF 从有界输入读取，校验段、入口、上界和映射空间。普通系统调用的未知编号返回 `-38`。
 - 进程实例不随 PID 重用。AgentDomain 数字和代次校验、文件的持久槽与墓碑、IPC 的目标实例共同限定对象。文件资源和端点资源使用独立 rights，不能拿域权限替代。传统文件路径禁用保护前缀，文件读取、目录查询、属性修改或覆盖的权限互不等同。

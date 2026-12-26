@@ -1,12 +1,14 @@
 # Context Path 设计
 
+第二阶段详见[独立快照、只读授权与历史分支](AGENT_COLLABORATION_V2.md)。
+
 基线为 `origin/main` 的 `1af0fd62c014c1280601c6308c47fceab5b7cad6`，开发分支为 `feature/context-path-kernel`。
 
 ## 内存与权限
 
 沿用 Agent ELF、保护页、Context Region、保护页、用户栈的布局。Context Region 使用用户态可读、不可写、不可执行的页表权限（R/U）。第一阶段的直接写入由 `context_push` 替代。读取内容可以使用本进程中的映射地址。内核在持有当前 PCB 的独占访问期间检查该页表的每个 Context 页，再通过内核物理内存映射读写。普通用户态写回接口继续要求目标页有 W 权限，包括文件读取和 pipe 描述符回写。文件写入使用 Context Region 作为源时，内核对已验证的范围建立受页配额限制的副本，再执行可能阻塞的 I/O。AgentInfo v1 的 72 字节布局、旧系统调用编号、AgentDomain 和 Capability 接口保留。
 
-PCB 沿用 `AgentContextMeta`，仅存放 base、size、pages、head、count、version、next_sequence。Context Region 从偏移 0 开始排列定长记录。每个 4096 字节的页容纳 8 个节点，配额为 1–16 页，默认 8 页，容量分别为 8–128 节点，默认 64 节点。无额外页或逐节点内核堆分配，路径操作使用有界栈缓冲。创建、fork 和 exec 沿用现有的物理页预检与映射路径，页不足由现有路径返回 `-12`。
+PCB 沿用 `AgentContextMeta`，仅存放 base、size、pages、head、count、version、next_sequence。Context Region 从偏移 0 开始排列定长记录。每个 4096 字节的页容纳 8 个节点，配额为 1–16 页，默认 8 页，容量分别为 8–128 节点，默认 64 节点。每个 Path 页由引用计数管理，路径不逐节点分配堆内存。创建、fork 和 exec 会预检页数。共享路径写入前整批准备需要分离的页，申请数据帧失败返回 `-12`，保持原内容。
 
 ## RV64 ABI v1
 
@@ -42,4 +44,4 @@ timestamp 为内核单调计时的毫秒数，允许同一毫秒内的多个节�
 
 创建后 head、count 为 0，version、next_sequence 为 1。每次成功追加先完整读取并验证输入，再发布节点及元数据。满环写入 head，随后移动 head。追加的序号严格递增。查找在有效记录上按序号二分。回滚保留目标和更早记录，清零被移除的槽。清空清零全部有效槽并将 head、count 置 0。每次实际修改使 version 加一。回滚到末尾和重复清空均为成功的空操作，版本保持原值。回滚和清空均保留 next_sequence。所有失败路径在修改有效节点和元数据前返回。
 
-fork 复制当前页和 PCB 元数据，子进程物理页独立。父子各自演进，序号只在单个进程映像内有意义。成功 exec 保留 Agent 身份、PID、页配额及所属 Domain，并重建零填充区域和初始路径版本、序号。失败 exec 保留原映像及路径。退出由 MemorySet 撤销映射并回收 Context Region，PCB 清除 Agent 元数据。所有路径调用只使用当前 PCB、无目标 PID，也无跨 Agent 共享接口。
+fork 按值复制 PCB 路径元数据。默认 `path-cow` 共享用户只读的 Path 页，内核追加、覆盖、回溯或清空之前分离实际写入的页。关闭开关时恢复物理深拷贝。父子各自演进，序号只在单个进程映像内有意义。成功 exec 保留 Agent 身份、PID、页配额及所属 Domain，并重建零填充区域和初始路径版本、序号。失败 exec 保留原映像及路径。退出由 MemorySet 撤销映射并回收 Context Region，PCB 清除 Agent 元数据。所有路径调用只使用当前 PCB、无目标 PID，也不能指定任意 Agent 读取其历史。普通 fork 沿用[第一阶段共享分支实现](AGENT_COLLABORATION_RUNTIME.md)。独立的[快照接口](AGENT_COLLABORATION_V2.md)允许创建者对指定实例授予只读视图。
