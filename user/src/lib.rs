@@ -11,6 +11,9 @@ macro_rules! linker_symbol_addr {
 pub mod console;
 mod agent;
 pub mod agent_loop;
+pub mod collab;
+#[path = "../../abi/agent_collab.rs"]
+pub mod collab_abi;
 #[path = "../../abi/agent_runtime.rs"]
 pub mod agent_runtime_abi;
 pub mod tool;

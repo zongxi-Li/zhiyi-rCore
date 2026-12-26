@@ -8,20 +8,22 @@ use user_lib::{
 
 #[unsafe(no_mangle)]
 fn main(_: usize, args: &[&str]) -> i32 {
-    let kind = match args.last().copied() {
-        Some("monitor" | "loop") => AgentType::Monitor,
-        Some("knowledge") => AgentType::Coordinator,
-        Some("bench") => AgentType::General,
-        Some("lease") => AgentType::Auditor,
+    let (kind, program) = match args.last().copied() {
+        Some("monitor") => (AgentType::Monitor, "agent_scenario"),
+        Some("loop") => (AgentType::Monitor, "agent_loop_monitor"),
+        Some("knowledge") => (AgentType::Coordinator, "agent_scenario"),
+        Some("bench") => (AgentType::General, "agent_scenario"),
+        Some("lease") => (AgentType::Auditor, "agent_scenario"),
+        Some("incident") => (AgentType::Coordinator, "agent_incident"),
+        Some("matrix") => (AgentType::Coordinator, "agent_matrix"),
+        Some("snapshot") => (AgentType::Coordinator, "agent_snapshot"),
+        Some("scale") => (AgentType::Coordinator, "agent_scale"),
         _ => {
-            println!("usage: agent_demo monitor|loop|knowledge|bench|lease");
+            println!(
+                "usage: agent_demo monitor|loop|knowledge|bench|lease|incident|matrix|snapshot|scale"
+            );
             return 2;
         }
-    };
-    let program = if args.last().copied() == Some("loop") {
-        "agent_loop_monitor"
-    } else {
-        "agent_scenario"
     };
     let pid = sys_agent_create(program, kind, 0);
     if pid < 0 {
