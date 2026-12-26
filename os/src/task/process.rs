@@ -263,6 +263,10 @@ impl ProcessControlBlock {
                 (memory_set, ustack_base, entry_point, None)
             };
         let new_token = memory_set.token();
+        crate::agent_loop::cancel_beat(self);
+        crate::agent_watch::remove(self);
+        crate::agent_wait::detach(self);
+        crate::capability::reset_snapshot_grants(self.capability_space);
         {
             let mut process_inner = self.inner_exclusive_access();
             process_inner.memory_set = memory_set;
@@ -323,7 +327,7 @@ impl ProcessControlBlock {
     }
 
     /// Only support processes with a single thread.
-    pub fn fork(self: &Arc<Self>) -> Result<Arc<Self>, isize> {
+    pub fn fork(self: &Arc<Self>, snapshot: Option<&crate::agent_snapshot::Snapshot>) -> Result<Arc<Self>, isize> {
         let mut parent = self.inner_exclusive_access();
         if parent.thread_count() != 1 {
             return Err(-22);
@@ -335,7 +339,7 @@ impl ProcessControlBlock {
             crate::agent_loop::reserve_process()?;
         }
         // clone parent's memory_set completely including trampoline/ustacks/trap_cxs
-        let memory_set = MemorySet::from_existed_user(&parent.memory_set);
+        let memory_set = MemorySet::from_existed_user(&parent.memory_set, snapshot);
         // alloc a pid
         let pid = pid_alloc();
         let child_pid = pid.0;
@@ -368,6 +372,7 @@ impl ProcessControlBlock {
                     semaphore_list: Vec::new(),
                     condvar_list: Vec::new(),
                     agent: parent.agent.map(|mut agent| {
+                        if let Some(s) = snapshot { agent.context = s.meta; }
                         agent.last_tool_request = 0;
                         agent.heartbeat_interval_ms = 0;
                         agent.loop_state = crate::agent::AgentLoopState::Ready;

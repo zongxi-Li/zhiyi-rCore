@@ -58,6 +58,7 @@ fn disable_supervisor_interrupt() {
 #[unsafe(no_mangle)]
 pub fn trap_handler() -> ! {
     set_kernel_trap_entry();
+    crate::agent_snapshot::refresh();
     let scause = scause::read();
     let stval = stval::read();
     let trap: Trap<Interrupt, Exception> = match scause.cause().try_into() {
@@ -131,6 +132,7 @@ pub fn trap_handler() -> ! {
 /// finally, jump to new addr of __restore asm function
 pub fn trap_return() -> ! {
     disable_supervisor_interrupt();
+    crate::agent_snapshot::refresh();
     set_user_trap_entry();
     let trap_cx_user_va = current_trap_cx_user_va();
     let user_satp = current_user_token();

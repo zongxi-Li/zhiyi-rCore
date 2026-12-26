@@ -102,6 +102,7 @@ impl AgentDomainInner {
 }
 
 pub struct AgentDomain {
+    pub(crate) cpu: Arc<crate::task::cpu::Group>,
     id: u64,
     owner_pid: usize,
     inner: UPIntrFreeCell<AgentDomainInner>,
@@ -162,6 +163,7 @@ impl AgentDomain {
     fn new(id: u64, owner: &Arc<ProcessControlBlock>, primary_pid: usize) -> Self {
         Self {
             id,
+            cpu: crate::task::cpu::new_domain(owner),
             owner_pid: owner.getpid(),
             inner: unsafe {
                 UPIntrFreeCell::new(AgentDomainInner {
@@ -272,6 +274,8 @@ impl AgentDomain {
             member.generation = generation;
         }
         inner.generation = generation;
+        drop(inner);
+        crate::agent_wait::rotate(self.id());
         Ok(generation)
     }
 

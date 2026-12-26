@@ -66,7 +66,7 @@ $(APPS):
 
 kernel:
 	@echo Platform: $(BOARD)
-	@cargo build --release $(MODE_FEATURES)
+	@cargo build --release $(MODE_FEATURES) $(COLLAB_FLAGS)
 
 clean:
 	@cargo clean

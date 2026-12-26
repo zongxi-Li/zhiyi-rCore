@@ -53,6 +53,7 @@ bitflags::bitflags! {
         const FILE_QUERY = crate::agent_runtime_abi::FILE_QUERY;
         const FILE_ATTR = crate::agent_runtime_abi::FILE_ATTR;
         const IPC_SEND = 1 << 12;
+        const SNAP_READ = 1 << 13;
     }
 }
 
@@ -78,6 +79,7 @@ pub enum ResourceType {
     AgentDomain = 1,
     File = 2,
     Endpoint = 3,
+    Snapshot = 4,
 }
 
 #[derive(Clone, Copy)]
@@ -498,6 +500,12 @@ pub fn next(caller: &Arc<ProcessControlBlock>, after: CapabilityHandle) -> Resul
         .ok_or(ENOENT)
 }
 
+pub fn reset_snapshot_grants(space: CapabilitySpace) {
+    MANAGER
+        .exclusive_access()
+        .remove_branches(|cap| cap.resource_type == ResourceType::Snapshot && cap.holder == space);
+}
+
 pub fn process_exited(space: CapabilitySpace) {
     MANAGER
         .exclusive_access()
@@ -531,6 +539,7 @@ pub fn grant_resource(
         ResourceType::File => CapabilityRights::FILE_READ | CapabilityRights::FILE_WRITE
             | CapabilityRights::FILE_QUERY | CapabilityRights::FILE_ATTR,
         ResourceType::Endpoint => CapabilityRights::IPC_SEND,
+        ResourceType::Snapshot => CapabilityRights::SNAP_READ,
         ResourceType::AgentDomain => return Err(EINVAL),
     };
     if rights.is_empty() || !allowed.contains(rights) {

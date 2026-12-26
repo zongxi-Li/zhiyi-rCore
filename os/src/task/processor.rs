@@ -53,12 +53,15 @@ pub fn run_tasks() {
                 task_inner.task_status = TaskStatus::Running;
                 &task_inner.task_cx as *const TaskContext
             });
+            let account = Arc::clone(&task.cpu);
             processor.current = Some(task);
             // release processor manually
             drop(processor);
+            let start=crate::timer::get_time();
             unsafe {
                 __switch(idle_task_cx_ptr, next_task_cx_ptr);
             }
+            account.charge(crate::timer::get_time().saturating_sub(start));
         } else {
             drop(processor);
             // Device and timer interrupts can make a blocked task runnable.

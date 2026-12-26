@@ -9,7 +9,7 @@ use crate::task::{self, ProcessControlBlock, TaskControlBlock};
 use crate::timer::get_time_ms;
 use crate::tool_runtime::{Args, Outcome, SCOPED, SELF_ONLY, Tool, arg, put, tool};
 use alloc::{
-    collections::VecDeque,
+    collections::{BinaryHeap, VecDeque},
     sync::{Arc, Weak},
     vec::Vec,
 };
@@ -28,6 +28,7 @@ static WAIT_HANDOFF: UPIntrFreeCell<()> = unsafe { UPIntrFreeCell::new(()) };
 static NEXT_MESSAGE: UPIntrFreeCell<u64> = unsafe { UPIntrFreeCell::new(1) };
 
 struct Message {
+    generation: u64,
     fields: [u64; MESSAGE_HEADER / 8],
     payload: Vec<u8>,
 }
@@ -48,7 +49,6 @@ pub struct Runtime {
     inbox: VecDeque<Message>,
     waiter: Option<Weak<TaskControlBlock>>,
     dropped: u64,
-    deadline: usize,
     blocked_since: u64,
     dispatches_at_wait: u64,
     pub(crate) blocked_wake: Option<BlockedWake>,
@@ -65,7 +65,6 @@ impl Runtime {
             inbox: VecDeque::new(),
             waiter: None,
             dropped: 0,
-            deadline: 0,
             blocked_since: 0,
             dispatches_at_wait: 0,
             blocked_wake: None,
@@ -126,6 +125,9 @@ pub fn register(process: &Arc<ProcessControlBlock>) {
     AGENTS.exclusive_access().push(Arc::downgrade(process));
 }
 pub fn unregister(process: &Arc<ProcessControlBlock>) {
+    cancel_beat(process);
+    crate::agent_watch::remove(process);
+    crate::agent_wait::detach(process);
     let mut agents = AGENTS.exclusive_access();
     agents.retain(|p| p.as_ptr() != Arc::as_ptr(process));
 }
@@ -161,6 +163,7 @@ fn deliver(process: &ProcessControlBlock, ev: AgentEvent) {
 }
 
 pub fn interrupt_wait(process: &ProcessControlBlock) {
+    crate::agent_wait::interrupt(process.capability_space.instance());
     let task = {
         let mut inner = process.inner_exclusive_access();
         let inner = &mut *inner;
@@ -174,48 +177,110 @@ pub fn interrupt_wait(process: &ProcessControlBlock) {
     }
 }
 
+struct Beat {
+    due: usize,
+    period: usize,
+    id: u64,
+    process: Weak<ProcessControlBlock>,
+}
+impl PartialEq for Beat {
+    fn eq(&self, other: &Self) -> bool {
+        (self.due, self.id) == (other.due, other.id)
+    }
+}
+impl Eq for Beat {}
+impl Ord for Beat {
+    fn cmp(&self, other: &Self) -> core::cmp::Ordering {
+        (other.due, other.id).cmp(&(self.due, self.id))
+    }
+}
+impl PartialOrd for Beat {
+    fn partial_cmp(&self, other: &Self) -> Option<core::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+static BEATS: UPIntrFreeCell<BinaryHeap<Beat>> = unsafe { UPIntrFreeCell::new(BinaryHeap::new()) };
+pub fn cancel_beat(p: &ProcessControlBlock) {
+    BEATS
+        .exclusive_access()
+        .retain(|b| b.id != p.capability_space.instance());
+}
+fn set_beat(p: &Arc<ProcessControlBlock>, period: usize) -> Outcome {
+    let id = p.capability_space.instance();
+    let mut beats = BEATS.exclusive_access();
+    if !beats.iter().any(|b| b.id == id) {
+        beats.try_reserve(1).map_err(|_| ENOMEM)?;
+    }
+    beats.retain(|b| b.id != id);
+    beats.push(Beat {
+        due: get_time_ms().saturating_add(period),
+        period,
+        id,
+        process: Arc::downgrade(p),
+    });
+    Ok(())
+}
+
 pub fn tick(now: usize) {
-    let agents = AGENTS.exclusive_access();
-    for process in agents.iter().filter_map(Weak::upgrade) {
-        let elapsed = {
-            let mut inner = process.inner_exclusive_access();
-            let inner = &mut *inner;
-            let (Some(agent), Some(runtime)) = (inner.agent.as_ref(), inner.agent_loop.as_mut())
-            else {
-                continue;
-            };
-            let period = agent.heartbeat_interval_ms;
-            if period == 0 || now < runtime.deadline {
-                continue;
-            }
-            let elapsed = 1 + (now - runtime.deadline) / period;
-            runtime.deadline = runtime
-                .deadline
-                .saturating_add(elapsed.saturating_mul(period));
-            elapsed
+    crate::agent_wait::tick(now);
+    let mut beats = BEATS.exclusive_access();
+    while beats.peek().is_some_and(|b| b.due <= now) {
+        let mut b = beats.pop().unwrap();
+        let Some(p) = b.process.upgrade() else {
+            continue;
         };
+        let elapsed = 1 + (now - b.due) / b.period;
+        b.due = b.due.saturating_add(elapsed.saturating_mul(b.period));
+        if b.due > now {
+            beats.push(b);
+        }
         deliver(
-            &process,
-            event(
-                HEARTBEAT,
-                now as u64,
-                process.getpid() as u64,
-                elapsed as u64,
-            ),
+            &p,
+            event(HEARTBEAT, now as u64, p.getpid() as u64, elapsed as u64),
         );
     }
 }
 
+/// Test-only snapshot: expose the distinct count, never physical addresses.
+pub(crate) fn path_frames(domain: u64) -> Result<isize, isize> {
+    let mut frames = Vec::new();
+    let agents = AGENTS.exclusive_access();
+    frames
+        .try_reserve_exact(agents.len() * crate::agent::MAX_AGENT_CONTEXT_PAGES)
+        .map_err(|_| -12isize)?;
+    for p in agents.iter().filter_map(Weak::upgrade) {
+        let inner = p.inner_exclusive_access();
+        if inner
+            .agent_domain
+            .as_ref()
+            .is_some_and(|b| b.domain.id() == domain)
+        {
+            inner.memory_set.collect_path_frames(&mut frames);
+        }
+    }
+    frames.sort_unstable();
+    frames.dedup();
+    Ok(frames.len() as isize)
+}
+
 pub fn file_changed(domain: u64, id: u64, version: u64) {
     let ev = event(FILE_CHANGED, get_time_ms() as u64, id, version);
-    let agents = AGENTS.exclusive_access();
-    for process in agents.iter().filter_map(Weak::upgrade) {
+    let visit = |process: Arc<ProcessControlBlock>| {
         let binding = process.inner_exclusive_access().agent_domain.clone();
         if binding.is_some_and(|b| {
             b.domain.id() == domain && b.domain.snapshot().generation == b.generation
         }) {
             deliver(&process, ev);
         }
+    };
+    if cfg!(feature = "watch-index") {
+        crate::agent_watch::visit(domain, id, visit);
+    } else {
+        AGENTS
+            .exclusive_access()
+            .iter()
+            .filter_map(Weak::upgrade)
+            .for_each(visit);
     }
 }
 
@@ -267,13 +332,13 @@ fn call(id: usize, arg: usize, extra: usize) -> Outcome {
     }
     match id {
         SYSCALL_HEARTBEAT_SET if (10..=60_000).contains(&arg) => {
+            set_beat(&process, arg)?;
             agent.heartbeat_interval_ms = arg;
-            runtime.deadline = get_time_ms().saturating_add(arg);
             runtime.events.retain(|e| e.kind != HEARTBEAT);
         }
         SYSCALL_HEARTBEAT_STOP if arg == 0 => {
             agent.heartbeat_interval_ms = 0;
-            runtime.deadline = 0;
+            cancel_beat(&process);
             runtime.events.retain(|e| e.kind != HEARTBEAT);
         }
         SYSCALL_AGENT_WATCH if arg != 0 && arg & !(EVENT_MASK as usize) == 0 => {
@@ -281,6 +346,10 @@ fn call(id: usize, arg: usize, extra: usize) -> Outcome {
                 .events
                 .try_reserve_exact(EVENTS - runtime.events.len())
                 .map_err(|_| ENOMEM)?;
+            if arg as u32 & event_mask(FILE_CHANGED) != 0 {
+                let binding = inner.agent_domain.as_ref().ok_or(EACCES)?;
+                crate::agent_watch::set(&process, binding.domain.id(), extra as u64)?;
+            }
             let new = arg as u32 & !runtime.mask;
             runtime.mask |= arg as u32;
             if arg as u32 & event_mask(FILE_CHANGED) != 0 {
@@ -299,6 +368,9 @@ fn call(id: usize, arg: usize, extra: usize) -> Outcome {
             }
         }
         SYSCALL_AGENT_UNWATCH if arg != 0 && arg & !(EVENT_MASK as usize) == 0 => {
+            if arg as u32 & event_mask(FILE_CHANGED) != 0 {
+                crate::agent_watch::remove(&process);
+            }
             runtime.mask &= !(arg as u32);
             let mask = runtime.mask;
             runtime.events.retain(|e| mask & event_mask(e.kind) != 0);
@@ -470,6 +542,7 @@ fn send(
         let message_id = *id;
         *id = id.checked_add(1).ok_or(-75isize)?;
         runtime.inbox.push_back(Message {
+            generation: sender.generation,
             fields: [
                 message_id,
                 caller.getpid() as u64,
@@ -484,10 +557,13 @@ fn send(
         });
         message_id
     };
+    // Publish first: on a short output buffer the record remains readable by
+    // ordinary IPC. Successful precise consumption removes its notification.
     deliver(
         &target,
         event(MESSAGE_RECEIVED, now, caller.getpid() as u64, message_id),
     );
+    crate::agent_wait::reply(instance, caller.capability_space.instance(), args.number(2));
     put(out, message_id);
     Ok(())
 }
@@ -515,4 +591,43 @@ fn grant(caller: &Arc<ProcessControlBlock>, _: u64, args: &Args<'_>, out: &mut V
     )?;
     put(out, cap as u64);
     Ok(())
+}
+
+pub(crate) fn take_reply(
+    caller: &ProcessControlBlock,
+    domain: u64,
+    generation: u64,
+    [pid, instance, kind, _, out, capacity]: crate::collab::Args,
+) -> Result<Option<isize>, isize> {
+    let mut inner = caller.inner_exclusive_access();
+    let token = inner.memory_set.token();
+    let runtime = inner.agent_loop.as_mut().ok_or(EACCES)?;
+    let Some(i) = runtime.inbox.iter().position(|m| {
+        m.generation == generation
+            && m.fields[1] == pid
+            && m.fields[2] == domain
+            && m.fields[4] == kind
+            && m.fields[7] == instance
+    }) else {
+        return Ok(None);
+    };
+    let m = &runtime.inbox[i];
+    let size = MESSAGE_HEADER + m.payload.len();
+    if size > capacity as usize {
+        return Err(-105);
+    }
+    validate_user_write(token, out as *mut u8, size)?;
+    for (i, v) in m.fields.iter().enumerate() {
+        try_copy_to_user(token, (out as usize + i * 8) as *mut u8, &v.to_le_bytes())?;
+    }
+    try_copy_to_user(
+        token,
+        (out as usize + MESSAGE_HEADER) as *mut u8,
+        &m.payload,
+    )?;
+    runtime.events.retain(|event| {
+        event.kind != MESSAGE_RECEIVED || event.value != m.fields[0] || event.source == 0
+    });
+    runtime.inbox.remove(i);
+    Ok(Some(size as isize))
 }

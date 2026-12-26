@@ -93,7 +93,7 @@ impl AgentContextMeta {
 
     pub(crate) fn push_context(
         &mut self,
-        memory: &MemorySet,
+        memory: &mut MemorySet,
         args: ContextPushArgs,
     ) -> Result<isize, isize> {
         let request_len = args.request_len as usize;
@@ -128,9 +128,10 @@ impl AgentContextMeta {
         self.append(memory, node)
     }
 
-    fn append(&mut self, memory: &MemorySet, mut node: ContextNode) -> Result<isize, isize> {
+    fn append(&mut self, memory: &mut MemorySet, mut node: ContextNode) -> Result<isize, isize> {
         let sequence = isize::try_from(self.next_sequence).map_err(|_| EOVERFLOW)?;
         let version = self.changed_version()?;
+        memory.private_path(self.base, 1 << (self.slot(self.count) / NODES_PER_PAGE))?;
         let region = ContextRegion::new(memory, self)?;
         let capacity = self.size / NODE_SIZE;
         node.sequence = self.next_sequence;
@@ -146,15 +147,21 @@ impl AgentContextMeta {
         Ok(sequence)
     }
 
-    pub(crate) fn prepare_tool_record(&self, memory: &MemorySet) -> Result<(), isize> {
+    pub(crate) fn prepare_tool_record(&self, memory: &mut MemorySet) -> Result<(), isize> {
         self.changed_version()?;
         isize::try_from(self.next_sequence).map_err(|_| EOVERFLOW)?;
         ContextRegion::new(memory, self)?;
-        Ok(())
+        memory.private_path(self.base, 1 << (self.slot(self.count) / NODES_PER_PAGE))
     }
 
     pub(crate) fn record_tool(
-        &mut self, memory: &MemorySet, id: u64, tool: u32, input: &[u8], error: i32, output: &[u8],
+        &mut self,
+        memory: &mut MemorySet,
+        id: u64,
+        tool: u32,
+        input: &[u8],
+        error: i32,
+        output: &[u8],
     ) -> Result<isize, isize> {
         let mut node = ContextNode {
             sequence: 0,
@@ -172,9 +179,11 @@ impl AgentContextMeta {
         node.result[..4].copy_from_slice(&error.to_le_bytes());
         node.result[4..8].copy_from_slice(&(output.len() as u32).to_le_bytes());
         // Keep bounded fingerprints instead of duplicating potentially sensitive payloads.
-        let fingerprint = |bytes: &[u8]| bytes.iter().fold(0xcbf29ce484222325u64, |h, b| {
-            (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
-        });
+        let fingerprint = |bytes: &[u8]| {
+            bytes.iter().fold(0xcbf29ce484222325u64, |h, b| {
+                (h ^ u64::from(*b)).wrapping_mul(0x100000001b3)
+            })
+        };
         node.request[16..24].copy_from_slice(&fingerprint(input).to_le_bytes());
         node.result[8..16].copy_from_slice(&fingerprint(output).to_le_bytes());
         node.request_len = 24;
@@ -182,7 +191,11 @@ impl AgentContextMeta {
         self.append(memory, node)
     }
 
-    pub(crate) fn read_node(&self, memory: &MemorySet, sequence: u64) -> Result<ContextNode, isize> {
+    pub(crate) fn read_node(
+        &self,
+        memory: &MemorySet,
+        sequence: u64,
+    ) -> Result<ContextNode, isize> {
         let region = ContextRegion::new(memory, self)?;
         let index = self.find(&region, sequence)?;
         // The checked mapping and PCB borrow keep this initialized slot stable.
@@ -216,7 +229,7 @@ impl AgentContextMeta {
 
     pub(crate) fn rollback_context(
         &mut self,
-        memory: &MemorySet,
+        memory: &mut MemorySet,
         sequence: u64,
     ) -> Result<isize, isize> {
         if sequence == 0 {
@@ -224,19 +237,24 @@ impl AgentContextMeta {
         }
         let region = ContextRegion::new(memory, self)?;
         let keep = self.find(&region, sequence)? + 1;
-        self.truncate(&region, keep)
+        self.truncate(memory, keep)
     }
 
-    pub(crate) fn clear_context(&mut self, memory: &MemorySet) -> Result<isize, isize> {
-        let region = ContextRegion::new(memory, self)?;
-        self.truncate(&region, 0)
+    pub(crate) fn clear_context(&mut self, memory: &mut MemorySet) -> Result<isize, isize> {
+        self.truncate(memory, 0)
     }
 
-    fn truncate(&mut self, region: &ContextRegion<'_>, keep: usize) -> Result<isize, isize> {
+    fn truncate(&mut self, memory: &mut MemorySet, keep: usize) -> Result<isize, isize> {
         if keep == self.count {
             return Ok(0);
         }
         let version = self.changed_version()?;
+        let mut pages = 0;
+        for index in keep..self.count {
+            pages |= 1 << (self.slot(index) / NODES_PER_PAGE);
+        }
+        memory.private_path(self.base, pages)?;
+        let region = ContextRegion::new(memory, self)?;
         for index in keep..self.count {
             region.erase(self.slot(index));
         }

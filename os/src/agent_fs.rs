@@ -10,6 +10,9 @@ use crate::tool_runtime::{Args, Outcome, SCOPED, SELF_ONLY, Tool, arg, put, tool
 use alloc::{sync::Arc, vec::Vec};
 use easy_fs::Inode;
 
+#[path = "agent_query.rs"]
+pub(crate) mod live;
+
 const CATALOG_NAME: &str = "af.@catalog";
 const FORMAT: &[u8; 8] = b"AGFSv1\0\0";
 const MAX_FILES: usize = 1024;
@@ -251,6 +254,8 @@ struct Catalog {
     boot: u64,
     rows: Vec<Row>,
     postings: Vec<Posting>,
+    pending: Option<(usize, Option<Row>)>,
+    revision: u64,
 }
 
 static STATE: UPIntrFreeCell<Option<Catalog>> = unsafe { UPIntrFreeCell::new(None) };
@@ -383,6 +388,8 @@ impl Catalog {
             boot,
             rows,
             postings,
+            pending: None,
+            revision: 0,
         })
     }
 
@@ -393,7 +400,14 @@ impl Catalog {
 
     fn save(&mut self, row: Row) -> Outcome {
         let id = row.id() as usize;
+        if cfg!(feature = "live-query") && self.revision == u64::MAX {
+            return Err(-75);
+        }
         store_row(&self.file, &row)?;
+        // Each current native tool modifies one row, possibly via multiple saves.
+        if cfg!(feature = "live-query") && self.pending.is_none() {
+            self.pending = Some((id, self.rows.get(id - 1).copied()));
+        }
         let old = if id > self.rows.len() {
             self.rows.push(row);
             None
@@ -432,6 +446,13 @@ fn with_catalog<T>(f: impl FnOnce(&mut Catalog) -> Result<T, isize>) -> Result<T
         None => Catalog::mount()?,
     };
     let result = f(&mut state);
+    if let Some((id, old)) = state.pending.take() {
+        let row = &state.rows[id - 1];
+        if old.as_ref().map(|r| &r.0) != Some(&row.0) {
+            state.revision += 1;
+            live::change(old.as_ref(), row, state.revision);
+        }
+    }
     *STATE.exclusive_access() = Some(state);
     result
 }
@@ -593,7 +614,11 @@ pub(crate) fn verify_snapshot_reader(caller: &Arc<ProcessControlBlock>, file_id:
     with_catalog(|cat| {
         let access = scope(caller, cat, 0, Rights::FILE_READ)?;
         let row = cat.row(file_id).map_err(|_| EACCES)?;
-        if access.permits(&row) { Ok(()) } else { Err(EACCES) }
+        if access.permits(&row) {
+            Ok(())
+        } else {
+            Err(EACCES)
+        }
     })
 }
 
@@ -881,7 +906,11 @@ fn query(
     args: &Args<'_>,
     out: &mut Vec<u8>,
 ) -> Outcome {
-    let mut input = args.bytes(2);
+    let (filters, count) = parse_filters(args.bytes(2))?;
+    page(caller, cap, args, &filters[..count], out)
+}
+
+fn parse_filters(mut input: &[u8]) -> Result<([Filter<'_>; 8], usize), isize> {
     let mut filters = [Filter {
         field: 0,
         value: None,
@@ -903,7 +932,7 @@ fn query(
         count += 1;
         input = &input[4 + len..];
     }
-    page(caller, cap, args, &filters[..count], out)
+    Ok((filters, count))
 }
 
 fn page(

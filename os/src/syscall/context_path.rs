@@ -11,7 +11,7 @@ const EACCES: isize = -13;
 fn with_context(
     abi: usize,
     reserved: usize,
-    operation: impl FnOnce(&mut AgentContextMeta, &MemorySet) -> Result<isize, isize>,
+    operation: impl FnOnce(&mut AgentContextMeta, &mut MemorySet) -> Result<isize, isize>,
 ) -> isize {
     let process = current_process();
     let mut inner = process.inner_exclusive_access();
@@ -22,7 +22,7 @@ fn with_context(
     if abi != CONTEXT_ABI_VERSION as usize || reserved != 0 {
         return EINVAL;
     }
-    operation(&mut agent.context, &inner.memory_set).unwrap_or_else(|error| error)
+    operation(&mut agent.context, &mut inner.memory_set).unwrap_or_else(|error| error)
 }
 
 pub(super) fn sys_context_push(abi: usize, input: usize, reserved: usize) -> isize {

@@ -8,25 +8,74 @@ pub struct TaskManager {
     ready_queue: VecDeque<Arc<TaskControlBlock>>,
     priority_queue: VecDeque<Arc<TaskControlBlock>>,
     priority_last: bool,
+    floor: u64,
 }
 
-/// A simple FIFO scheduler.
+/// Group scheduling with two FIFO queues and an optional flat fallback.
 impl TaskManager {
     pub fn new() -> Self {
         Self {
             ready_queue: VecDeque::new(),
             priority_queue: VecDeque::new(),
             priority_last: false,
+            floor: 0,
         }
     }
     pub fn add(&mut self, task: Arc<TaskControlBlock>, priority: bool) {
+        if cfg!(feature = "domain-fair") {
+            task.cpu
+                .service
+                .fetch_max(self.floor, core::sync::atomic::Ordering::Relaxed);
+        }
         if priority {
             self.priority_queue.push_back(task);
         } else {
             self.ready_queue.push_back(task);
         }
     }
+    // Always charge real elapsed ticks. Pick the smallest normalized service
+    // first, then alternate the two FIFOs within the selected group.
+    fn fetch_group(&mut self) -> Option<Arc<TaskControlBlock>> {
+        use core::sync::atomic::Ordering::Relaxed;
+        let first = self
+            .ready_queue
+            .iter()
+            .chain(&self.priority_queue)
+            .min_by_key(|t| t.cpu.service.load(Relaxed))?;
+        let cpu = first.cpu.clone();
+        self.floor = self.floor.max(cpu.service.load(Relaxed));
+        let normal = self
+            .ready_queue
+            .iter()
+            .position(|t| Arc::ptr_eq(&t.cpu, &cpu));
+        let high = self
+            .priority_queue
+            .iter()
+            .position(|t| Arc::ptr_eq(&t.cpu, &cpu));
+        if let Some(i) = high.filter(|_| normal.is_none() || !cpu.priority_last.load(Relaxed)) {
+            cpu.priority_last.store(true, Relaxed);
+            if let Some(target) = cpu.take_hint().and_then(|w| w.upgrade()) {
+                if Arc::ptr_eq(&cpu, &target.cpu) && target.inner_exclusive_access().inherited != 0
+                {
+                    if let Some(j) = self
+                        .priority_queue
+                        .iter()
+                        .position(|t| Arc::ptr_eq(t, &target))
+                    {
+                        cpu.handoffs.fetch_add(1, Relaxed);
+                        return self.priority_queue.remove(j);
+                    }
+                }
+            }
+            return self.priority_queue.remove(i);
+        }
+        cpu.priority_last.store(false, Relaxed);
+        self.ready_queue.remove(normal?)
+    }
     pub fn fetch(&mut self) -> Option<Arc<TaskControlBlock>> {
+        if cfg!(feature = "domain-fair") {
+            return self.fetch_group();
+        }
         if !self.priority_queue.is_empty() && (!self.priority_last || self.ready_queue.is_empty()) {
             self.priority_last = true;
             self.priority_queue.pop_front()
@@ -45,7 +94,10 @@ lazy_static! {
 }
 
 pub fn add_task(task: Arc<TaskControlBlock>) {
-    let priority = task.inner_exclusive_access().agent_priority;
+    let priority = {
+        let inner = task.inner_exclusive_access();
+        inner.agent_priority || inner.inherited != 0
+    };
     TASK_MANAGER.exclusive_access().add(task, priority);
 }
 
@@ -89,5 +141,19 @@ pub fn remove_from_pid2process(pid: usize) {
     let mut map = PID2PCB.exclusive_access();
     if map.remove(&pid).is_none() {
         panic!("cannot find pid {} in pid2task!", pid);
+    }
+}
+
+// Only move an existing ready entry. A blocked recipient stays blocked.
+pub fn requeue(task: &Arc<TaskControlBlock>, high: bool) {
+    let mut manager = TASK_MANAGER.exclusive_access();
+    let queue = if high {
+        &mut manager.ready_queue
+    } else {
+        &mut manager.priority_queue
+    };
+    if let Some(i) = queue.iter().position(|entry| Arc::ptr_eq(entry, task)) {
+        let entry = queue.remove(i).unwrap();
+        manager.add(entry, high);
     }
 }

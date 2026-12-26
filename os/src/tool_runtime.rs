@@ -304,7 +304,7 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
         let mut inner = caller.inner_exclusive_access();
         let inner = &mut *inner;
         let agent = inner.agent.as_mut().ok_or(-13isize)?;
-        agent.context.prepare_tool_record(&inner.memory_set)?;
+        agent.context.prepare_tool_record(&mut inner.memory_set)?;
         agent.last_tool_request = request_id;
     }
     let (mut error, result_type) = match parsed {
@@ -334,14 +334,13 @@ fn dispatch(input: usize, output: usize, capacity: usize) -> Result<isize, isize
         agent
             .context
             .record_tool(
-                &inner.memory_set,
+                &mut inner.memory_set,
                 request_id,
                 tool_id,
                 summary_input,
                 error as i32,
                 &result[TOOL_RESPONSE_HEADER..],
-            )
-            .unwrap_or(0)
+            )?
     };
     let len = (result.len() - TOOL_RESPONSE_HEADER) as u32;
     result[..4].copy_from_slice(&RUNTIME_ABI_VERSION.to_le_bytes());

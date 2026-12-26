@@ -47,14 +47,15 @@ mod gui;
 mod input;
 mod net;
 mod process;
+pub(crate) use process::fork_from;
 mod sync;
 mod thread;
 
-use agent::*;
 use crate::agent_runtime_abi::*;
 use crate::context_path_abi::{
     SYSCALL_CONTEXT_CLEAR, SYSCALL_CONTEXT_PUSH, SYSCALL_CONTEXT_QUERY, SYSCALL_CONTEXT_ROLLBACK,
 };
+use agent::*;
 use fs::*;
 use gui::*;
 use input::*;
@@ -65,6 +66,13 @@ use thread::*;
 
 pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
     match syscall_id {
+        crate::collab::SNAP_CREATE..=crate::collab::SNAP_BRANCH => {
+            crate::agent_snapshot::call(syscall_id, args).unwrap_or_else(|e| e)
+        }
+        crate::collab::DOMAIN_CPU => crate::task::cpu::control(args).unwrap_or_else(|e| e),
+        crate::collab::WAIT_REPLY..=crate::collab::STATS => {
+            crate::agent_wait::syscall(syscall_id, args).unwrap_or_else(|e| e)
+        }
         SYSCALL_DUP => sys_dup(args[0]),
         SYSCALL_CONNECT => sys_connect(args[0] as _, args[1] as _, args[2] as _),
         SYSCALL_LISTEN => sys_listen(args[0] as _),
@@ -105,7 +113,9 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         SYSCALL_AGENT_DOMAIN_RELEASE => sys_agent_domain_release(args[0]),
         SYSCALL_AGENT_DOMAIN_INFO_BY_ID => sys_agent_domain_info_by_id(args[0], args[1]),
         SYSCALL_CAPABILITY => capability::sys_capability(args[0], args[1], args[2]),
-        crate::agent_runtime_abi::SYSCALL_GUEST_ROOT_LIST => sys_guest_root_list(args[0], args[1], args[2]),
+        crate::agent_runtime_abi::SYSCALL_GUEST_ROOT_LIST => {
+            sys_guest_root_list(args[0], args[1], args[2])
+        }
         SYSCALL_CONTEXT_PUSH => context_path::sys_context_push(args[0], args[1], args[2]),
         SYSCALL_CONTEXT_QUERY => context_path::sys_context_query(args[0], args[1], args[2]),
         SYSCALL_CONTEXT_ROLLBACK => context_path::sys_context_rollback(args[0], args[1], args[2]),
@@ -113,7 +123,9 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         SYSCALL_WORKING_CONTEXT => sys_working_context(args[0], args[1], args[2]),
         SYSCALL_TOOL_CALL => crate::tool_runtime::call(args[0], args[1], args[2]),
         SYSCALL_TOOL_LIST => crate::tool_runtime::list(args[0], args[1], args[2]),
-        SYSCALL_HEARTBEAT_SET..=SYSCALL_AGENT_PRIORITY => crate::agent_loop::syscall(syscall_id, args),
+        SYSCALL_HEARTBEAT_SET..=SYSCALL_AGENT_PRIORITY => {
+            crate::agent_loop::syscall(syscall_id, args)
+        }
         _ => -38,
     }
 }

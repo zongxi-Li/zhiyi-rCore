@@ -23,6 +23,14 @@ sbi-rt = { version = "0.0.2", features = ["legacy"] }
 fdt = "0.2.0-alpha2"
 
 [features]
+domain-fair = []
+slice-handoff = ["domain-fair","dep-boost"]
+default = ["domain-fair","slice-handoff","watch-index", "path-cow", "dep-boost", "live-query"]
+watch-index = []
+path-cow = []
+dep-boost = []
+live-query = []
+collab-metrics = []
 oscode = []
 
 [profile.release]

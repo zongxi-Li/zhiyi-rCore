@@ -29,8 +29,12 @@ pub fn sys_getpid() -> isize {
 }
 
 pub fn sys_fork() -> isize {
+    fork_from(None)
+}
+
+pub(crate) fn fork_from(snapshot: Option<&crate::agent_snapshot::Snapshot>) -> isize {
     let current_process = current_process();
-    let new_process = match current_process.fork() {
+    let new_process = match current_process.fork(snapshot) {
         Ok(process) => process,
         Err(error) => return error,
     };
@@ -136,7 +140,9 @@ pub fn sys_kill(pid: usize, signal: u32) -> isize {
         if pid != caller.getpid() {
             let target_agent = process.inner_exclusive_access().agent.is_some();
             let inner = caller.inner_exclusive_access();
-            if (target_agent || inner.agent.is_some()) && !inner.children.iter().any(|child| child.getpid() == pid) {
+            if (target_agent || inner.agent.is_some())
+                && !inner.children.iter().any(|child| child.getpid() == pid)
+            {
                 return -13;
             }
         }

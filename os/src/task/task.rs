@@ -8,6 +8,7 @@ use crate::{
 use alloc::sync::{Arc, Weak};
 
 pub struct TaskControlBlock {
+    pub(crate) cpu: Arc<super::cpu::Group>,
     // immutable
     pub process: Weak<ProcessControlBlock>,
     pub kstack: KernelStack,
@@ -33,6 +34,8 @@ pub struct TaskControlBlockInner {
     pub task_cx: TaskContext,
     pub task_status: TaskStatus,
     pub agent_priority: bool,
+    pub inherited: u16,
+    pub wait_result: isize,
     pub exit_code: Option<i32>,
 }
 
@@ -58,6 +61,7 @@ impl TaskControlBlock {
         let kstack = kstack_alloc();
         let kstack_top = kstack.get_top();
         Self {
+            cpu: super::cpu::group(&process),
             process: Arc::downgrade(&process),
             kstack,
             inner: unsafe {
@@ -67,6 +71,8 @@ impl TaskControlBlock {
                     task_cx: TaskContext::goto_trap_return(kstack_top),
                     task_status: TaskStatus::Ready,
                     agent_priority: false,
+                    inherited: 0,
+                    wait_result: 0,
                     exit_code: None,
                 })
             },

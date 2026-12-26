@@ -38,6 +38,9 @@ pub fn kernel_token() -> usize {
 pub struct MemorySet {
     page_table: PageTable,
     areas: Vec<MapArea>,
+    pub(crate) view: Option<crate::agent_snapshot::View>,
+    #[cfg(feature="collab-metrics")]
+    pub(crate) fail_cow_at:usize,
 }
 
 impl MemorySet {
@@ -45,6 +48,9 @@ impl MemorySet {
         Self {
             page_table: PageTable::new(),
             areas: Vec::new(),
+            view: None,
+            #[cfg(feature="collab-metrics")]
+            fail_cow_at:0,
         }
     }
     pub fn token(&self) -> usize {
@@ -252,11 +258,18 @@ impl MemorySet {
             return Err(-12);
         }
         let (mut memory_set, _, entry_point) = Self::from_elf(elf_data);
-        memory_set.insert_framed_area(
+        let mut path = MapArea::new(
             context_base.into(),
             context_end.into(),
+            MapType::Framed,
             MapPermission::R | MapPermission::U,
         );
+        let mut frames = Vec::new();
+        frames
+            .try_reserve_exact(context_pages)
+            .map_err(|_| -12isize)?;
+        path.path = Some(frames);
+        memory_set.push(path, None);
         memory_set.insert_framed_area(
             working_base.into(),
             working_end.into(),
@@ -374,19 +387,33 @@ impl MemorySet {
                 // Work in page indices so the upper-half trap context does not overflow.
                 let start = area.vpn_range.get_start().0 * PAGE_SIZE;
                 let end = area.vpn_range.get_end().0 * PAGE_SIZE;
-                Self::mapping_frames(start, end)
+                Self::mapping_frames(start, end) - area.shared_count()
             })
             .sum();
         frames_available() >= area_frames + Self::initial_task_frames()
     }
 
-    pub fn from_existed_user(user_space: &MemorySet) -> MemorySet {
+    pub fn from_existed_user(user_space: &MemorySet, snapshot: Option<&crate::agent_snapshot::Snapshot>) -> MemorySet {
         let mut memory_set = Self::new_bare();
         // map trampoline
         memory_set.map_trampoline();
         // copy data sections/trap_context/user_stack
         for area in user_space.areas.iter() {
-            let new_area = MapArea::from_another(area);
+            let mut new_area = MapArea::from_another(area);
+            if let Some(frames) = &area.path {
+                if cfg!(feature = "path-cow") {
+                    let frames = snapshot.map_or(frames, |s| &s.frames);
+                    for (vpn, frame) in area.vpn_range.into_iter().zip(frames) {
+                        memory_set
+                            .page_table
+                            .map(vpn, frame.ppn, PTEFlags::U | PTEFlags::R);
+                    }
+                    new_area.path = Some(frames.clone());
+                    memory_set.areas.push(new_area);
+                    continue;
+                }
+                new_area.path = Some(Vec::with_capacity(frames.len()));
+            }
             memory_set.push(new_area, None);
             // copy data from another space
             for vpn in area.vpn_range {
@@ -414,7 +441,138 @@ impl MemorySet {
         self.page_table.agent_context_page(address)
     }
 
+    /// Validate and stage every replacement before changing a single leaf.
+    /// Context writes originate from the kernel, never a user store fault.
+    pub(crate) fn private_path(&mut self, base: usize, mask: u16) -> Result<(), isize> {
+        if !cfg!(feature = "path-cow") || mask == 0 {
+            return Ok(());
+        }
+        let first = base / PAGE_SIZE;
+        let frames = self
+            .areas
+            .iter_mut()
+            .find(|a| a.vpn_range.get_start().0 == first)
+            .and_then(|a| a.path.as_mut())
+            .ok_or(-14isize)?;
+        let mut staged: [Option<Arc<FrameTracker>>; MAX_AGENT_CONTEXT_PAGES] =
+            [const { None }; MAX_AGENT_CONTEXT_PAGES];
+        for (i, slot) in staged.iter_mut().enumerate() {
+            if mask & (1 << i) == 0 {
+                continue;
+            }
+            let old = frames.get(i).ok_or(-14isize)?;
+            if Arc::strong_count(old) == 1 {
+                continue;
+            }
+            let src = self.page_table.agent_context_page(base + i * PAGE_SIZE)?;
+            if src as usize != old.ppn.0 * PAGE_SIZE {
+                return Err(-14);
+            }
+            #[cfg(feature = "collab-metrics")]
+            if self.fail_cow_at > 0 {
+                self.fail_cow_at -= 1;
+                if self.fail_cow_at == 0 {
+                    return Err(-12);
+                }
+            }
+            let frame = frame_alloc().ok_or(-12isize)?;
+            // The source frame is pinned by this mapping. The new frame has no aliases.
+            unsafe {
+                core::ptr::copy_nonoverlapping(
+                    src,
+                    frame.ppn.get_bytes_array().as_mut_ptr(),
+                    PAGE_SIZE,
+                );
+            }
+            *slot = Some(Arc::new(frame));
+        }
+        for (i, slot) in staged.into_iter().enumerate() {
+            if let Some(frame) = slot {
+                let vpn = VirtPageNum(first + i);
+                self.page_table.unmap(vpn);
+                self.page_table
+                    .map(vpn, frame.ppn, PTEFlags::R | PTEFlags::U);
+                unsafe {
+                    asm!("sfence.vma {}, zero",in(reg) base+i*PAGE_SIZE);
+                }
+                frames[i] = frame;
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn collect_path_frames(&self, out: &mut Vec<usize>) {
+        for frame in self.areas.iter().filter_map(|a| a.path.as_ref()).flatten() {
+            out.push(frame.ppn.0);
+        }
+    }
+
+    pub(crate) fn shared_path_pages(&self) -> usize {
+        self.areas
+            .iter()
+            .filter_map(|a| a.path.as_ref())
+            .flatten()
+            .filter(|f| Arc::strong_count(f) > 1)
+            .count()
+    }
+
+    pub(crate) fn snapshot_frames(&self) -> Result<Vec<Arc<FrameTracker>>, isize> {
+        let source = self
+            .areas
+            .iter()
+            .find_map(|a| a.path.as_ref())
+            .ok_or(-13isize)?;
+        let mut frames = Vec::new();
+        frames
+            .try_reserve_exact(source.len())
+            .map_err(|_| -12isize)?;
+        frames.extend(source.iter().cloned());
+        Ok(frames)
+    }
+    // A foreign view is deliberately outside areas: ordinary fork must not
+    // duplicate grants, even when the child has the same Domain.
+    pub(crate) fn attach_view(&mut self, view: crate::agent_snapshot::View) -> Result<(), isize> {
+        use crate::agent_snapshot::BASE;
+        if self.view.is_some() {
+            return Err(-16);
+        }
+        let end = BASE + view.source.frames.len() * PAGE_SIZE;
+        if !self.user_range_unmapped(BASE - PAGE_SIZE, end + PAGE_SIZE) {
+            return Err(-17);
+        }
+        // At most two intermediate tables for this single aligned 2 MiB range.
+        if frames_available() < 2 {
+            return Err(-12);
+        }
+        for (i, frame) in view.source.frames.iter().enumerate() {
+            self.page_table.map(
+                VirtPageNum(BASE / PAGE_SIZE + i),
+                frame.ppn,
+                PTEFlags::R | PTEFlags::U,
+            );
+        }
+        self.view = Some(view);
+        unsafe {
+            asm!("sfence.vma");
+        }
+        Ok(())
+    }
+    pub(crate) fn detach_view(&mut self) -> bool {
+        let Some(view) = self.view.take() else {
+            return false;
+        };
+        for i in 0..view.source.frames.len() {
+            self.page_table
+                .unmap(VirtPageNum(crate::agent_snapshot::BASE / PAGE_SIZE + i));
+        }
+        unsafe {
+            asm!("sfence.vma");
+        }
+        true
+    }
+
     pub fn recycle_data_pages(&mut self) {
+        self.detach_view();
         for area in &mut self.areas {
             area.unmap(&mut self.page_table);
         }
@@ -424,12 +582,21 @@ impl MemorySet {
 
 pub struct MapArea {
     vpn_range: VPNRange,
+    path: Option<Vec<Arc<FrameTracker>>>,
     data_frames: BTreeMap<VirtPageNum, FrameTracker>,
     map_type: MapType,
     map_perm: MapPermission,
 }
 
 impl MapArea {
+    fn shared_count(&self) -> usize {
+        if cfg!(feature = "path-cow") {
+            self.path.as_ref().map_or(0, Vec::len)
+        } else {
+            0
+        }
+    }
+
     pub fn new(
         start_va: VirtAddr,
         end_va: VirtAddr,
@@ -440,6 +607,7 @@ impl MapArea {
         let end_vpn: VirtPageNum = end_va.ceil();
         Self {
             vpn_range: VPNRange::new(start_vpn, end_vpn),
+            path: None,
             data_frames: BTreeMap::new(),
             map_type,
             map_perm,
@@ -448,6 +616,7 @@ impl MapArea {
     pub fn from_another(another: &MapArea) -> Self {
         Self {
             vpn_range: VPNRange::new(another.vpn_range.get_start(), another.vpn_range.get_end()),
+            path: None,
             data_frames: BTreeMap::new(),
             map_type: another.map_type,
             map_perm: another.map_perm,
@@ -462,7 +631,11 @@ impl MapArea {
             MapType::Framed => {
                 let frame = frame_alloc().unwrap();
                 ppn = frame.ppn;
-                self.data_frames.insert(vpn, frame);
+                if let Some(path) = self.path.as_mut() {
+                    path.push(Arc::new(frame));
+                } else {
+                    self.data_frames.insert(vpn, frame);
+                }
             }
             MapType::Linear(pn_offset) => {
                 // check for sv39

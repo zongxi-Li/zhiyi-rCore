@@ -20,8 +20,14 @@ pub fn get_time_ms() -> usize {
     time::read() / (clock_freq() / MSEC_PER_SEC)
 }
 
+static NEXT_TICK: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
+pub fn next_tick() -> usize {
+    NEXT_TICK.load(core::sync::atomic::Ordering::Relaxed)
+}
 pub fn set_next_trigger() {
-    set_timer(get_time() + clock_freq() / TICKS_PER_SEC);
+    let deadline = get_time() + clock_freq() / TICKS_PER_SEC;
+    NEXT_TICK.store(deadline, core::sync::atomic::Ordering::Relaxed);
+    set_timer(deadline);
 }
 
 pub struct TimerCondVar {
@@ -81,5 +87,7 @@ pub fn check_timer() {
 
 pub fn remove_process_timers(process: &Arc<ProcessControlBlock>) {
     let owner = Arc::as_ptr(process);
-    TIMERS.exclusive_access().retain(|t| t.task.process.as_ptr() != owner);
+    TIMERS
+        .exclusive_access()
+        .retain(|t| t.task.process.as_ptr() != owner);
 }

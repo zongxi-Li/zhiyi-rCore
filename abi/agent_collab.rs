@@ -1,0 +1,23 @@
+//! RV64 collaboration ABI v1. Six u64 words, all unused fields must be zero.
+pub const VERSION: usize = 1;
+pub const WAIT_REPLY: usize = 4500;
+pub const QUERY_OPEN: usize = 4501;
+pub const QUERY_WAIT: usize = 4502;
+pub const QUERY_READ: usize = 4503;
+pub const QUERY_CLOSE: usize = 4504;
+pub const STATS: usize = 4505;
+pub const DOMAIN_CPU: usize = 4506;
+pub const SNAP_CREATE: usize = 4510;
+pub const SNAP_GRANT: usize = 4511;
+pub const SNAP_ATTACH: usize = 4512;
+pub const SNAP_DETACH: usize = 4513;
+pub const SNAP_RELEASE: usize = 4514;
+pub const SNAP_BRANCH: usize = 4515;
+pub const SNAPSHOT_BYTES: usize = 144;
+pub const DELTA_BYTES: usize = 32;
+pub const ADD: u64 = 1;
+pub const UPDATE: u64 = 2;
+pub const REMOVE: u64 = 3;
+pub const READY: isize = 1;
+pub const RESYNC: isize = 2;
+pub type Args = [u64; 6];

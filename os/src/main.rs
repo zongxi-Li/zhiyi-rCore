@@ -27,8 +27,12 @@ mod agent_fs;
 mod agent_loop;
 #[path = "../../abi/agent_runtime.rs"]
 mod agent_runtime_abi;
-mod tool_runtime;
+mod agent_wait;
+mod agent_snapshot;
+mod agent_watch;
 mod capability;
+#[path = "../../abi/agent_collab.rs"]
+mod collab;
 mod config;
 mod context_path;
 #[path = "../../abi/context_path.rs"]
@@ -45,6 +49,7 @@ mod sync;
 mod syscall;
 mod task;
 mod timer;
+mod tool_runtime;
 mod trap;
 
 use crate::drivers::chardev::CharDevice;
