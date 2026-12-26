@@ -27,10 +27,11 @@ def run_qemu(mode, repeats):
     if mode == "suite":
         command.append("TEST=1")
     app = {
+        "fair": b"agent_fair", "scale": b"agent_demo scale", "catalog": b"agent_catalog", "snapshot": b"agent_demo snapshot",
         "smoke": b"agent_smoke", "capability": b"cap_smoke", "context": b"context_smoke",
         "lease": b"agent_demo lease", "bench": b"agent_demo bench",
         "monitor": b"agent_demo monitor", "knowledge": b"agent_demo knowledge", "loop": b"agent_demo loop",
-        "foundation": b"agent_acceptance",
+        "foundation": b"agent_acceptance", "incident": b"agent_demo incident", "matrix": b"agent_demo matrix",
     }.get(mode)
     path = LOGS / (mode + ".log")
     process = subprocess.Popen(
@@ -68,6 +69,12 @@ def run_qemu(mode, repeats):
                 if code is None and not timed_out:
                     code = process.wait(timeout=5)
                 passed = b"Usertests passed!" in output and code == 0 and not timed_out
+            elif mode == "fair":
+                passed = (
+                    not timed_out and output.count(b"CPU_VERIFY domains=2 released=2") == repeats
+                    and output.count(b"CPU_SAMPLE weight=1 ") == repeats
+                    and output.count(b">> ") > repeats and b"panicked" not in output.lower()
+                )
             elif mode == "capability":
                 passed = (
                     not timed_out and output.count(b"[capability-smoke] PASS") == repeats
@@ -93,19 +100,35 @@ def run_qemu(mode, repeats):
                     and b"Panicked" not in output and b"panicked at" not in output
                     and output.count(b">> ") > repeats
                 )
-            elif mode in ("lease", "bench", "monitor", "knowledge", "loop"):
+            elif mode in ("catalog", "scale", "snapshot", "matrix", "incident", "lease", "bench", "monitor", "knowledge", "loop"):
                 marker = {
+                    "catalog": b"CATALOG_VERIFY limit=1024 overflow=ok",
+                    "scale": b"SCALE_VERIFY stages=6 peak=64",
+                    "snapshot": b"SNAPSHOT_VERIFY branch=ok cross_domain=ok expiry=ok revoke=ok quota=ok",
+                    "matrix": b"COLLAB_SAMPLE mask=",
+                    "incident": b"COLLAB_VERIFY remove=ok resync=ok stale=ok",
                     "lease": b"LEASE_TEST read=0 write=-13",
                     "bench": b"INDEX_BENCH files=96 rounds=300",
                     "monitor": b"Monitor worker:",
                     "knowledge": b"Coordinator: report",
-                    "loop": b"LOOP_WAITING file_changed",
+                    "loop": b"LOOP_IDLE_COMPARE ",
                 }[mode]
                 passed = (
                     not timed_out and output.count(marker) == repeats
+                    and (mode != "scale" or all(
+                        output.count(f"SCALE_SAMPLE agents={n} ".encode()) == repeats
+                        for n in (1, 4, 8, 16, 32, 64)
+                    ))
+                    and (mode != "incident" or (
+                        output.count(b"COLLAB_QUERY file=") == repeats
+                        and output.count(b"COLLAB_BRANCH preserved=48 cycle=rejected reply=verified") == repeats
+                        and output.count(b"COLLAB_LIFECYCLE registrations=1000 chain=3") == repeats
+                        and b"COLLAB_ERROR" not in output
+                    ))
                     and (mode != "bench" or output.count(b"TOOL_CONTEXT calls=6 tools=3") == repeats)
                     and (mode != "loop" or (
-                        output.count(b"LOOP_TRACE file_changed") == repeats
+                        output.count(b"unrelated_file_ignored=true") == repeats
+                        and output.count(b"LOOP_TRACE file_changed") == repeats
                         and output.count(b"LOOP_TRACE heartbeat") == repeats
                     ))
                     and output.count(b"exit=0 domain_release=0") == repeats
@@ -142,10 +165,12 @@ def run_qemu(mode, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("all", "basic", "suite", "smoke", "capability", "context", "foundation", "lease", "bench", "monitor", "knowledge", "loop"), default="all")
+    parser.add_argument("--mode", choices=("all", "basic", "suite", "smoke", "capability", "context", "foundation", "lease", "bench", "monitor", "knowledge", "loop", "incident", "matrix", "fair", "snapshot", "scale", "catalog"), default="all")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--output-dir", type=Path, help="Keep this run's logs and source manifest in a separate directory")
     options = parser.parse_args()
+    if options.mode == "catalog" and options.repeats != 1:
+        parser.error("catalog fills the disk image. Use --repeats 1 for a fresh boot.")
     if options.repeats < 1:
         parser.error("--repeats must be positive")
     global LOGS
@@ -155,6 +180,7 @@ def main():
     metadata = {
         "head": capture("git", "rev-parse", "HEAD"),
         "branch": capture("git", "branch", "--show-current"),
+        "collab_flags": os.environ.get("COLLAB_FLAGS", ""),
         "status": capture("git", "status", "--short"),
         "rust": capture("rustc", "-V"),
         "cargo": capture("cargo", "-V"),
@@ -180,7 +206,7 @@ def main():
             metadata["sources_sha256"][relative] = hashlib.sha256(
                 source.read_bytes()
             ).hexdigest()
-    modes = ("suite", "smoke", "capability", "context", "foundation", "lease", "bench", "monitor", "knowledge", "loop")
+    modes = ("suite", "smoke", "capability", "context", "foundation", "lease", "bench", "monitor", "knowledge", "loop", "incident", "fair", "snapshot", "scale")
     selected = modes if options.mode == "all" else (
         ("suite", "smoke", "capability", "context", "foundation", "loop") if options.mode == "basic" else (options.mode,)
     )
