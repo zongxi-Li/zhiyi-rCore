@@ -4,6 +4,7 @@ use crate::agent::AgentLoopState as State;
 use crate::agent_runtime_abi::*;
 use crate::capability::{self, CapabilityRights, ResourceType};
 use crate::mm::{try_copy_to_user, validate_user_write};
+use crate::p11_stats as stats;
 use crate::sync::UPIntrFreeCell;
 use crate::task::{self, ProcessControlBlock, TaskControlBlock};
 use crate::timer::get_time_ms;
@@ -76,13 +77,16 @@ impl Runtime {
 
     fn publish(&mut self, ev: AgentEvent) {
         if self.mask & event_mask(ev.kind) == 0 {
+            stats::inc(stats::WATCH_MISMATCH);
             return;
         }
         if ev.kind == FILE_CHANGED && self.watched_file != 0 && ev.source != self.watched_file {
+            stats::inc(stats::WATCH_MISMATCH);
             return;
         }
         if self.events.len() == EVENTS {
             self.dropped = self.dropped.saturating_add(1);
+            stats::inc(stats::EVENT_DROPPED);
         } else {
             self.events.push_back(ev);
         }
@@ -95,6 +99,12 @@ impl Runtime {
         event: Option<AgentEvent>,
     ) -> Option<Arc<TaskControlBlock>> {
         let task = self.waiter.take()?.upgrade()?;
+        stats::inc(stats::EVENT_DELIVERED);
+        if let Some(ev) = event {
+            if ev.kind == FILE_CHANGED {
+                stats::inc(stats::WATCH_WAKEUPS);
+            }
+        }
         *state = State::Ready;
         self.wakeups = self.wakeups.saturating_add(1);
         self.wait_ms = self
@@ -201,9 +211,24 @@ impl PartialOrd for Beat {
 }
 static BEATS: UPIntrFreeCell<BinaryHeap<Beat>> = unsafe { UPIntrFreeCell::new(BinaryHeap::new()) };
 pub fn cancel_beat(p: &ProcessControlBlock) {
-    BEATS
+    let mut beats = BEATS.exclusive_access();
+    let before = beats.len();
+    beats.retain(|b| b.id != p.capability_space.instance());
+    if beats.len() != before {
+        stats::inc(stats::HEARTBEAT_CANCELS);
+    }
+}
+
+pub fn beat_count() -> usize {
+    BEATS.exclusive_access().len()
+}
+
+pub fn active_agents() -> usize {
+    AGENTS
         .exclusive_access()
-        .retain(|b| b.id != p.capability_space.instance());
+        .iter()
+        .filter(|p| p.strong_count() > 0)
+        .count()
 }
 fn set_beat(p: &Arc<ProcessControlBlock>, period: usize) -> Outcome {
     let id = p.capability_space.instance();
@@ -234,6 +259,8 @@ pub fn tick(now: usize) {
         if b.due > now {
             beats.push(b);
         }
+        stats::inc(stats::HEARTBEAT_FIRES);
+        stats::note_event_time(now as u64);
         deliver(
             &p,
             event(HEARTBEAT, now as u64, p.getpid() as u64, elapsed as u64),
@@ -264,13 +291,18 @@ pub(crate) fn path_frames(domain: u64) -> Result<isize, isize> {
 }
 
 pub fn file_changed(domain: u64, id: u64, version: u64) {
-    let ev = event(FILE_CHANGED, get_time_ms() as u64, id, version);
+    stats::inc(stats::FILE_CHANGED_EVENTS);
+    let now = get_time_ms();
+    stats::note_event_time(now as u64);
+    let ev = event(FILE_CHANGED, now as u64, id, version);
     let visit = |process: Arc<ProcessControlBlock>| {
         let binding = process.inner_exclusive_access().agent_domain.clone();
         if binding.is_some_and(|b| {
             b.domain.id() == domain && b.domain.snapshot().generation == b.generation
         }) {
             deliver(&process, ev);
+        } else {
+            stats::inc(stats::WATCH_MISMATCH);
         }
     };
     if cfg!(feature = "watch-index") {
@@ -280,7 +312,10 @@ pub fn file_changed(domain: u64, id: u64, version: u64) {
             .exclusive_access()
             .iter()
             .filter_map(Weak::upgrade)
-            .for_each(visit);
+            .for_each(|p| {
+                stats::inc(stats::WATCH_CANDIDATES);
+                visit(p);
+            });
     }
 }
 

@@ -211,6 +211,8 @@ impl ProcessControlBlock {
         );
 
         if let Some(id) = config.bridge_boot_id {
+            #[cfg(feature = "oscode")]
+            super::cpu::register_bridge(&process);
             let boot_id = alloc::format!("{id:016x}");
             let token = process.inner_exclusive_access().memory_set.token();
             let text = ustack_top - 32;
@@ -263,6 +265,8 @@ impl ProcessControlBlock {
                 (memory_set, ustack_base, entry_point, None)
             };
         let new_token = memory_set.token();
+        #[cfg(feature = "oscode")]
+        super::cpu::forget_bridge(self);
         crate::agent_loop::cancel_beat(self);
         crate::agent_watch::remove(self);
         crate::agent_wait::detach(self);
@@ -338,6 +342,7 @@ impl ProcessControlBlock {
         if parent.agent.is_some() {
             crate::agent_loop::reserve_process()?;
         }
+        crate::p11_stats::inc(crate::p11_stats::FORK_CALLS);
         // clone parent's memory_set completely including trampoline/ustacks/trap_cxs
         let memory_set = MemorySet::from_existed_user(&parent.memory_set, snapshot);
         // alloc a pid

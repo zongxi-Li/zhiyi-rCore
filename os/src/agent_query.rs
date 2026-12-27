@@ -5,6 +5,7 @@ use crate::{
     agent_wait,
     collab::*,
     mm::{try_copy_from_user, try_copy_to_user, validate_user_write},
+    p11_stats as stats,
     sync::UPIntrFreeCell,
     task::ProcessControlBlock,
 };
@@ -63,6 +64,7 @@ impl Plan {
                 self.evaluations
                     .fetch_add(1, core::sync::atomic::Ordering::Relaxed);
             }
+            stats::inc(stats::PREDICATE_EVALS);
             *last = (revision, self.matches(row, scope));
         }
         last.1
@@ -111,6 +113,9 @@ impl Subscription {
         }
         self.revision = revision;
         let matched = self.plan.changed(row, &self.anchor.0, revision);
+        if matched {
+            stats::inc(stats::QUERY_MATCHES);
+        }
         let old = self.set(row.id(), matched);
         if self.dirty || (!old && !matched) {
             return;
@@ -126,11 +131,14 @@ impl Subscription {
         if self.changes.len() == QUEUE {
             self.changes.clear();
             self.dirty = true;
+            stats::inc(stats::QUERY_OVERFLOW);
         } else {
             self.changes.push_back([revision, row.id(), revision, kind]);
+            stats::inc(stats::QUERY_DELTAS);
         }
         // Only enqueue the blocked task. No context switch or catalog access.
         if notify || self.dirty {
+            stats::inc(stats::QUERY_NOTIFIES);
             agent_wait::notify(self.instance, self.handle);
         }
     }
@@ -149,12 +157,33 @@ pub(super) fn change(old: Option<&Row>, new: &Row, revision: u64) {
         let mut visit = |anchor: Anchor| {
             let first = table.partition_point(|s| s.anchor < anchor);
             for sub in table[first..].iter_mut().take_while(|s| s.anchor == anchor) {
+                stats::inc(stats::QUERY_CANDIDATES);
                 sub.apply(new, revision);
             }
         };
         visit((scope, None));
         keys(row, |key| visit((scope, Some(key))));
     }
+}
+
+#[cfg(feature = "oscode")]
+pub(crate) fn count(domain: u64) -> u64 {
+    TABLE.exclusive_access().iter().filter(|s| s.domain == domain).count() as u64
+}
+
+pub(crate) fn plan_count() -> usize {
+    let table = TABLE.exclusive_access();
+    let mut n = 0;
+    for (i, sub) in table.iter().enumerate() {
+        if !table[..i].iter().any(|other| Arc::ptr_eq(&other.plan, &sub.plan)) {
+            n += 1;
+        }
+    }
+    n
+}
+
+pub(crate) fn subscription_count() -> usize {
+    TABLE.exclusive_access().len()
 }
 
 pub(crate) fn metrics(domain: u64, evals: bool) -> isize {
@@ -188,6 +217,7 @@ pub(crate) fn call(p: &Arc<ProcessControlBlock>, id: usize, a: Args) -> Result<i
     let instance = p.capability_space.instance();
     let token = p.inner_exclusive_access().memory_set.token();
     if id == QUERY_OPEN {
+        stats::inc(stats::QUERY_OPENS);
         let [input, size, out, len, r1, r2] = a;
         if size > 8 * 76 || r1 | r2 != 0 {
             return Err(-22);
@@ -276,17 +306,25 @@ pub(crate) fn call(p: &Arc<ProcessControlBlock>, id: usize, a: Args) -> Result<i
     let sub = &mut table[i];
     match id {
         QUERY_CLOSE if mode | out | len == 0 => {
+            stats::inc(stats::QUERY_CLOSES);
             table.remove(i);
             Ok(0)
         }
-        QUERY_WAIT if out | len == 0 => Ok(if sub.dirty {
-            RESYNC
-        } else if sub.changes.is_empty() {
-            0
-        } else {
-            READY
-        }),
+        QUERY_WAIT if out | len == 0 => {
+            stats::inc(stats::QUERY_WAITS);
+            Ok(if sub.dirty {
+                RESYNC
+            } else if sub.changes.is_empty() {
+                0
+            } else {
+                READY
+            })
+        }
         QUERY_READ if mode == 1 => {
+            if sub.dirty {
+                stats::inc(stats::RESYNC_READS);
+            }
+            stats::inc(stats::QUERY_SNAPSHOTS);
             let boot = u64::from_le_bytes(sub.anchor.0[..8].try_into().unwrap());
             sub.snapshot(boot, token, out, len)?;
             sub.changes.clear();
@@ -295,6 +333,7 @@ pub(crate) fn call(p: &Arc<ProcessControlBlock>, id: usize, a: Args) -> Result<i
         }
         QUERY_READ if mode == 0 => {
             if sub.dirty {
+                stats::inc(stats::RESYNC_READS);
                 return Err(-75);
             }
             if len < DELTA_BYTES as u64 {
@@ -304,6 +343,7 @@ pub(crate) fn call(p: &Arc<ProcessControlBlock>, id: usize, a: Args) -> Result<i
             if count == 0 {
                 return Err(-11);
             }
+            stats::inc(stats::DELTA_READS);
             validate_user_write(token, out as *mut u8, count * DELTA_BYTES)?;
             for (i, item) in sub.changes.iter().take(count).enumerate() {
                 for (j, word) in item.iter().enumerate() {

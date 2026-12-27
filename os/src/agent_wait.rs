@@ -5,6 +5,7 @@ use crate::{
     agent_fs::live,
     collab::*,
     mm,
+    p11_stats as stats,
     sync::UPIntrFreeCell,
     task::{self, ProcessControlBlock as Process, TaskControlBlock as Task},
 };
@@ -55,6 +56,11 @@ fn propagate(edges: &[Edge], mut from: u64, add: bool) {
         if before == after {
             break;
         }
+        if after {
+            stats::inc(stats::INHERIT_PROP);
+        } else {
+            stats::inc(stats::INHERIT_REVOKE);
+        }
         task::requeue(&task, after);
         from = *instance;
     }
@@ -72,6 +78,7 @@ fn validate(edges: &[Edge], from: u64, to: u64) -> Result<(), isize> {
     let mut depth = 1;
     loop {
         if end == from {
+            stats::inc(stats::WAIT_CYCLE_REJECT);
             return Err(-35);
         }
         let Some(n) = next(end) else { break };
@@ -79,6 +86,7 @@ fn validate(edges: &[Edge], from: u64, to: u64) -> Result<(), isize> {
         end = n;
     }
     if depth > MAX_CHAIN {
+        stats::inc(stats::WAIT_DEPTH_REJECT);
         return Err(-40);
     }
     // Only predecessors of the new source can exceed the depth limit.
@@ -88,6 +96,7 @@ fn validate(edges: &[Edge], from: u64, to: u64) -> Result<(), isize> {
         while let Some(n) = next(p) {
             hops += 1;
             if n == from && hops + depth > MAX_CHAIN {
+                stats::inc(stats::WAIT_DEPTH_REJECT);
                 return Err(-40);
             }
             p = n;
@@ -97,6 +106,13 @@ fn validate(edges: &[Edge], from: u64, to: u64) -> Result<(), isize> {
 }
 
 fn finish(edges: &mut Vec<Edge>, i: usize, status: isize) {
+    match status {
+        0 => stats::inc(stats::WAIT_FINISHED_OK),
+        -110 => stats::inc(stats::WAIT_TIMEOUT),
+        -4 => stats::inc(stats::WAIT_INTERRUPT),
+        -32 => stats::inc(stats::WAIT_PEER_EXIT),
+        _ => {}
+    }
     let edge = &edges[i];
     let task = edge.task.upgrade();
     if let Some(t) = &task {
@@ -126,12 +142,23 @@ fn complete(test: impl Fn(&Edge) -> bool, status: isize) {
     }
 }
 pub fn tick(now: usize) {
-    complete(|e| e.deadline <= now, -110);
+    let mut edges = WAITS.exclusive_access();
+    stats::add(stats::WAIT_TICK_SCANS, edges.len() as u64);
+    for i in (0..edges.len()).rev() {
+        if edges[i].deadline <= now {
+            finish(&mut edges, i, -110);
+        }
+    }
+}
+
+pub fn edge_count() -> usize {
+    WAITS.exclusive_access().len()
 }
 pub fn interrupt(id: u64) {
     complete(|e| e.from == id, -4);
 }
 pub fn reply(id: u64, sender: u64, tag: u64) {
+    stats::inc(stats::WAIT_PEER_ENQUEUE);
     complete(
         |e| e.from == id && e.tag == tag && e.to.as_ref().is_some_and(|v| v.0 == sender),
         0,
@@ -161,6 +188,22 @@ pub fn syscall(id: usize, [version, ptr, len]: [usize; 3]) -> Result<isize, isiz
     }
     let p = task::current_process();
     let from = p.capability_space.instance();
+    let token = task::current_user_token();
+    let mut buf = [0u8; size_of::<Args>()];
+    mm::try_copy_from_user(token, ptr as *const u8, &mut buf)?;
+    let a: Args =
+        core::array::from_fn(|i| u64::from_le_bytes(buf[i * 8..i * 8 + 8].try_into().unwrap()));
+    // Only expose timing and ownership-checked group accounting to the test launcher.
+    #[cfg(feature = "collab-metrics")]
+    if id == STATS && p.inner_exclusive_access().agent_domain.is_none() {
+        return match a {
+            [2, 0, 0, 0, 0, 0] => Ok(crate::timer::get_time() as isize),
+            [3, 0, 0, 0, 0, 0] => Ok(crate::device_tree::clock_freq() as isize),
+            [STATS_GROUP, domain, generation, out, len, reset] if reset <= 1 =>
+                crate::task::cpu::group_stats(domain, generation, out as usize, len, reset != 0),
+            _ => Err(-13),
+        };
+    }
     let b = p
         .inner_exclusive_access()
         .agent_domain
@@ -170,11 +213,6 @@ pub fn syscall(id: usize, [version, ptr, len]: [usize; 3]) -> Result<isize, isiz
     if b.domain.snapshot().generation != b.generation {
         return Err(-116);
     }
-    let token = task::current_user_token();
-    let mut buf = [0u8; size_of::<Args>()];
-    mm::try_copy_from_user(token, ptr as *const u8, &mut buf)?;
-    let a: Args =
-        core::array::from_fn(|i| u64::from_le_bytes(buf[i * 8..i * 8 + 8].try_into().unwrap()));
     if id == STATS {
         if !cfg!(feature = "collab-metrics") {
             return Err(-38);
@@ -187,6 +225,46 @@ pub fn syscall(id: usize, [version, ptr, len]: [usize; 3]) -> Result<isize, isiz
             }
             p.inner_exclusive_access().memory_set.fail_cow_at = a[1] as usize;
             return Ok(0);
+        }
+        #[cfg(feature = "collab-metrics")]
+        if a[0] == STATS_SNAPSHOT {
+            let [_, out, len, r1, r2, r3] = a;
+            if r1 | r2 | r3 != 0 || len < (STATS_WORDS * 8) as u64 || len % 8 != 0 {
+                return Err(-22);
+            }
+            mm::validate_user_write(token, out as *mut u8, STATS_WORDS * 8)?;
+            let mut words = [0u64; STATS_WORDS];
+            crate::p11_stats::snapshot(&mut words);
+            let mut bytes = [0u8; STATS_WORDS * 8];
+            for (i, v) in words.iter().enumerate() {
+                bytes[i * 8..i * 8 + 8].copy_from_slice(&v.to_le_bytes());
+            }
+            mm::try_copy_to_user(token, out as *mut u8, &bytes)?;
+            return Ok(STATS_WORDS as isize);
+        }
+        #[cfg(feature = "collab-metrics")]
+        if a[0] == STATS_GROUP {
+            let [_, domain, generation, out, len, reset] = a;
+            if reset > 1 {
+                return Err(-22);
+            }
+            return crate::task::cpu::group_stats(domain, generation, out as usize, len, reset != 0);
+        }
+        if a[0] == STATS_FEATURES {
+            if a[1..].iter().any(|v| *v != 0) {
+                return Err(-22);
+            }
+            let mask = (cfg!(feature = "dep-boost") as u64) * FEATURE_DEP_BOOST
+                | (cfg!(feature = "path-cow") as u64) * FEATURE_PATH_COW
+                | (cfg!(feature = "live-query") as u64) * FEATURE_LIVE_QUERY
+                | (cfg!(feature = "domain-fair") as u64) * FEATURE_DOMAIN_FAIR
+                | (cfg!(feature = "slice-handoff") as u64) * FEATURE_SLICE_HANDOFF
+                | (cfg!(feature = "watch-index") as u64) * FEATURE_WATCH_INDEX
+                | (cfg!(feature = "collab-metrics") as u64) * FEATURE_COLLAB_METRICS;
+            return Ok(mask as isize);
+        }
+        if a[0] >= STATS_SNAPSHOT {
+            return Err(-22);
         }
         if a[1..].iter().any(|v| *v != 0) {
             return Err(-22);
@@ -275,6 +353,8 @@ pub fn syscall(id: usize, [version, ptr, len]: [usize; 3]) -> Result<isize, isiz
         tag,
         deadline,
     });
+    stats::inc(stats::WAIT_CREATED);
+    stats::set_last(stats::LAST_WAIT_CREATED_MS, crate::timer::get_time_ms() as u64);
     if high(&principal) {
         propagate(&edges, from, true);
         if let Some((_, peer)) = edges.last().and_then(|e| e.to.as_ref()) {

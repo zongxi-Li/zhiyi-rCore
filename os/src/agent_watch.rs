@@ -43,12 +43,17 @@ pub fn set(p: &Arc<ProcessControlBlock>, domain: u64, file: u64) -> Result<(), i
     Ok(())
 }
 
+pub fn entry_count() -> usize {
+    TABLE.exclusive_access().len()
+}
+
 pub fn visit(domain: u64, file: u64, mut deliver: impl FnMut(Arc<ProcessControlBlock>)) {
     let table = TABLE.exclusive_access();
     for key in [(domain, 0), (domain, file)] {
         let start = table.partition_point(|w| w.key < key);
         for watch in table[start..].iter().take_while(|w| w.key == key) {
             if let Some(p) = watch.process.upgrade() {
+                crate::p11_stats::inc(crate::p11_stats::WATCH_CANDIDATES);
                 deliver(p);
             }
         }

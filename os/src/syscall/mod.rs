@@ -69,6 +69,8 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         crate::collab::SNAP_CREATE..=crate::collab::SNAP_BRANCH => {
             crate::agent_snapshot::call(syscall_id, args).unwrap_or_else(|e| e)
         }
+        #[cfg(feature = "oscode")]
+        crate::collab::LAB_SAMPLE => crate::task::cpu::lab(args).unwrap_or_else(|e| e),
         crate::collab::DOMAIN_CPU => crate::task::cpu::control(args).unwrap_or_else(|e| e),
         crate::collab::WAIT_REPLY..=crate::collab::STATS => {
             crate::agent_wait::syscall(syscall_id, args).unwrap_or_else(|e| e)

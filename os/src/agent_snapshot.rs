@@ -32,6 +32,15 @@ static OBJECTS: UPIntrFreeCell<Vec<Arc<Snapshot>>> = unsafe { UPIntrFreeCell::ne
 static NEXT: UPIntrFreeCell<u64> = unsafe { UPIntrFreeCell::new(1) };
 const LIMIT: usize = 64;
 
+#[cfg(feature = "oscode")]
+pub(crate) fn count(domain: u64) -> u64 {
+    OBJECTS.exclusive_access().iter().filter(|s| s.domain == domain).count() as u64
+}
+
+pub(crate) fn object_count() -> usize {
+    OBJECTS.exclusive_access().len()
+}
+
 pub fn cleanup(owner: Option<u64>, domain: Option<u64>) {
     OBJECTS.exclusive_access().retain(|s| {
         if Some(s.owner) == owner || Some(s.domain) == domain {

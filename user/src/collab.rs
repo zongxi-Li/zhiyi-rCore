@@ -59,6 +59,42 @@ pub fn query_close(handle: u64) -> Result<(), isize> {
 pub fn metric(kind: u64) -> Result<usize, isize> {
     call(STATS, [kind, 0, 0, 0, 0, 0])
 }
+pub fn feature_mask() -> Result<u64, isize> {
+    metric(STATS_FEATURES).map(|v| v as u64)
+}
+pub fn stats_snapshot(out: &mut [u64]) -> Result<(), isize> {
+    if out.len() < STATS_WORDS {
+        return Err(-22);
+    }
+    call(
+        STATS,
+        [
+            STATS_SNAPSHOT,
+            out.as_mut_ptr() as u64,
+            (STATS_WORDS * 8) as u64,
+            0,
+            0,
+            0,
+        ],
+    )
+    .map(|_| ())
+}
+/// [max_ready_wait_ms, total_ready_wait_ms, handoffs, dispatches]
+pub fn group_stats(domain: u64, generation: u64, reset: bool) -> Result<[u64; 4], isize> {
+    let mut out = [0u64; 4];
+    call(
+        STATS,
+        [
+            STATS_GROUP,
+            domain,
+            generation,
+            out.as_mut_ptr() as u64,
+            32,
+            reset as u64,
+        ],
+    )?;
+    Ok(out)
+}
 pub fn stats() -> Result<usize, isize> {
     call(STATS, [0; 6])
 }
@@ -77,6 +113,12 @@ pub fn cpu(domain: u64, generation: u64, weight: u64) -> Result<[u64; 6], isize>
             0,
         ],
     )?;
+    Ok(result)
+}
+
+pub fn lab_sample(domain: u64, generation: u64, weight: u64) -> Result<[u64;8],isize> {
+    let mut result = [0u64;8];
+    call(LAB_SAMPLE, [domain,generation,weight,result.as_mut_ptr() as u64,64,0])?;
     Ok(result)
 }
 

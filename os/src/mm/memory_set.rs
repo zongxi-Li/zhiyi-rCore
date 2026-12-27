@@ -3,6 +3,7 @@ use super::{FrameTracker, frame_alloc};
 use super::{PTEFlags, PageTable, PageTableEntry};
 use super::{PhysAddr, PhysPageNum, VirtAddr, VirtPageNum};
 use super::{StepByOne, VPNRange};
+use crate::p11_stats as stats;
 use crate::agent::{AgentRegions, MAX_AGENT_CONTEXT_PAGES, WORKING_CONTEXT_PAGES};
 use crate::config::{KERNEL_STACK_SIZE, MEMORY_END, MMIO, PAGE_SIZE, TRAMPOLINE, USER_STACK_SIZE, USER_VA_END};
 use crate::sync::UPIntrFreeCell;
@@ -410,6 +411,7 @@ impl MemorySet {
                     }
                     new_area.path = Some(frames.clone());
                     memory_set.areas.push(new_area);
+                    stats::add(stats::FORK_SHARED_PAGES, frames.len() as u64);
                     continue;
                 }
                 new_area.path = Some(Vec::with_capacity(frames.len()));
@@ -422,6 +424,7 @@ impl MemorySet {
                 dst_ppn
                     .get_bytes_array()
                     .copy_from_slice(src_ppn.get_bytes_array());
+                stats::add(stats::FORK_COPY_BYTES, PAGE_SIZE as u64);
             }
         }
         memory_set
@@ -496,6 +499,8 @@ impl MemorySet {
                     asm!("sfence.vma {}, zero",in(reg) base+i*PAGE_SIZE);
                 }
                 frames[i] = frame;
+                stats::inc(stats::COW_SPLITS);
+                stats::add(stats::COW_BYTES, PAGE_SIZE as u64);
             }
         }
         Ok(())

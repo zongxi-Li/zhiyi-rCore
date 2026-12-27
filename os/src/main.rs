@@ -44,6 +44,7 @@ mod lang_items;
 mod logging;
 mod mm;
 mod net;
+pub mod p11_stats;
 mod sbi;
 mod sync;
 mod syscall;

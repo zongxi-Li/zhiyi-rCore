@@ -523,6 +523,10 @@ pub(crate) fn find_domain(id: u64) -> Option<Arc<AgentDomain>> {
     AGENT_DOMAIN_MANAGER.exclusive_access().domains.get(&id).cloned()
 }
 
+pub(crate) fn domain_count() -> usize {
+    AGENT_DOMAIN_MANAGER.exclusive_access().domains.len()
+}
+
 
 pub(crate) fn record_worker_read(
     worker: &Arc<ProcessControlBlock>,

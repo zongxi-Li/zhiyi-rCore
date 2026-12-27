@@ -500,6 +500,16 @@ pub fn next(caller: &Arc<ProcessControlBlock>, after: CapabilityHandle) -> Resul
         .ok_or(ENOENT)
 }
 
+pub(crate) fn entry_count() -> usize {
+    MANAGER.exclusive_access().entries.len()
+}
+
+pub(crate) fn lab_count(space: CapabilitySpace) -> u64 {
+    let manager = MANAGER.exclusive_access();
+    let now = get_time_ms() as u64;
+    manager.entries.iter().filter(|c| c.holder == space && manager.effective(**c, now).is_ok()).count() as u64
+}
+
 pub fn reset_snapshot_grants(space: CapabilitySpace) {
     MANAGER
         .exclusive_access()

@@ -3,6 +3,7 @@
 use crate::agent_runtime_abi::*;
 use crate::capability::{self, CapabilityRights as Rights, ResourceType};
 use crate::fs::ROOT_INODE;
+use crate::p11_stats as stats;
 use crate::sync::UPIntrFreeCell;
 use crate::task::ProcessControlBlock;
 use crate::timer::get_time_ms;
@@ -399,6 +400,7 @@ impl Catalog {
     }
 
     fn save(&mut self, row: Row) -> Outcome {
+        stats::inc(stats::CATALOG_WRITES);
         let id = row.id() as usize;
         if cfg!(feature = "live-query") && self.revision == u64::MAX {
             return Err(-75);
@@ -450,6 +452,7 @@ fn with_catalog<T>(f: impl FnOnce(&mut Catalog) -> Result<T, isize>) -> Result<T
         let row = &state.rows[id - 1];
         if old.as_ref().map(|r| &r.0) != Some(&row.0) {
             state.revision += 1;
+            stats::inc(stats::CATALOG_REVISIONS);
             live::change(old.as_ref(), row, state.revision);
         }
     }
@@ -906,6 +909,7 @@ fn query(
     args: &Args<'_>,
     out: &mut Vec<u8>,
 ) -> Outcome {
+    stats::inc(stats::FULL_QUERIES);
     let (filters, count) = parse_filters(args.bytes(2))?;
     page(caller, cap, args, &filters[..count], out)
 }
@@ -970,6 +974,7 @@ fn page(
         let mut emitted = 0usize;
         let mut next = 0;
         let mut visit = |id: usize| {
+            stats::inc(stats::FULL_QUERY_ROWS);
             if id <= after
                 || ranges[..count]
                     .iter()
@@ -983,6 +988,7 @@ fn page(
             if !access.permits(&row) || !filters.iter().all(|f| f.matches(&row)) {
                 return false;
             }
+            stats::inc(stats::PREDICATE_ROWS);
             if emitted == limit {
                 return true;
             }

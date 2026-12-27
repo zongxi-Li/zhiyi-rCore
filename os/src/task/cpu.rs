@@ -1,7 +1,7 @@
 //! Single-hart, work-conserving group scheduling. Nested Agent domains
 //! share their creator's budget; fork alone never increases CPU entitlement.
 use super::{ProcessControlBlock, TaskControlBlock};
-use crate::{agent_domain, mm, sync::UPIntrFreeCell};
+use crate::{agent_domain, mm, p11_stats as stats, sync::UPIntrFreeCell};
 use alloc::sync::{Arc, Weak};
 use core::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use lazy_static::lazy_static;
@@ -13,6 +13,8 @@ pub(crate) struct Group {
     dispatches: AtomicU64,
     pub priority_last: core::sync::atomic::AtomicBool,
     pub handoffs: AtomicU64,
+    max_wait_ms: AtomicU64,
+    total_wait_ms: AtomicU64,
     hint: UPIntrFreeCell<Option<Handoff>>,
 }
 impl Group {
@@ -24,8 +26,23 @@ impl Group {
             dispatches: AtomicU64::new(0),
             priority_last: core::sync::atomic::AtomicBool::new(false),
             handoffs: AtomicU64::new(0),
+            max_wait_ms: AtomicU64::new(0),
+            total_wait_ms: AtomicU64::new(0),
             hint: unsafe { UPIntrFreeCell::new(None) },
         })
+    }
+    pub fn record_wait(&self, ms: u64) {
+        self.max_wait_ms.fetch_max(ms, Relaxed);
+        self.total_wait_ms.fetch_add(ms, Relaxed);
+    }
+    pub fn take_wait_stats(&self, reset: bool) -> (u64, u64) {
+        let max = self.max_wait_ms.load(Relaxed);
+        let total = self.total_wait_ms.load(Relaxed);
+        if reset {
+            self.max_wait_ms.store(0, Relaxed);
+            self.total_wait_ms.store(0, Relaxed);
+        }
+        (max, total)
     }
     pub fn charge(&self, elapsed: usize) {
         self.ticks.fetch_add(elapsed as u64, Relaxed);
@@ -85,7 +102,12 @@ impl Group {
             return None;
         }
         let hint = self.hint.exclusive_access().take()?;
-        (crate::timer::get_time() < hint.deadline).then_some(hint.target)
+        if crate::timer::get_time() < hint.deadline {
+            Some(hint.target)
+        } else {
+            stats::inc(stats::HANDOFF_STALE);
+            None
+        }
     }
 }
 
@@ -139,6 +161,121 @@ pub fn control([version, ptr, len]: [usize; 3]) -> Result<isize, isize> {
     ];
     for (i, v) in values.iter().enumerate() {
         mm::try_copy_to_user(token, (out as usize + i * 8) as *mut u8, &v.to_le_bytes())?;
+    }
+    Ok(0)
+}
+
+pub fn group_stats(
+    domain_id: u64,
+    generation: u64,
+    out: usize,
+    len: u64,
+    reset: bool,
+) -> Result<isize, isize> {
+    if len != 32 {
+        return Err(-22);
+    }
+    let p = super::current_process();
+    let token = super::current_user_token();
+    let account = if domain_id == 0 {
+        if generation != 0 {
+            return Err(-116);
+        }
+        group(&p)
+    } else {
+        if p.inner_exclusive_access().agent.is_some() {
+            return Err(-13);
+        }
+        let domain = agent_domain::find_domain(domain_id).ok_or(-2isize)?;
+        if !domain.is_owned_by(&p) {
+            return Err(-13);
+        }
+        if domain.snapshot().generation != generation {
+            return Err(-116);
+        }
+        domain.cpu.clone()
+    };
+    mm::validate_user_write(token, out as *mut u8, 32)?;
+    let (max, total) = account.take_wait_stats(reset);
+    let values = [
+        max,
+        total,
+        account.handoffs.load(Relaxed),
+        account.dispatches.load(Relaxed),
+    ];
+    for (i, v) in values.iter().enumerate() {
+        mm::try_copy_to_user(token, (out + i * 8) as *mut u8, &v.to_le_bytes())?;
+    }
+    Ok(0)
+}
+
+// Only the boot-created bridge can adjust its own scheduling account. Its
+// shell and fork children have different instance IDs, even on PID reuse.
+#[cfg(feature = "oscode")]
+static BRIDGE: UPIntrFreeCell<Option<u64>> = unsafe { UPIntrFreeCell::new(None) };
+#[cfg(feature = "oscode")]
+pub fn register_bridge(p: &ProcessControlBlock) {
+    *BRIDGE.exclusive_access() = Some(p.capability_space.instance());
+}
+#[cfg(feature = "oscode")]
+pub fn forget_bridge(p: &ProcessControlBlock) {
+    let mut slot = BRIDGE.exclusive_access();
+    if *slot == Some(p.capability_space.instance()) {
+        *slot = None;
+    }
+}
+
+#[cfg(feature = "oscode")]
+pub fn lab([version, ptr, len]: [usize; 3]) -> Result<isize, isize> {
+    if version != crate::collab::VERSION || len != 48 {
+        return Err(-22);
+    }
+    let p = super::current_process();
+    if *BRIDGE.exclusive_access() != Some(p.capability_space.instance()) {
+        return Err(-13);
+    }
+    let token = super::current_user_token();
+    let mut buf = [0u8; 48];
+    mm::try_copy_from_user(token, ptr as *const u8, &mut buf)?;
+    let [id, generation, weight, out, size, reserved]: [u64; 6] =
+        core::array::from_fn(|i| u64::from_le_bytes(buf[8 * i..8 * i + 8].try_into().unwrap()));
+    if weight > 16 || reserved != 0 || size != 64 {
+        return Err(-22);
+    }
+    let binding = p
+        .inner_exclusive_access()
+        .agent_domain
+        .clone()
+        .ok_or(-13isize)?;
+    if binding.domain.id() != id
+        || generation != binding.generation
+        || binding.domain.snapshot().generation != generation
+    {
+        return Err(-116);
+    }
+    mm::validate_user_write(token, out as *mut u8, 64)?;
+    let frames = crate::agent_loop::path_frames(id)?;
+    let inner = p.inner_exclusive_access();
+    let rt = inner.agent_loop.as_ref().ok_or(-13isize)?;
+    let values = [
+        frames as u64,
+        inner.memory_set.shared_path_pages() as u64,
+        crate::agent_fs::live::count(id),
+        crate::agent_fs::live::metrics(id, false) as u64,
+        crate::agent_snapshot::count(id),
+        crate::capability::lab_count(p.capability_space),
+        rt.wakeups,
+        rt.wait_ms,
+    ];
+    drop(inner);
+    for (i, v) in values.iter().enumerate() {
+        mm::try_copy_to_user(token, (out as usize + i * 8) as *mut u8, &v.to_le_bytes())?;
+    }
+    if weight != 0 {
+        if !cfg!(feature = "domain-fair") {
+            return Err(-38);
+        }
+        binding.domain.cpu.weight.store(weight, Relaxed);
     }
     Ok(0)
 }

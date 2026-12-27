@@ -37,6 +37,7 @@ pub struct TaskControlBlockInner {
     pub inherited: u16,
     pub wait_result: isize,
     pub exit_code: Option<i32>,
+    pub ready_since: usize,
 }
 
 impl TaskControlBlockInner {
@@ -74,6 +75,7 @@ impl TaskControlBlock {
                     inherited: 0,
                     wait_result: 0,
                     exit_code: None,
+                    ready_since: 0,
                 })
             },
         }

@@ -1,5 +1,5 @@
 use super::{ProcessControlBlock, TaskControlBlock, TaskStatus};
-use crate::sync::UPIntrFreeCell;
+use crate::{p11_stats as stats, sync::UPIntrFreeCell};
 use alloc::collections::{BTreeMap, VecDeque};
 use alloc::sync::Arc;
 use lazy_static::*;
@@ -54,18 +54,25 @@ impl TaskManager {
             .position(|t| Arc::ptr_eq(&t.cpu, &cpu));
         if let Some(i) = high.filter(|_| normal.is_none() || !cpu.priority_last.load(Relaxed)) {
             cpu.priority_last.store(true, Relaxed);
-            if let Some(target) = cpu.take_hint().and_then(|w| w.upgrade()) {
-                if Arc::ptr_eq(&cpu, &target.cpu) && target.inner_exclusive_access().inherited != 0
-                {
-                    if let Some(j) = self
-                        .priority_queue
-                        .iter()
-                        .position(|t| Arc::ptr_eq(t, &target))
+            if let Some(target_weak) = cpu.take_hint() {
+                if let Some(target) = target_weak.upgrade() {
+                    if Arc::ptr_eq(&cpu, &target.cpu) && target.inner_exclusive_access().inherited != 0
                     {
-                        cpu.handoffs.fetch_add(1, Relaxed);
-                        return self.priority_queue.remove(j);
+                        if let Some(j) = self
+                            .priority_queue
+                            .iter()
+                            .position(|t| Arc::ptr_eq(t, &target))
+                        {
+                            cpu.handoffs.fetch_add(1, Relaxed);
+                            stats::inc(stats::HANDOFF_VALID);
+                            if j != i {
+                                stats::inc(stats::HEAD_CHANGE);
+                            }
+                            return self.priority_queue.remove(j);
+                        }
                     }
                 }
+                stats::inc(stats::HANDOFF_STALE);
             }
             return self.priority_queue.remove(i);
         }
@@ -94,6 +101,10 @@ lazy_static! {
 }
 
 pub fn add_task(task: Arc<TaskControlBlock>) {
+    {
+        let mut inner = task.inner_exclusive_access();
+        inner.ready_since = crate::timer::get_time_ms();
+    }
     let priority = {
         let inner = task.inner_exclusive_access();
         inner.agent_priority || inner.inherited != 0
@@ -112,9 +123,15 @@ pub fn wakeup_task(task: Arc<TaskControlBlock>) {
 }
 
 pub fn fetch_task() -> Option<Arc<TaskControlBlock>> {
+    let now = crate::timer::get_time_ms();
     let mut manager = TASK_MANAGER.exclusive_access();
     while let Some(task) = manager.fetch() {
-        if task.inner_exclusive_access().res.is_some() {
+        let (ready, alive) = {
+            let inner = task.inner_exclusive_access();
+            (inner.ready_since, inner.res.is_some())
+        };
+        task.cpu.record_wait(now.saturating_sub(ready) as u64);
+        if alive {
             return Some(task);
         }
     }
@@ -154,6 +171,7 @@ pub fn requeue(task: &Arc<TaskControlBlock>, high: bool) {
     };
     if let Some(i) = queue.iter().position(|entry| Arc::ptr_eq(entry, task)) {
         let entry = queue.remove(i).unwrap();
+        stats::inc(stats::QUEUE_REQUEUE);
         manager.add(entry, high);
     }
 }

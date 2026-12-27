@@ -11,6 +11,7 @@ macro_rules! linker_symbol_addr {
 pub mod console;
 mod agent;
 pub mod agent_loop;
+pub mod p11;
 pub mod collab;
 #[path = "../../abi/agent_collab.rs"]
 pub mod collab_abi;
@@ -59,7 +60,7 @@ unsafe extern "Rust" {
     fn main(argc: usize, argv: &[&str]) -> i32;
 }
 
-const USER_HEAP_SIZE: usize = 32768;
+const USER_HEAP_SIZE: usize = 65536;
 
 static mut HEAP_SPACE: [u8; USER_HEAP_SIZE] = [0; USER_HEAP_SIZE];
 
