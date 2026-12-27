@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" width="920" height="454">
+<rect width="100%" height="100%" fill="#fbfcfd"/><g font-family="Arial,sans-serif" fill="#203342">
+<text x="30" y="42" font-size="22" font-weight="bold">E4 write time vs file count (10% hit)</text>
+<text x="84" y="76" font-size="13">ms</text>
+<path d="M84 380.0h600" stroke="#dce5ec"/><text x="72" y="384.0" text-anchor="end" font-size="12">0</text>
+<path d="M84 324.0h600" stroke="#dce5ec"/><text x="72" y="328.0" text-anchor="end" font-size="12">0.7072</text>
+<path d="M84 268.0h600" stroke="#dce5ec"/><text x="72" y="272.0" text-anchor="end" font-size="12">1.414</text>
+<path d="M84 212.0h600" stroke="#dce5ec"/><text x="72" y="216.0" text-anchor="end" font-size="12">2.122</text>
+<path d="M84 155.99999999999997h600" stroke="#dce5ec"/><text x="72" y="159.99999999999997" text-anchor="end" font-size="12">2.829</text>
+<path d="M84 100.0h600" stroke="#dce5ec"/><text x="72" y="104.0" text-anchor="end" font-size="12">3.536</text>
+<text x="84.0" y="408" text-anchor="middle" font-size="13">64</text>
+<text x="284.0" y="408" text-anchor="middle" font-size="13">256</text>
+<text x="484.0" y="408" text-anchor="middle" font-size="13">512</text>
+<text x="684.0" y="408" text-anchor="middle" font-size="13">1024</text>
+<polyline points="84.00,119.59 284.00,137.72 484.00,145.58 684.00,100.00" stroke-width="2.4" stroke="#086f70" fill="none" />
+<circle cx="84.0" cy="119.58851809954751" r="3.8" fill="#086f70"><title>indexed write (64, 3.28862)</title></circle>
+<circle cx="284.0" cy="137.71606334841627" r="3.8" fill="#086f70"><title>indexed write (256, 3.0597)</title></circle>
+<circle cx="484.0" cy="145.58314479638008" r="3.8" fill="#086f70"><title>indexed write (512, 2.96035)</title></circle>
+<circle cx="684.0" cy="100.0" r="3.8" fill="#086f70"><title>indexed write (1024, 3.536)</title></circle>
+<circle cx="722" cy="112" r="5" fill="#086f70"/><text x="737" y="116" font-size="13">indexed write</text>
+<polyline points="84.00,123.95 284.00,146.18 484.00,137.07 684.00,152.73" stroke-width="2.4" stroke="#bb4d24" fill="none" />
+<circle cx="84.0" cy="123.94966063348414" r="3.8" fill="#bb4d24"><title>live write (64, 3.23355)</title></circle>
+<circle cx="284.0" cy="146.18099547511312" r="3.8" fill="#bb4d24"><title>live write (256, 2.9528)</title></circle>
+<circle cx="484.0" cy="137.07070135746605" r="3.8" fill="#bb4d24"><title>live write (512, 3.06785)</title></circle>
+<circle cx="684.0" cy="152.73161764705884" r="3.8" fill="#bb4d24"><title>live write (1024, 2.87007)</title></circle>
+<circle cx="722" cy="142" r="5" fill="#bb4d24"/><text x="737" y="146" font-size="13">live write</text>
+</g></svg>

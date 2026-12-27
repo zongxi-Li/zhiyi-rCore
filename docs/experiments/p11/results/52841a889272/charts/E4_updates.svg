@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" width="920" height="454">
+<rect width="100%" height="100%" fill="#fbfcfd"/><g font-family="Arial,sans-serif" fill="#203342">
+<text x="30" y="42" font-size="22" font-weight="bold">E4 per-update ms vs files (10% hit)</text>
+<text x="84" y="76" font-size="13">ms</text>
+<path d="M84 380.0h600" stroke="#dce5ec"/><text x="72" y="384.0" text-anchor="end" font-size="12">0</text>
+<path d="M84 324.0h600" stroke="#dce5ec"/><text x="72" y="328.0" text-anchor="end" font-size="12">0.7581</text>
+<path d="M84 268.0h600" stroke="#dce5ec"/><text x="72" y="272.0" text-anchor="end" font-size="12">1.516</text>
+<path d="M84 211.99999999999997h600" stroke="#dce5ec"/><text x="72" y="215.99999999999997" text-anchor="end" font-size="12">2.274</text>
+<path d="M84 156.0h600" stroke="#dce5ec"/><text x="72" y="160.0" text-anchor="end" font-size="12">3.033</text>
+<path d="M84 100.0h600" stroke="#dce5ec"/><text x="72" y="104.0" text-anchor="end" font-size="12">3.791</text>
+<text x="84.0" y="408" text-anchor="middle" font-size="13">64</text>
+<text x="284.0" y="408" text-anchor="middle" font-size="13">256</text>
+<text x="484.0" y="408" text-anchor="middle" font-size="13">512</text>
+<text x="684.0" y="408" text-anchor="middle" font-size="13">1024</text>
+<polyline points="84.00,121.66 284.00,138.68 484.00,146.54 684.00,100.00" stroke-width="2.4" stroke="#086f70" fill="none" />
+<circle cx="84.0" cy="121.65934602245" r="3.8" fill="#086f70"><title>indexed elapsed (64, 3.49743)</title></circle>
+<circle cx="284.0" cy="138.681756426998" r="3.8" fill="#086f70"><title>indexed elapsed (256, 3.26698)</title></circle>
+<circle cx="484.0" cy="146.54478783322125" r="3.8" fill="#086f70"><title>indexed elapsed (512, 3.16052)</title></circle>
+<circle cx="684.0" cy="100.0" r="3.8" fill="#086f70"><title>indexed elapsed (1024, 3.79065)</title></circle>
+<circle cx="722" cy="112" r="5" fill="#086f70"/><text x="737" y="116" font-size="13">indexed elapsed</text>
+<polyline points="84.00,135.97 284.00,156.10 484.00,147.48 684.00,161.24" stroke-width="2.4" stroke="#bb4d24" fill="none" />
+<circle cx="84.0" cy="135.97087570733254" r="3.8" fill="#bb4d24"><title>live elapsed (64, 3.30368)</title></circle>
+<circle cx="284.0" cy="156.09934971574796" r="3.8" fill="#bb4d24"><title>live elapsed (256, 3.03118)</title></circle>
+<circle cx="484.0" cy="147.47734557397808" r="3.8" fill="#bb4d24"><title>live elapsed (512, 3.1479)</title></circle>
+<circle cx="684.0" cy="161.2441138063393" r="3.8" fill="#bb4d24"><title>live elapsed (1024, 2.96152)</title></circle>
+<circle cx="722" cy="142" r="5" fill="#bb4d24"/><text x="737" y="146" font-size="13">live elapsed</text>
+<polyline points="84.00,137.08 284.00,153.99 484.00,161.33 684.00,118.81" stroke-width="2.4" stroke="#3f56b3" fill="none" />
+<circle cx="84.0" cy="137.0825584002744" r="3.8" fill="#3f56b3"><title>indexed write (64, 3.28862)</title></circle>
+<circle cx="284.0" cy="153.9923232163349" r="3.8" fill="#3f56b3"><title>indexed write (256, 3.0597)</title></circle>
+<circle cx="484.0" cy="161.33090630894438" r="3.8" fill="#3f56b3"><title>indexed write (512, 2.96035)</title></circle>
+<circle cx="684.0" cy="118.80996662841466" r="3.8" fill="#3f56b3"><title>indexed write (1024, 3.536)</title></circle>
+<circle cx="722" cy="172" r="5" fill="#3f56b3"/><text x="737" y="176" font-size="13">indexed write</text>
+<polyline points="84.00,141.15 284.00,161.89 484.00,153.39 684.00,168.00" stroke-width="2.4" stroke="#8e4286" fill="none" />
+<circle cx="84.0" cy="141.1507261287642" r="3.8" fill="#8e4286"><title>live write (64, 3.23355)</title></circle>
+<circle cx="284.0" cy="161.88859430440692" r="3.8" fill="#8e4286"><title>live write (256, 2.9528)</title></circle>
+<circle cx="484.0" cy="153.39031564507408" r="3.8" fill="#8e4286"><title>live write (512, 3.06785)</title></circle>
+<circle cx="684.0" cy="167.99915581760385" r="3.8" fill="#8e4286"><title>live write (1024, 2.87007)</title></circle>
+<circle cx="722" cy="202" r="5" fill="#8e4286"/><text x="737" y="206" font-size="13">live write</text>
+<polyline points="84.00,366.91 284.00,367.04 484.00,367.65 684.00,364.57" stroke-width="2.4" stroke="#607d32" fill="none" />
+<circle cx="84.0" cy="366.907258649572" r="3.8" fill="#607d32"><title>indexed read (64, 0.17725)</title></circle>
+<circle cx="284.0" cy="367.0365240789838" r="3.8" fill="#607d32"><title>indexed read (256, 0.1755)</title></circle>
+<circle cx="484.0" cy="367.64776489520267" r="3.8" fill="#607d32"><title>indexed read (512, 0.167225)</title></circle>
+<circle cx="684.0" cy="364.574940973184" r="3.8" fill="#607d32"><title>indexed read (1024, 0.208825)</title></circle>
+<circle cx="722" cy="232" r="5" fill="#607d32"/><text x="737" y="236" font-size="13">indexed read</text>
+<polyline points="84.00,374.45 284.00,374.41 484.00,375.36 684.00,373.93" stroke-width="2.4" stroke="#5b6986" fill="none" />
+<circle cx="84.0" cy="374.45266642924037" r="3.8" fill="#5b6986"><title>live read (64, 0.0751)</title></circle>
+<circle cx="284.0" cy="374.41388680041683" r="3.8" fill="#5b6986"><title>live read (256, 0.075625)</title></circle>
+<circle cx="484.0" cy="375.36121773310646" r="3.8" fill="#5b6986"><title>live read (512, 0.0628)</title></circle>
+<circle cx="684.0" cy="373.9300647646182" r="3.8" fill="#5b6986"><title>live read (1024, 0.082175)</title></circle>
+<circle cx="722" cy="262" r="5" fill="#5b6986"/><text x="737" y="266" font-size="13">live read</text>
+</g></svg>

@@ -1,0 +1,4 @@
+experiment,metric,factor,blocks,median_equal_weight_diff_ms,ci_low,ci_high,conclusion
+E7,elapsed_ms,A,10,-62.62005,-103.43528749999999,93.04415000000002,收益未证实
+E7,elapsed_ms,B,10,-84.40021250000001,-239.8319125,19.926775000000006,收益未证实
+E7,elapsed_ms,C,10,-20.300874999999984,-151.220825,21.126162499999992,收益未证实

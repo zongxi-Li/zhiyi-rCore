@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="340">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="20" y="28" font-family="sans-serif" font-size="18">E2 paired reply latency delta (ms, negative is faster)</text>
+<text x="150" y="55" font-family="sans-serif" font-size="13">boost-fifo</text>
+<text x="158" y="76" font-family="sans-serif" font-size="11">I0</text>
+<text x="238" y="76" font-family="sans-serif" font-size="11">I3</text>
+<text x="318" y="76" font-family="sans-serif" font-size="11">I8</text>
+<text x="80" y="126" font-family="sans-serif" font-size="12">L1</text>
+<rect x="150" y="84" width="78" height="78" fill="rgb(254,254,254)" stroke="#999"/>
+<text x="158" y="124" font-family="sans-serif" font-size="11">0.25</text>
+<rect x="230" y="84" width="78" height="78" fill="rgb(233,235,222)" stroke="#999"/>
+<text x="238" y="124" font-family="sans-serif" font-size="11">-11.58</text>
+<rect x="310" y="84" width="78" height="78" fill="rgb(181,235,222)" stroke="#999"/>
+<text x="318" y="124" font-family="sans-serif" font-size="11">-39.34</text>
+<text x="80" y="206" font-family="sans-serif" font-size="12">L3</text>
+<rect x="150" y="164" width="78" height="78" fill="rgb(253,235,222)" stroke="#999"/>
+<text x="158" y="204" font-family="sans-serif" font-size="11">-0.78</text>
+<rect x="230" y="164" width="78" height="78" fill="rgb(229,235,222)" stroke="#999"/>
+<text x="238" y="204" font-family="sans-serif" font-size="11">-13.87</text>
+<rect x="310" y="164" width="78" height="78" fill="rgb(168,235,222)" stroke="#999"/>
+<text x="318" y="204" font-family="sans-serif" font-size="11">-46.32</text>
+<text x="80" y="286" font-family="sans-serif" font-size="12">L8</text>
+<rect x="150" y="244" width="78" height="78" fill="rgb(249,235,222)" stroke="#999"/>
+<text x="158" y="284" font-family="sans-serif" font-size="11">-2.98</text>
+<rect x="230" y="244" width="78" height="78" fill="rgb(211,235,222)" stroke="#999"/>
+<text x="238" y="284" font-family="sans-serif" font-size="11">-23.17</text>
+<rect x="310" y="244" width="78" height="78" fill="rgb(148,235,222)" stroke="#999"/>
+<text x="318" y="284" font-family="sans-serif" font-size="11">-57.36</text>
+<text x="390" y="55" font-family="sans-serif" font-size="13">handoff-boost</text>
+<text x="398" y="76" font-family="sans-serif" font-size="11">I0</text>
+<text x="478" y="76" font-family="sans-serif" font-size="11">I3</text>
+<text x="558" y="76" font-family="sans-serif" font-size="11">I8</text>
+<rect x="390" y="84" width="78" height="78" fill="rgb(254,254,254)" stroke="#999"/>
+<text x="398" y="124" font-family="sans-serif" font-size="11">0.26</text>
+<rect x="470" y="84" width="78" height="78" fill="rgb(253,251,251)" stroke="#999"/>
+<text x="478" y="124" font-family="sans-serif" font-size="11">2.73</text>
+<rect x="550" y="84" width="78" height="78" fill="rgb(254,254,254)" stroke="#999"/>
+<text x="558" y="124" font-family="sans-serif" font-size="11">0.33</text>
+<rect x="390" y="164" width="78" height="78" fill="rgb(254,254,254)" stroke="#999"/>
+<text x="398" y="204" font-family="sans-serif" font-size="11">0.81</text>
+<rect x="470" y="164" width="78" height="78" fill="rgb(251,235,222)" stroke="#999"/>
+<text x="478" y="204" font-family="sans-serif" font-size="11">-1.71</text>
+<rect x="550" y="164" width="78" height="78" fill="rgb(253,251,251)" stroke="#999"/>
+<text x="558" y="204" font-family="sans-serif" font-size="11">3.31</text>
+<rect x="390" y="244" width="78" height="78" fill="rgb(254,253,253)" stroke="#999"/>
+<text x="398" y="284" font-family="sans-serif" font-size="11">1.15</text>
+<rect x="470" y="244" width="78" height="78" fill="rgb(252,249,249)" stroke="#999"/>
+<text x="478" y="284" font-family="sans-serif" font-size="11">4.85</text>
+<rect x="550" y="244" width="78" height="78" fill="rgb(240,235,222)" stroke="#999"/>
+<text x="558" y="284" font-family="sans-serif" font-size="11">-7.72</text>
+</svg>

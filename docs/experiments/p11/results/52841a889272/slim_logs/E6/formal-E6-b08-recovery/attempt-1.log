@@ -1,0 +1,3 @@
+P11_BEGIN experiment=E6 seed=20271834 mask=127 features=dep-boost,path-cow,live-query,domain-fair,slice-handoff,watch-index,collab-metrics pages=8 n=0 mode=none duration=0
+P11_VERIFY experiment=E6 seed=20271834 status=ok ops=36 wait_edges=0 plans=0 subs=0 snapshots=0 beats=0 hz=10000000
+P11_END experiment=E6 seed=20271834 exit=0 domain_release=0 domains=1

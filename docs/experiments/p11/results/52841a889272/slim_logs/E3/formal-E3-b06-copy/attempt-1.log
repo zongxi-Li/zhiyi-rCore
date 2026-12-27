@@ -1,0 +1,7 @@
+P11_BEGIN experiment=E3 seed=20271532 mask=125 features=dep-boost,live-query,domain-fair,slice-handoff,watch-index,collab-metrics pages=1 n=0 mode=none duration=0
+P11_VERIFY experiment=E3 seed=20271532 pages=1 cases=36 status=ok hz=10000000
+P11_BEGIN experiment=E3 seed=20271532 mask=125 features=dep-boost,live-query,domain-fair,slice-handoff,watch-index,collab-metrics pages=8 n=0 mode=none duration=0
+P11_VERIFY experiment=E3 seed=20271532 pages=8 cases=72 status=ok hz=10000000
+P11_BEGIN experiment=E3 seed=20271532 mask=125 features=dep-boost,live-query,domain-fair,slice-handoff,watch-index,collab-metrics pages=16 n=0 mode=none duration=0
+P11_VERIFY experiment=E3 seed=20271532 pages=16 cases=72 status=ok hz=10000000
+P11_END experiment=E3 seed=20271532 exit=0 domain_release=0 domains=3

@@ -1,0 +1,3 @@
+P11_BEGIN experiment=E7 seed=20271927 mask=111 features=dep-boost,path-cow,live-query,domain-fair,watch-index,collab-metrics pages=8 n=0 mode=none duration=0
+P11_VERIFY experiment=E7 seed=20271927 mask=7 status=ok ops=6 wait_edges=0 subs=0 beats=0 hz=10000000
+P11_END experiment=E7 seed=20271927 exit=0 domain_release=0 domains=1

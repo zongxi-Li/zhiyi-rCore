@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" width="920" height="454">
+<rect width="100%" height="100%" fill="#fbfcfd"/><g font-family="Arial,sans-serif" fill="#203342">
+<text x="30" y="42" font-size="22" font-weight="bold">E3 unique path frames vs dirty fraction (P=8,B=4)</text>
+<text x="84" y="76" font-size="13">unique path frames</text>
+<path d="M84 380.0h600" stroke="#dce5ec"/><text x="72" y="384.0" text-anchor="end" font-size="12">0</text>
+<path d="M84 324.0h600" stroke="#dce5ec"/><text x="72" y="328.0" text-anchor="end" font-size="12">8</text>
+<path d="M84 268.0h600" stroke="#dce5ec"/><text x="72" y="272.0" text-anchor="end" font-size="12">16</text>
+<path d="M84 212.0h600" stroke="#dce5ec"/><text x="72" y="216.0" text-anchor="end" font-size="12">24</text>
+<path d="M84 156.0h600" stroke="#dce5ec"/><text x="72" y="160.0" text-anchor="end" font-size="12">32</text>
+<path d="M84 100.0h600" stroke="#dce5ec"/><text x="72" y="104.0" text-anchor="end" font-size="12">40</text>
+<text x="84.0" y="408" text-anchor="middle" font-size="13">0.0</text>
+<text x="284.0" y="408" text-anchor="middle" font-size="13">0.125</text>
+<text x="484.0" y="408" text-anchor="middle" font-size="13">0.5</text>
+<text x="684.0" y="408" text-anchor="middle" font-size="13">1.0</text>
+<polyline points="84.00,100.00 284.00,100.00 484.00,100.00 684.00,100.00" stroke-width="2.4" stroke="#086f70" fill="none" />
+<circle cx="84.0" cy="100.0" r="3.8" fill="#086f70"><title>copy (0.0, 40)</title></circle>
+<circle cx="284.0" cy="100.0" r="3.8" fill="#086f70"><title>copy (0.125, 40)</title></circle>
+<circle cx="484.0" cy="100.0" r="3.8" fill="#086f70"><title>copy (0.5, 40)</title></circle>
+<circle cx="684.0" cy="100.0" r="3.8" fill="#086f70"><title>copy (1.0, 40)</title></circle>
+<circle cx="722" cy="112" r="5" fill="#086f70"/><text x="737" y="116" font-size="13">copy</text>
+<polyline points="84.00,324.00 284.00,296.00 484.00,212.00 684.00,100.00" stroke-width="2.4" stroke="#bb4d24" fill="none" />
+<circle cx="84.0" cy="324.0" r="3.8" fill="#bb4d24"><title>cow (0.0, 8)</title></circle>
+<circle cx="284.0" cy="296.0" r="3.8" fill="#bb4d24"><title>cow (0.125, 12)</title></circle>
+<circle cx="484.0" cy="212.0" r="3.8" fill="#bb4d24"><title>cow (0.5, 24)</title></circle>
+<circle cx="684.0" cy="100.0" r="3.8" fill="#bb4d24"><title>cow (1.0, 40)</title></circle>
+<circle cx="722" cy="142" r="5" fill="#bb4d24"/><text x="737" y="146" font-size="13">cow</text>
+</g></svg>

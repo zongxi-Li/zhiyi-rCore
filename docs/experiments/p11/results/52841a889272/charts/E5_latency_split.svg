@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" width="920" height="454">
+<rect width="100%" height="100%" fill="#fbfcfd"/><g font-family="Arial,sans-serif" fill="#203342">
+<text x="30" y="42" font-size="22" font-weight="bold">E5 event to wait return vs group size</text>
+<text x="84" y="76" font-size="13">ms</text>
+<path d="M84 380.0h600" stroke="#dce5ec"/><text x="72" y="384.0" text-anchor="end" font-size="12">0</text>
+<path d="M84 324.0h600" stroke="#dce5ec"/><text x="72" y="328.0" text-anchor="end" font-size="12">21.9</text>
+<path d="M84 268.0h600" stroke="#dce5ec"/><text x="72" y="272.0" text-anchor="end" font-size="12">43.8</text>
+<path d="M84 212.0h600" stroke="#dce5ec"/><text x="72" y="216.0" text-anchor="end" font-size="12">65.7</text>
+<path d="M84 156.0h600" stroke="#dce5ec"/><text x="72" y="160.0" text-anchor="end" font-size="12">87.6</text>
+<path d="M84 100.0h600" stroke="#dce5ec"/><text x="72" y="104.0" text-anchor="end" font-size="12">109.5</text>
+<text x="84.0" y="408" text-anchor="middle" font-size="13">1</text>
+<text x="204.0" y="408" text-anchor="middle" font-size="13">4</text>
+<text x="324.0" y="408" text-anchor="middle" font-size="13">8</text>
+<text x="444.0" y="408" text-anchor="middle" font-size="13">16</text>
+<text x="564.0" y="408" text-anchor="middle" font-size="13">32</text>
+<text x="684.0" y="408" text-anchor="middle" font-size="13">64</text>
+<polyline points="84.00,249.59 204.00,239.36 324.00,239.36 444.00,229.13 564.00,201.00 684.00,100.00" stroke-width="2.4" stroke="#086f70" fill="none" />
+<circle cx="84.0" cy="249.58904109589042" r="3.8" fill="#086f70"><title>scan-all hits (1, 51)</title></circle>
+<circle cx="204.0" cy="239.36073059360731" r="3.8" fill="#086f70"><title>scan-all hits (4, 55)</title></circle>
+<circle cx="324.0" cy="239.36073059360731" r="3.8" fill="#086f70"><title>scan-all hits (8, 55)</title></circle>
+<circle cx="444.0" cy="229.1324200913242" r="3.8" fill="#086f70"><title>scan-all hits (16, 59)</title></circle>
+<circle cx="564.0" cy="201.00456621004565" r="3.8" fill="#086f70"><title>scan-all hits (32, 70)</title></circle>
+<circle cx="684.0" cy="100.0" r="3.8" fill="#086f70"><title>scan-all hits (64, 109.5)</title></circle>
+<circle cx="722" cy="112" r="5" fill="#086f70"/><text x="737" y="116" font-size="13">scan-all hits</text>
+<polyline points="84.00,249.59 204.00,241.92 324.00,255.98 444.00,255.98 564.00,248.31 684.00,227.85" stroke-width="2.4" stroke="#bb4d24" fill="none" />
+<circle cx="84.0" cy="249.58904109589042" r="3.8" fill="#bb4d24"><title>scan-one hit (1, 51)</title></circle>
+<circle cx="204.0" cy="241.91780821917808" r="3.8" fill="#bb4d24"><title>scan-one hit (4, 54)</title></circle>
+<circle cx="324.0" cy="255.98173515981733" r="3.8" fill="#bb4d24"><title>scan-one hit (8, 48.5)</title></circle>
+<circle cx="444.0" cy="255.98173515981733" r="3.8" fill="#bb4d24"><title>scan-one hit (16, 48.5)</title></circle>
+<circle cx="564.0" cy="248.31050228310502" r="3.8" fill="#bb4d24"><title>scan-one hit (32, 51.5)</title></circle>
+<circle cx="684.0" cy="227.8538812785388" r="3.8" fill="#bb4d24"><title>scan-one hit (64, 59.5)</title></circle>
+<circle cx="722" cy="142" r="5" fill="#bb4d24"/><text x="737" y="146" font-size="13">scan-one hit</text>
+<polyline points="84.00,247.03 204.00,247.03 324.00,243.20 444.00,215.07 564.00,190.78 684.00,144.75" stroke-width="2.4" stroke="#3f56b3" fill="none" />
+<circle cx="84.0" cy="247.03196347031962" r="3.8" fill="#3f56b3"><title>index-all hits (1, 52)</title></circle>
+<circle cx="204.0" cy="247.03196347031962" r="3.8" fill="#3f56b3"><title>index-all hits (4, 52)</title></circle>
+<circle cx="324.0" cy="243.19634703196348" r="3.8" fill="#3f56b3"><title>index-all hits (8, 53.5)</title></circle>
+<circle cx="444.0" cy="215.06849315068493" r="3.8" fill="#3f56b3"><title>index-all hits (16, 64.5)</title></circle>
+<circle cx="564.0" cy="190.77625570776254" r="3.8" fill="#3f56b3"><title>index-all hits (32, 74)</title></circle>
+<circle cx="684.0" cy="144.74885844748857" r="3.8" fill="#3f56b3"><title>index-all hits (64, 92)</title></circle>
+<circle cx="722" cy="172" r="5" fill="#3f56b3"/><text x="737" y="176" font-size="13">index-all hits</text>
+<polyline points="84.00,247.03 204.00,245.75 324.00,258.54 444.00,249.59 564.00,247.03 684.00,253.42" stroke-width="2.4" stroke="#8e4286" fill="none" />
+<circle cx="84.0" cy="247.03196347031962" r="3.8" fill="#8e4286"><title>index-one hit (1, 52)</title></circle>
+<circle cx="204.0" cy="245.75342465753425" r="3.8" fill="#8e4286"><title>index-one hit (4, 52.5)</title></circle>
+<circle cx="324.0" cy="258.53881278538813" r="3.8" fill="#8e4286"><title>index-one hit (8, 47.5)</title></circle>
+<circle cx="444.0" cy="249.58904109589042" r="3.8" fill="#8e4286"><title>index-one hit (16, 51)</title></circle>
+<circle cx="564.0" cy="247.03196347031962" r="3.8" fill="#8e4286"><title>index-one hit (32, 52)</title></circle>
+<circle cx="684.0" cy="253.4246575342466" r="3.8" fill="#8e4286"><title>index-one hit (64, 49.5)</title></circle>
+<circle cx="722" cy="202" r="5" fill="#8e4286"/><text x="737" y="206" font-size="13">index-one hit</text>
+</g></svg>

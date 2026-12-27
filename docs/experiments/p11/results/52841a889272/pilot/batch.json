@@ -1,0 +1,12 @@
+{
+  "mode": "pilot",
+  "source_fingerprint": "52841a889272687c57592dac3feb451113831617c31b87c2385728ff113ae081",
+  "head": "9d165eaadcfe1b23bc71f72a18a71c8f0fcaca6c",
+  "versions": {
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "qemu": "QEMU emulator version 7.0.0\nCopyright (c) 2003-2022 Fabrice Bellard and the QEMU Project developers",
+    "python": "3.8.10 (default, Mar 18 2025, 20:04:55) \n[GCC 9.4.0]"
+  },
+  "plan_sha256": "52cc6ef2491bd7a6ffabd27167c10329fe86a035d6881286819f04a988e83664"
+}

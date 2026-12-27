@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" width="920" height="454">
+<rect width="100%" height="100%" fill="#fbfcfd"/><g font-family="Arial,sans-serif" fill="#203342">
+<text x="30" y="42" font-size="22" font-weight="bold">E7 median elapsed ms by ablation mask</text>
+<text x="84" y="76" font-size="13">ms</text>
+<path d="M84 380.0h600" stroke="#dce5ec"/><text x="72" y="384.0" text-anchor="end" font-size="12">0</text>
+<path d="M84 324.0h600" stroke="#dce5ec"/><text x="72" y="328.0" text-anchor="end" font-size="12">86</text>
+<path d="M84 268.0h600" stroke="#dce5ec"/><text x="72" y="272.0" text-anchor="end" font-size="12">172</text>
+<path d="M84 211.99999999999997h600" stroke="#dce5ec"/><text x="72" y="215.99999999999997" text-anchor="end" font-size="12">258</text>
+<path d="M84 156.0h600" stroke="#dce5ec"/><text x="72" y="160.0" text-anchor="end" font-size="12">344</text>
+<path d="M84 100.0h600" stroke="#dce5ec"/><text x="72" y="104.0" text-anchor="end" font-size="12">430</text>
+<text x="84.0" y="408" text-anchor="middle" font-size="13">0</text>
+<text x="169.71428571428572" y="408" text-anchor="middle" font-size="13">1</text>
+<text x="255.42857142857142" y="408" text-anchor="middle" font-size="13">2</text>
+<text x="341.14285714285717" y="408" text-anchor="middle" font-size="13">3</text>
+<text x="426.85714285714283" y="408" text-anchor="middle" font-size="13">4</text>
+<text x="512.5714285714286" y="408" text-anchor="middle" font-size="13">5</text>
+<text x="598.2857142857143" y="408" text-anchor="middle" font-size="13">6</text>
+<text x="684.0" y="408" text-anchor="middle" font-size="13">7</text>
+<polyline points="84.00,102.51 169.71,100.00 255.43,115.13 341.14,106.88 426.86,114.33 512.57,145.26 598.29,131.66 684.00,129.09" stroke-width="2.4" stroke="#086f70" fill="none" />
+<circle cx="84.0" cy="102.5100903007642" r="3.8" fill="#086f70"><title>elapsed_ms (0, 426.125)</title></circle>
+<circle cx="169.71428571428572" cy="100.0" r="3.8" fill="#086f70"><title>elapsed_ms (1, 429.98)</title></circle>
+<circle cx="255.42857142857142" cy="115.12611698574182" r="3.8" fill="#086f70"><title>elapsed_ms (2, 406.751)</title></circle>
+<circle cx="341.14285714285717" cy="106.88357067978205" r="3.8" fill="#086f70"><title>elapsed_ms (3, 419.409)</title></circle>
+<circle cx="426.85714285714283" cy="114.33123769200756" r="3.8" fill="#086f70"><title>elapsed_ms (4, 407.972)</title></circle>
+<circle cx="512.5714285714286" cy="145.25830344335986" r="3.8" fill="#086f70"><title>elapsed_ms (5, 360.479)</title></circle>
+<circle cx="598.2857142857143" cy="131.6633701935963" r="3.8" fill="#086f70"><title>elapsed_ms (6, 381.356)</title></circle>
+<circle cx="684.0" cy="129.09086299994362" r="3.8" fill="#086f70"><title>elapsed_ms (7, 385.307)</title></circle>
+<circle cx="722" cy="112" r="5" fill="#086f70"/><text x="737" y="116" font-size="13">elapsed_ms</text>
+</g></svg>

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" width="920" height="454">
+<rect width="100%" height="100%" fill="#fbfcfd"/><g font-family="Arial,sans-serif" fill="#203342">
+<text x="30" y="42" font-size="22" font-weight="bold">E7 paired time difference by block (mask 7 minus 0)</text>
+<text x="84" y="76" font-size="13">ms</text>
+<path d="M84 380.0h600" stroke="#dce5ec"/><text x="72" y="384.0" text-anchor="end" font-size="12">-782</text>
+<path d="M84 324.0h600" stroke="#dce5ec"/><text x="72" y="328.0" text-anchor="end" font-size="12">-545.5</text>
+<path d="M84 268.0h600" stroke="#dce5ec"/><text x="72" y="272.0" text-anchor="end" font-size="12">-309</text>
+<path d="M84 211.99999999999997h600" stroke="#dce5ec"/><text x="72" y="215.99999999999997" text-anchor="end" font-size="12">-72.49</text>
+<path d="M84 156.00000000000003h600" stroke="#dce5ec"/><text x="72" y="160.00000000000003" text-anchor="end" font-size="12">164</text>
+<path d="M84 100.0h600" stroke="#dce5ec"/><text x="72" y="104.0" text-anchor="end" font-size="12">400.5</text>
+<text x="84.0" y="408" text-anchor="middle" font-size="13">0</text>
+<text x="150.66666666666669" y="408" text-anchor="middle" font-size="13">1</text>
+<text x="217.33333333333334" y="408" text-anchor="middle" font-size="13">2</text>
+<text x="284.0" y="408" text-anchor="middle" font-size="13">3</text>
+<text x="350.6666666666667" y="408" text-anchor="middle" font-size="13">4</text>
+<text x="417.3333333333333" y="408" text-anchor="middle" font-size="13">5</text>
+<text x="484.0" y="408" text-anchor="middle" font-size="13">6</text>
+<text x="550.6666666666667" y="408" text-anchor="middle" font-size="13">7</text>
+<text x="617.3333333333334" y="408" text-anchor="middle" font-size="13">8</text>
+<text x="684.0" y="408" text-anchor="middle" font-size="13">9</text>
+<polyline points="84.00,259.97 150.67,187.51 217.33,219.49 284.00,195.39 350.67,380.00 417.33,100.00 484.00,205.04 550.67,203.63 617.33,209.36 684.00,311.02" stroke-width="2.4" stroke="#086f70" fill="none" />
+<circle cx="84.0" cy="259.97342940466814" r="3.8" fill="#086f70"><title>parallel (0, -275.098)</title></circle>
+<circle cx="150.66666666666669" cy="187.50853903839473" r="3.8" fill="#086f70"><title>parallel (1, 30.9398)</title></circle>
+<circle cx="217.33333333333334" cy="219.49094054326127" r="3.8" fill="#086f70"><title>parallel (2, -104.13)</title></circle>
+<circle cx="284.0" cy="195.38993236591105" r="3.8" fill="#086f70"><title>parallel (3, -2.3453)</title></circle>
+<circle cx="350.6666666666667" cy="380.0" r="3.8" fill="#086f70"><title>parallel (4, -782)</title></circle>
+<circle cx="417.3333333333333" cy="100.0" r="3.8" fill="#086f70"><title>parallel (5, 400.51)</title></circle>
+<circle cx="484.0" cy="205.04050789583042" r="3.8" fill="#086f70"><title>parallel (6, -43.1021)</title></circle>
+<circle cx="550.6666666666667" cy="203.63308494083182" r="3.8" fill="#086f70"><title>parallel (7, -37.1582)</title></circle>
+<circle cx="617.3333333333334" cy="209.36092390577264" r="3.8" fill="#086f70"><title>parallel (8, -61.3483)</title></circle>
+<circle cx="684.0" cy="311.0183032670669" r="3.8" fill="#086f70"><title>parallel (9, -490.673)</title></circle>
+<circle cx="722" cy="112" r="5" fill="#086f70"/><text x="737" y="116" font-size="13">parallel</text>
+<polyline points="84.00,180.29 150.67,197.20 217.33,198.81 284.00,195.80 350.67,197.39 417.33,196.47 484.00,200.12 550.67,203.26 617.33,198.30 684.00,201.81" stroke-width="2.4" stroke="#bb4d24" fill="none" />
+<circle cx="84.0" cy="180.2916338480632" r="3.8" fill="#bb4d24"><title>serial (0, 61.4186)</title></circle>
+<circle cx="150.66666666666669" cy="197.2006228783481" r="3.8" fill="#bb4d24"><title>serial (1, -9.9923)</title></circle>
+<circle cx="217.33333333333334" cy="198.8119409033427" r="3.8" fill="#bb4d24"><title>serial (2, -16.7973)</title></circle>
+<circle cx="284.0" cy="195.79959310287555" r="3.8" fill="#bb4d24"><title>serial (3, -4.0754)</title></circle>
+<circle cx="350.6666666666667" cy="197.3928444760984" r="3.8" fill="#bb4d24"><title>serial (4, -10.8041)</title></circle>
+<circle cx="417.3333333333333" cy="196.46869853638472" r="3.8" fill="#bb4d24"><title>serial (5, -6.9012)</title></circle>
+<circle cx="484.0" cy="200.12038796790083" r="3.8" fill="#bb4d24"><title>serial (6, -22.3232)</title></circle>
+<circle cx="550.6666666666667" cy="203.25948647208287" r="3.8" fill="#bb4d24"><title>serial (7, -35.5804)</title></circle>
+<circle cx="617.3333333333334" cy="198.2988290502695" r="3.8" fill="#bb4d24"><title>serial (8, -14.6303)</title></circle>
+<circle cx="684.0" cy="201.81415433033894" r="3.8" fill="#bb4d24"><title>serial (9, -29.4764)</title></circle>
+<circle cx="722" cy="142" r="5" fill="#bb4d24"/><text x="737" y="146" font-size="13">serial</text>
+<polyline points="84.00,194.83 150.67,194.83 217.33,194.83 284.00,194.83 350.67,194.83 417.33,194.83 484.00,194.83 550.67,194.83 617.33,194.83 684.00,194.83" stroke-width="2.4" stroke="#3f56b3" fill="none" stroke-dasharray="5 4"/>
+<circle cx="84.0" cy="194.83460184952315" r="3.8" fill="#3f56b3"><title>theory zero (0, 0)</title></circle>
+<circle cx="150.66666666666669" cy="194.83460184952315" r="3.8" fill="#3f56b3"><title>theory zero (1, 0)</title></circle>
+<circle cx="217.33333333333334" cy="194.83460184952315" r="3.8" fill="#3f56b3"><title>theory zero (2, 0)</title></circle>
+<circle cx="284.0" cy="194.83460184952315" r="3.8" fill="#3f56b3"><title>theory zero (3, 0)</title></circle>
+<circle cx="350.6666666666667" cy="194.83460184952315" r="3.8" fill="#3f56b3"><title>theory zero (4, 0)</title></circle>
+<circle cx="417.3333333333333" cy="194.83460184952315" r="3.8" fill="#3f56b3"><title>theory zero (5, 0)</title></circle>
+<circle cx="484.0" cy="194.83460184952315" r="3.8" fill="#3f56b3"><title>theory zero (6, 0)</title></circle>
+<circle cx="550.6666666666667" cy="194.83460184952315" r="3.8" fill="#3f56b3"><title>theory zero (7, 0)</title></circle>
+<circle cx="617.3333333333334" cy="194.83460184952315" r="3.8" fill="#3f56b3"><title>theory zero (8, 0)</title></circle>
+<circle cx="684.0" cy="194.83460184952315" r="3.8" fill="#3f56b3"><title>theory zero (9, 0)</title></circle>
+<circle cx="722" cy="172" r="5" fill="#3f56b3"/><text x="737" y="176" font-size="13">theory zero</text>
+</g></svg>

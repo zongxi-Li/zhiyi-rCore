@@ -1,0 +1,3 @@
+P11_BEGIN experiment=E4 seed=20271628 mask=123 features=dep-boost,path-cow,domain-fair,slice-handoff,watch-index,collab-metrics pages=8 n=0 mode=none duration=0
+P11_VERIFY experiment=E4 seed=20271628 live=0 status=ok ops=10320 limit_errno=-28
+P11_END experiment=E4 seed=20271628 exit=0 domain_release=0 domains=1

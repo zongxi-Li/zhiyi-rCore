@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 454" width="920" height="454">
+<rect width="100%" height="100%" fill="#fbfcfd"/><g font-family="Arial,sans-serif" fill="#203342">
+<text x="30" y="42" font-size="22" font-weight="bold">E6 object/watermark trend every 50 query cycles</text>
+<text x="84" y="76" font-size="13">count / frames</text>
+<path d="M84 380.0h600" stroke="#dce5ec"/><text x="72" y="384.0" text-anchor="end" font-size="12">0</text>
+<path d="M84 324.0h600" stroke="#dce5ec"/><text x="72" y="328.0" text-anchor="end" font-size="12">0.2</text>
+<path d="M84 268.0h600" stroke="#dce5ec"/><text x="72" y="272.0" text-anchor="end" font-size="12">0.4</text>
+<path d="M84 212.0h600" stroke="#dce5ec"/><text x="72" y="216.0" text-anchor="end" font-size="12">0.6</text>
+<path d="M84 156.0h600" stroke="#dce5ec"/><text x="72" y="160.0" text-anchor="end" font-size="12">0.8</text>
+<path d="M84 100.0h600" stroke="#dce5ec"/><text x="72" y="104.0" text-anchor="end" font-size="12">1</text>
+<text x="84.0" y="408" text-anchor="middle" font-size="13">0</text>
+<text x="174.0" y="408" text-anchor="middle" font-size="13">150</text>
+<text x="264.0" y="408" text-anchor="middle" font-size="13">300</text>
+<text x="354.0" y="408" text-anchor="middle" font-size="13">450</text>
+<text x="444.0" y="408" text-anchor="middle" font-size="13">600</text>
+<text x="534.0" y="408" text-anchor="middle" font-size="13">750</text>
+<text x="624.0" y="408" text-anchor="middle" font-size="13">900</text>
+<text x="684.0" y="408" text-anchor="middle" font-size="13">1000</text>
+<polyline points="84.00,380.00 114.00,380.00 144.00,380.00 174.00,380.00 204.00,380.00 234.00,380.00 264.00,380.00 294.00,380.00 324.00,380.00 354.00,380.00 384.00,380.00 414.00,380.00 444.00,380.00 474.00,380.00 504.00,380.00 534.00,380.00 564.00,380.00 594.00,380.00 624.00,380.00 654.00,380.00 684.00,380.00" stroke-width="2.4" stroke="#086f70" fill="none" />
+<circle cx="84.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (0, 0)</title></circle>
+<circle cx="114.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (50, 0)</title></circle>
+<circle cx="144.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (100, 0)</title></circle>
+<circle cx="174.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (150, 0)</title></circle>
+<circle cx="204.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (200, 0)</title></circle>
+<circle cx="234.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (250, 0)</title></circle>
+<circle cx="264.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (300, 0)</title></circle>
+<circle cx="294.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (350, 0)</title></circle>
+<circle cx="324.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (400, 0)</title></circle>
+<circle cx="354.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (450, 0)</title></circle>
+<circle cx="384.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (500, 0)</title></circle>
+<circle cx="414.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (550, 0)</title></circle>
+<circle cx="444.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (600, 0)</title></circle>
+<circle cx="474.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (650, 0)</title></circle>
+<circle cx="504.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (700, 0)</title></circle>
+<circle cx="534.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (750, 0)</title></circle>
+<circle cx="564.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (800, 0)</title></circle>
+<circle cx="594.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (850, 0)</title></circle>
+<circle cx="624.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (900, 0)</title></circle>
+<circle cx="654.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (950, 0)</title></circle>
+<circle cx="684.0" cy="380.0" r="3.8" fill="#086f70"><title>live_subs (1000, 0)</title></circle>
+<circle cx="722" cy="112" r="5" fill="#086f70"/><text x="737" y="116" font-size="13">live_subs</text>
+<polyline points="84.00,380.00 114.00,380.00 144.00,380.00 174.00,380.00 204.00,380.00 234.00,380.00 264.00,380.00 294.00,380.00 324.00,380.00 354.00,380.00 384.00,380.00 414.00,380.00 444.00,380.00 474.00,380.00 504.00,380.00 534.00,380.00 564.00,380.00 594.00,380.00 624.00,380.00 654.00,380.00 684.00,380.00" stroke-width="2.4" stroke="#bb4d24" fill="none" />
+<circle cx="84.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (0, 0)</title></circle>
+<circle cx="114.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (50, 0)</title></circle>
+<circle cx="144.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (100, 0)</title></circle>
+<circle cx="174.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (150, 0)</title></circle>
+<circle cx="204.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (200, 0)</title></circle>
+<circle cx="234.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (250, 0)</title></circle>
+<circle cx="264.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (300, 0)</title></circle>
+<circle cx="294.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (350, 0)</title></circle>
+<circle cx="324.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (400, 0)</title></circle>
+<circle cx="354.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (450, 0)</title></circle>
+<circle cx="384.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (500, 0)</title></circle>
+<circle cx="414.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (550, 0)</title></circle>
+<circle cx="444.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (600, 0)</title></circle>
+<circle cx="474.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (650, 0)</title></circle>
+<circle cx="504.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (700, 0)</title></circle>
+<circle cx="534.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (750, 0)</title></circle>
+<circle cx="564.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (800, 0)</title></circle>
+<circle cx="594.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (850, 0)</title></circle>
+<circle cx="624.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (900, 0)</title></circle>
+<circle cx="654.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (950, 0)</title></circle>
+<circle cx="684.0" cy="380.0" r="3.8" fill="#bb4d24"><title>live_plans (1000, 0)</title></circle>
+<circle cx="722" cy="142" r="5" fill="#bb4d24"/><text x="737" y="146" font-size="13">live_plans</text>
+<polyline points="84.00,380.00 114.00,380.00 144.00,380.00 174.00,380.00 204.00,380.00 234.00,380.00 264.00,380.00 294.00,380.00 324.00,380.00 354.00,380.00 384.00,380.00 414.00,380.00 444.00,380.00 474.00,380.00 504.00,380.00 534.00,380.00 564.00,380.00 594.00,380.00 624.00,380.00 654.00,380.00 684.00,380.00" stroke-width="2.4" stroke="#3f56b3" fill="none" />
+<circle cx="84.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (0, 0)</title></circle>
+<circle cx="114.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (50, 0)</title></circle>
+<circle cx="144.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (100, 0)</title></circle>
+<circle cx="174.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (150, 0)</title></circle>
+<circle cx="204.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (200, 0)</title></circle>
+<circle cx="234.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (250, 0)</title></circle>
+<circle cx="264.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (300, 0)</title></circle>
+<circle cx="294.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (350, 0)</title></circle>
+<circle cx="324.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (400, 0)</title></circle>
+<circle cx="354.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (450, 0)</title></circle>
+<circle cx="384.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (500, 0)</title></circle>
+<circle cx="414.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (550, 0)</title></circle>
+<circle cx="444.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (600, 0)</title></circle>
+<circle cx="474.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (650, 0)</title></circle>
+<circle cx="504.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (700, 0)</title></circle>
+<circle cx="534.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (750, 0)</title></circle>
+<circle cx="564.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (800, 0)</title></circle>
+<circle cx="594.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (850, 0)</title></circle>
+<circle cx="624.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (900, 0)</title></circle>
+<circle cx="654.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (950, 0)</title></circle>
+<circle cx="684.0" cy="380.0" r="3.8" fill="#3f56b3"><title>snapshot_objects (1000, 0)</title></circle>
+<circle cx="722" cy="172" r="5" fill="#3f56b3"/><text x="737" y="176" font-size="13">snapshot_objects</text>
+<polyline points="84.00,380.00 114.00,380.00 144.00,380.00 174.00,380.00 204.00,380.00 234.00,380.00 264.00,380.00 294.00,380.00 324.00,380.00 354.00,380.00 384.00,380.00 414.00,380.00 444.00,380.00 474.00,380.00 504.00,380.00 534.00,380.00 564.00,380.00 594.00,380.00 624.00,380.00 654.00,380.00 684.00,380.00" stroke-width="2.4" stroke="#8e4286" fill="none" />
+<circle cx="84.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (0, 0)</title></circle>
+<circle cx="114.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (50, 0)</title></circle>
+<circle cx="144.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (100, 0)</title></circle>
+<circle cx="174.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (150, 0)</title></circle>
+<circle cx="204.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (200, 0)</title></circle>
+<circle cx="234.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (250, 0)</title></circle>
+<circle cx="264.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (300, 0)</title></circle>
+<circle cx="294.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (350, 0)</title></circle>
+<circle cx="324.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (400, 0)</title></circle>
+<circle cx="354.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (450, 0)</title></circle>
+<circle cx="384.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (500, 0)</title></circle>
+<circle cx="414.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (550, 0)</title></circle>
+<circle cx="444.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (600, 0)</title></circle>
+<circle cx="474.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (650, 0)</title></circle>
+<circle cx="504.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (700, 0)</title></circle>
+<circle cx="534.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (750, 0)</title></circle>
+<circle cx="564.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (800, 0)</title></circle>
+<circle cx="594.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (850, 0)</title></circle>
+<circle cx="624.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (900, 0)</title></circle>
+<circle cx="654.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (950, 0)</title></circle>
+<circle cx="684.0" cy="380.0" r="3.8" fill="#8e4286"><title>heartbeats (1000, 0)</title></circle>
+<circle cx="722" cy="202" r="5" fill="#8e4286"/><text x="737" y="206" font-size="13">heartbeats</text>
+<polyline points="84.00,380.00 114.00,380.00 144.00,380.00 174.00,380.00 204.00,380.00 234.00,380.00 264.00,380.00 294.00,380.00 324.00,380.00 354.00,380.00 384.00,380.00 414.00,380.00 444.00,380.00 474.00,380.00 504.00,380.00 534.00,380.00 564.00,380.00 594.00,380.00 624.00,380.00 654.00,380.00 684.00,380.00" stroke-width="2.4" stroke="#607d32" fill="none" />
+<circle cx="84.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (0, 0)</title></circle>
+<circle cx="114.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (50, 0)</title></circle>
+<circle cx="144.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (100, 0)</title></circle>
+<circle cx="174.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (150, 0)</title></circle>
+<circle cx="204.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (200, 0)</title></circle>
+<circle cx="234.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (250, 0)</title></circle>
+<circle cx="264.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (300, 0)</title></circle>
+<circle cx="294.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (350, 0)</title></circle>
+<circle cx="324.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (400, 0)</title></circle>
+<circle cx="354.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (450, 0)</title></circle>
+<circle cx="384.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (500, 0)</title></circle>
+<circle cx="414.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (550, 0)</title></circle>
+<circle cx="444.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (600, 0)</title></circle>
+<circle cx="474.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (650, 0)</title></circle>
+<circle cx="504.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (700, 0)</title></circle>
+<circle cx="534.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (750, 0)</title></circle>
+<circle cx="564.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (800, 0)</title></circle>
+<circle cx="594.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (850, 0)</title></circle>
+<circle cx="624.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (900, 0)</title></circle>
+<circle cx="654.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (950, 0)</title></circle>
+<circle cx="684.0" cy="380.0" r="3.8" fill="#607d32"><title>free frames (change) (1000, 0)</title></circle>
+<circle cx="722" cy="232" r="5" fill="#607d32"/><text x="737" y="236" font-size="13">free frames (change)</text>
+</g></svg>

@@ -1,0 +1,9 @@
+experiment,variant,fanout_case,blocks,median_ms,median_hits_per_write
+E4,indexed,diff-16,10,27.55325,0.0
+E4,indexed,same-1,10,12.218525,0.0
+E4,indexed,same-16,10,27.129424999999998,0.0
+E4,indexed,same-8,10,21.934825,0.0
+E4,live,diff-16,10,24.258725,0.0
+E4,live,same-1,10,15.040425,0.0
+E4,live,same-16,10,25.576425,0.0
+E4,live,same-8,10,21.558799999999998,0.0
