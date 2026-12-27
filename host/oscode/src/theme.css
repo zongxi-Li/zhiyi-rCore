@@ -122,3 +122,14 @@ h1, h2 { margin: 0; }
   .hero-logo { width: 39px; height: 39px; }
   .chat-home p { margin: 7px 0 10px; }
 }
+
+.tools-pane { container-type: inline-size; }
+.trace-link + .trace-link { margin-left: 6px; }
+@container (max-width: 440px) {
+  .tools-header .section-identity { display: none; }
+  .tools-header nav { width: 100%; justify-content: space-between; }
+  .tools-header nav button { padding-inline: 4px; }
+}
+@container (max-width: 325px) {
+  .tools-header nav button > :first-child { display: none; }
+}

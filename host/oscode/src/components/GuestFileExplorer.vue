@@ -280,6 +280,8 @@ function openReport(path: string, fileId: number): void {
   openFile({ key: `agent/${fileId}`, path, fileId })
 }
 
+defineExpose({ openReport })
+
 function closeTab(key: string): void {
   const index = tabs.value.findIndex(tab => tab.key === key)
   if (index < 0) return
