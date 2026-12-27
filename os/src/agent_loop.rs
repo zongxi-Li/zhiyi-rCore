@@ -519,7 +519,46 @@ pub static TOOLS: &[Tool] = &[
         SELF_ONLY,
         grant,
     ),
+    // Select an already authorized message in our own inbox. Unlike WAIT_REPLY
+    // this does not install a cross-domain scheduler dependency.
+    tool(
+        RECEIVE_FROM,
+        "receive_from",
+        &[
+            arg("pid", ARG_U64, 8),
+            arg("instance", ARG_U64, 8),
+            arg("type", ARG_U64, 8),
+        ],
+        RESULT_RECORD,
+        MESSAGE_HEADER + MESSAGE_PAYLOAD_MAX,
+        SELF_ONLY,
+        receive_from,
+    ),
 ];
+
+fn receive_from(
+    caller: &Arc<ProcessControlBlock>,
+    _: u64,
+    args: &Args<'_>,
+    out: &mut Vec<u8>,
+) -> Outcome {
+    let mut inner = caller.inner_exclusive_access();
+    let runtime = inner.agent_loop.as_mut().ok_or(EACCES)?;
+    let index = runtime.inbox.iter().position(|msg| {
+        msg.fields[1] == args.number(0)
+            && msg.fields[7] == args.number(1)
+            && msg.fields[4] == args.number(2)
+    }).ok_or(-11isize)?;
+    let msg = runtime.inbox.remove(index).ok_or(-11isize)?;
+    runtime.events.retain(|event| {
+        event.kind != MESSAGE_RECEIVED || event.value != msg.fields[0] || event.source == 0
+    });
+    for field in msg.fields {
+        put(out, field);
+    }
+    out.extend_from_slice(&msg.payload);
+    Ok(())
+}
 
 fn send(
     caller: &Arc<ProcessControlBlock>,

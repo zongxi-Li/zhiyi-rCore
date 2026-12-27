@@ -29,6 +29,7 @@ pub const LOOP_COMPLETE: usize = 2;
 pub const LOOP_FAIL: usize = 3;
 pub const SEND_MESSAGE: u32 = 21;
 pub const RECEIVE_MESSAGE: u32 = 22;
+pub const RECEIVE_FROM: u32 = 28;
 pub const IPC_GRANT: u32 = 23;
 pub const MESSAGE_HEADER: usize = 64;
 pub const MESSAGE_PAYLOAD_MAX: usize = 512;

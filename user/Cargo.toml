@@ -17,6 +17,8 @@ virtio-input-decoder = "0.1.4"
 
 [features]
 oscode = []
+# Disposable acceptance image only. Force the first summary attempt to exit.
+team-fault-test = []
 
 [profile.release]
 debug = true
