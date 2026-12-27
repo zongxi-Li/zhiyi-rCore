@@ -303,6 +303,9 @@ struct Bridge {
     cache: Cache,
     terminal: Option<GuestTerminal>,
     shell: Option<GuestTerminal>,
+    team: Option<methods::team::Team>,
+    patrol: Option<methods::patrol::Patrol>,
+    job: Option<methods::inference::Job>,
     watch: Option<FileWatch>,
     wire: Text<{ FRAME_MAX + 1 }>,
 }
@@ -316,9 +319,19 @@ impl Bridge {
             cache: Cache::new(),
             terminal: None,
             shell: None,
+            job: None,
+            team: None,
+            patrol: None,
             watch: None,
             wire: Text::new(),
         }
+    }
+
+    #[inline(never)]
+    fn sample(&mut self, id: &str, boot_id: &str) {
+        let mut body = Body::new();
+        let result = methods::lab(boot_id, &mut body, 0, None);
+        respond(&mut self.wire, id, result, body.as_str());
     }
 
     fn reject(&mut self, id: &str, error: Error) {
@@ -414,6 +427,11 @@ impl Bridge {
             self.reject(id, INVALID_PARAMS);
             return;
         }
+        // Volatile telemetry never evicts cached mutations or fills the boot history filter.
+        if matches!(request.method, Ok(Method::LabSample)) {
+            self.sample(id, boot_id);
+            return;
+        }
         let index = match self.cache.lookup(request) {
             Ok(Hit::Id(index)) => index,
             Ok(Hit::Key(source)) => {
@@ -432,7 +450,7 @@ impl Bridge {
                     .method
                     .as_ref()
                     .map_err(|&error| error)
-                    .and_then(|method| method.invoke(boot_id, &mut entry.body, &mut self.terminal, &mut self.shell, &mut self.watch));
+                    .and_then(|method| method.invoke(boot_id, &mut entry.body, &mut self.terminal, &mut self.shell, &mut self.watch, &mut self.job, &mut self.team, &mut self.patrol));
                 index
             }
             Err(error) => {
@@ -552,10 +570,17 @@ fn main(_argc: usize, args: &[&str]) -> i32 {
                 if let Some(shell) = bridge.shell.as_mut() {
                     shell.observe_exit(pid as usize, code);
                 }
+                if let Some(patrol) = bridge.patrol.as_mut() { patrol.observe_exit(pid as usize); }
+                if let Some(team) = bridge.team.as_mut() { team.observe_exit(pid as usize, code); }
+                if let Some(job) = bridge.job.as_mut() {
+                    job.observe_exit(pid as usize, code);
+                }
                 if let Some(watch) = bridge.watch.as_mut() {
                     watch.observe_exit(pid as usize, code);
                 }
             }
+            if let Some(patrol) = bridge.patrol.as_mut() { patrol.tick(); }
+            if let Some(team) = bridge.team.as_mut() { team.tick(); }
         }
     }
     0

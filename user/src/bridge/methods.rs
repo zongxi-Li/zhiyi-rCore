@@ -10,7 +10,8 @@ use user_lib::{
 };
 use user_lib::{OpenFlags, agent_runtime_abi as abi, close, guest_root_list, open, read, tool};
 
-pub type Body = Text<1024>;
+// Three role records, recovery evidence and four bounded AgentFS names.
+pub type Body = Text<1536>;
 const ENCODING: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 #[derive(Clone, Copy)]
@@ -51,8 +52,18 @@ pub const BUSY: Error = Error {
     ..Error::new("BRIDGE_BUSY", "Bridge response capacity exhausted")
 };
 
+#[path = "inference.rs"]
+pub mod inference;
+#[path = "team.rs"]
+pub mod team;
+#[path = "patrol.rs"]
+pub mod patrol;
+
 const FEATURES: &str = concat!(
-    "[\"system.hello\",\"system.ping\",\"system.capabilities\",",
+    "[\"lab.sample\",\"lab.tune\",\"system.hello\",\"system.ping\",\"system.capabilities\",",
+    "\"patrol.start\",\"patrol.poll\",\"patrol.cancel\",",
+    "\"team.start\",\"team.poll\",\"team.reply\",\"team.cancel\",",
+    "\"inference.start\",\"inference.poll\",\"inference.reply\",\"inference.cancel\",",
     "\"agent.create\",\"agent.info\",\"domain.info\",\"domain.release\",\"capability.call\",",
     "\"agent.bind\",\"tool.list\",\"tool.call\",\"context.query\",\"file.query\",\"file.read\",",
     "\"file.write\",\"agent.message\",\"agent.loop.info\",",
@@ -344,6 +355,8 @@ const ABI: &str = r#"{"agent":1,"domain":1,"capability":1,"runtime":1}"#;
 #[derive(Clone, Copy)]
 pub enum Method<'a> {
     Hello,
+    LabSample,
+    LabTune { boot: Text<17>, domain: u64, generation: u64, weight: u64, heartbeat: Option<u64> },
     Ping,
     Capabilities,
     AgentCreate {
@@ -372,6 +385,8 @@ pub enum Method<'a> {
     FileList(usize),
     FileRead(Text<128>, usize, usize),
     Programs,
+    Team(&'a str, Args<'a>),
+    Inference(&'a str, Args<'a>),
     WatchStart(u64),
     WatchStatus,
     WatchCancel(u64),
@@ -426,6 +441,24 @@ impl<'a> Method<'a> {
                     "system.ping" => Self::Ping,
                     _ => Self::Capabilities,
                 })
+            }
+            "lab.sample" => {
+                args.only(&[])?;
+                Ok(Self::LabSample)
+            }
+            "lab.tune" => {
+                args.only(&["boot_id", "domain_id", "generation", "weight", "heartbeat_ms"])?;
+                let boot = json.text(args.field("boot_id")?, 16).ok_or(INVALID_PARAMS)?;
+                let (weight, heartbeat) = if json.field(params,"weight").is_some() {
+                    let w = args.positive("weight")?;
+                    if w > 16 || json.field(params,"heartbeat_ms").is_some() { return Err(INVALID_PARAMS); }
+                    (w, None)
+                } else {
+                    let ms = args.number("heartbeat_ms")?;
+                    if ms != 0 && !(10..=60000).contains(&ms) { return Err(INVALID_PARAMS); }
+                    (0, Some(ms))
+                };
+                Ok(Self::LabTune {boot,domain:args.positive("domain_id")?,generation:args.positive("generation")?,weight,heartbeat})
             }
             "agent.create" => {
                 args.only(&["path", "agent_type", "context_pages"])?;
@@ -598,6 +631,17 @@ impl<'a> Method<'a> {
                     lease_ms,
                 })
             }
+            "patrol.start" => Ok(Self::Team("patrol.start", args)),
+            "patrol.poll" => Ok(Self::Team("patrol.poll", args)),
+            "patrol.cancel" => Ok(Self::Team("patrol.cancel", args)),
+            "team.start" => Ok(Self::Team("team.start", args)),
+            "team.poll" => Ok(Self::Team("team.poll", args)),
+            "team.reply" => Ok(Self::Team("team.reply", args)),
+            "team.cancel" => Ok(Self::Team("team.cancel", args)),
+            "inference.start" => Ok(Self::Inference("inference.start", args)),
+            "inference.poll" => Ok(Self::Inference("inference.poll", args)),
+            "inference.reply" => Ok(Self::Inference("inference.reply", args)),
+            "inference.cancel" => Ok(Self::Inference("inference.cancel", args)),
             "watch.start" => {
                 args.only(&["file_id"])?;
                 Ok(Self::WatchStart(args.positive("file_id")?))
@@ -674,8 +718,11 @@ impl<'a> Method<'a> {
     pub fn needs_binding(&self) -> bool {
         matches!(
             self,
-            Self::Runtime { .. }
+            Self::LabSample | Self::LabTune { .. }
+                | Self::Runtime { .. }
                 | Self::WatchStart(_)
+                | Self::Team(..)
+                | Self::Inference(..)
                 | Self::WatchStatus
                 | Self::WatchCancel(_)
                 | Self::TerminalOpen
@@ -699,7 +746,10 @@ impl<'a> Method<'a> {
     pub fn modifies(&self) -> bool {
         matches!(
             self,
-            Self::AgentCreate { .. }
+            Self::Team("patrol.start" | "patrol.cancel" | "team.start" | "team.reply" | "team.cancel", _)
+                | Self::Inference("inference.start" | "inference.reply" | "inference.cancel", _)
+                | Self::LabTune { .. }
+                | Self::AgentCreate { .. }
                 | Self::WatchStart(_)
                 | Self::WatchCancel(_)
                 | Self::TerminalOpen
@@ -725,7 +775,7 @@ impl<'a> Method<'a> {
     }
 
     #[inline(never)]
-    pub fn invoke(self, boot_id: &str, body: &mut Body, terminal: &mut Option<GuestTerminal>, shell: &mut Option<GuestTerminal>, watch: &mut Option<FileWatch>) -> Result<(), Error> {
+    pub fn invoke(self, boot_id: &str, body: &mut Body, terminal: &mut Option<GuestTerminal>, shell: &mut Option<GuestTerminal>, watch: &mut Option<FileWatch>, job: &mut Option<inference::Job>, team: &mut Option<team::Team>, patrol: &mut Option<patrol::Patrol>) -> Result<(), Error> {
         let written = match self {
             Self::Hello => (|| {
                 body.write_str(r#"{"protocol":"aob.rpc.v1","guest_os":"zhiyi-rCore","boot_id":"#)?;
@@ -736,6 +786,14 @@ impl<'a> Method<'a> {
                     getpid()
                 )
             })(),
+            Self::LabSample => return lab(boot_id, body, 0, None),
+            Self::LabTune { boot,domain,generation,weight,heartbeat } => {
+                let [_,d,g] = identity()?;
+                if boot.as_str() != boot_id || (domain,generation) != (d,g) {
+                    return Err(Error::new("LAB_STALE", "Refresh the Guest sample before tuning"));
+                }
+                return lab(boot_id, body, weight, heartbeat);
+            }
             Self::Ping => write!(body, r#"{{"pong":true,"uptime_ms":{}}}"#, get_time()),
             Self::Capabilities => write!(body, r#"{{"abi":{ABI},"features":{FEATURES}}}"#),
             Self::AgentCreate {
@@ -796,6 +854,9 @@ impl<'a> Method<'a> {
                 return invoke_file_read(path, offset, limit, body);
             }
             Self::Programs => return list_programs(body),
+            Self::Team(op, args) if op.starts_with("patrol.") => return patrol::Patrol::invoke(patrol, args, op, boot_id, body),
+            Self::Team(op, args) => return team::Team::invoke(team, patrol, args, op, boot_id, body),
+            Self::Inference(op, args) => return inference::Job::invoke(job, args, op, boot_id, body),
             Self::WatchStart(file_id) => {
                 FileWatch::start(watch, file_id)?;
                 return FileWatch::status(watch, body);
@@ -869,7 +930,7 @@ impl<'a> Method<'a> {
             }
             Self::LoopInfo(target) => {
                 check_identity(target)?;
-                return Self::AgentInfo(0).invoke(boot_id, body, terminal, shell, watch);
+                return Self::AgentInfo(0).invoke(boot_id, body, terminal, shell, watch, job, team, patrol);
             }
         };
         written.map_err(|_| BUSY)
@@ -1384,6 +1445,10 @@ fn search_files(after: u64, args: &Args<'_>, body: &mut Body) -> Result<(), Erro
         ],
         &mut output,
     )?;
+    render_search(reply, body)
+}
+
+fn render_search(reply: tool::Reply<'_>, body: &mut impl Write) -> Result<(), Error> {
     let next = number(reply.data, 0)?;
     let count = number(reply.data, 8)?;
     write!(
@@ -1687,4 +1752,26 @@ fn monitor_trace(
     write!(body, r#","version":{version},"timestamp_ms":{timestamp_ms},"tool_id":{tool_id},"errno":{errno}"#)
         .map_err(|_| BUSY)?;
     body.write_str("}}}").map_err(|_| BUSY)
+}
+
+#[inline(never)]
+pub fn lab(boot_id: &str, body: &mut Body, weight: u64, heartbeat: Option<u64>) -> Result<(),Error> {
+    use user_lib::{agent_loop, collab};
+    let mut domain = AgentDomainInfo::default();
+    checked(sys_agent_domain_info(0, &mut domain))?;
+    let [frames, shared, queries, plans, snapshots, grants, wakeups, wait_ms] =
+        collab::lab_sample(domain.domain_id, domain.generation, weight).map_err(Error::kernel)?;
+    if let Some(ms) = heartbeat {
+        if ms == 0 { agent_loop::heartbeat_stop() } else { agent_loop::heartbeat_set(ms as usize) }
+            .map_err(Error::kernel)?;
+    }
+    let [ticks, dispatches, current, handoffs, hz, fair] = collab::cpu(0,0,0).map_err(Error::kernel)?;
+    let mut info = AgentInfo::default();
+    checked(sys_agent_info(0,&mut info))?;
+    write!(body,r#"{{"boot_id":"{boot_id}","uptime_ms":{},"pid":{},"domain_id":{},"generation":{},"members":{},"#,
+        get_time(),getpid(),domain.domain_id,domain.generation,domain.member_count).map_err(|_|BUSY)?;
+    write!(body,r#""ticks":{ticks},"dispatches":{dispatches},"weight":{current},"handoffs":{handoffs},"hz":{hz},"fair":{fair},"#).map_err(|_|BUSY)?;
+    write!(body,r#""frames":{frames},"shared":{shared},"queries":{queries},"plans":{plans},"snapshots":{snapshots},"grants":{grants},"wakeups":{wakeups},"wait_ms":{wait_ms},"#).map_err(|_|BUSY)?;
+    write!(body,r#""heartbeat_ms":{},"pages":{},"nodes":{},"version":{}}}"#,
+        info.heartbeat_interval_ms,info.context_pages,info.context_count,info.context_version).map_err(|_|BUSY)
 }
