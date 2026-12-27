@@ -1,168 +1,151 @@
-<p align="center">
-  <img src="docs/assets/wreath-logo.webp" width="192" alt="知弈花环标志">
-</p>
+<p align="center"><img src="docs/assets/wreath-logo.webp" width="108" alt="知弈"></p>
 
-<h1 align="center">知弈 rCore</h1>
+# 知弈 rCore
 
-<p align="center">
-  <strong>面向 Agent 的 RISC-V 教学操作系统扩展</strong><br>
-  Agent 在 QEMU Guest 内运行，通过结构化接口使用内核管理的进程、文件、上下文与事件。
-</p>
+**在 RISC-V 操作系统里，让一条文件告警触发一支临时智能体团队。**
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Kernel-rCore-6658dc?style=for-the-badge" alt="Kernel rCore">
-  <img src="https://img.shields.io/badge/Platform-RISC--V%2064-1565c0?style=for-the-badge" alt="Platform RISC-V 64">
-  <a href="#验收与实验"><img src="https://img.shields.io/badge/Verification-QEMU-168354?style=for-the-badge" alt="Verification QEMU"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-0078ae?style=for-the-badge" alt="License GNU GPL v3"></a>
-</p>
+知弈基于 rCore-Tutorial-v3。大模型运行在宿主机，通过 Bridge 为 Guest 中的角色提供决策。rCore 将角色落实为可调度的进程，为每个角色创建独立的 AgentDomain，控制文件访问和消息传递，并在任务结束后回收资源。
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Rust-stable-994b30?style=flat-square&amp;logo=rust" alt="Rust stable">
-  <img src="https://img.shields.io/badge/QEMU-7%2B-bf590e?style=flat-square" alt="QEMU 7+">
-  <a href="#接入知弈"><img src="https://img.shields.io/badge/Bridge-AOB%20RPC%20v1-176d86?style=flat-square" alt="Bridge AOB RPC v1"></a>
-  <a href="#内核机制"><img src="https://img.shields.io/badge/Access-Capability-8445a8?style=flat-square" alt="Access via Capability"></a>
-</p>
+[系统架构](#系统架构) · [运行演示](#运行演示) · [实验结果](#实验结果) · [开发文档](#开发文档)
 
-<p align="center">
-  <a href="#快速开始">快速开始</a> ·
-  <a href="#内核机制">内核机制</a> ·
-  <a href="#系统架构">系统架构</a> ·
-  <a href="#接入知弈">接入知弈</a> ·
-  <a href="#验收与实验">验收与实验</a> ·
-  <a href="#文档">文档</a>
-</p>
+## 一句话演示
 
-知弈 rCore 基于 rCore-Tutorial-v3，在 RISC-V 64 位 Guest 中为 Agent 增加进程身份、结构化工具调用、受配额约束的记忆路径、按属性查找文件以及事件驱动的等待。Guest 用户程序负责选择工具和制定任务策略，内核负责权限、配额、调度和操作记录。项目对应教学操作系统赛题中的 Agent-OS 内核扩展，提供可离线运行的 Guest 程序和可复现的性能对照。
+在 OScode 中发送以下指令，确认一次审批。
 
-## 快速开始
+> /team-watch-demo 演示 scheduler 告警巡检并保存报告
 
-需要 Linux 或 WSL2、Rustup、GNU Make 和 `qemu-system-riscv64` 7.0 或更新版本。Python 3 用于自动验收和开发时热重载。仓库的 `rust-toolchain.toml` 声明 Rust stable、RV64 编译目标和所需组件，Makefile 会按需准备工具链组件和 `cargo-binutils`。
+宿主程序在临时 Guest 内新建样本并依次写入状态。监听进程等待内核文件事件，Guest 根据实际读到的版本决定是否允许组队。工作台可以分别打开两次任务的报告。
 
-~~~sh
-git clone https://github.com/zongxi-Li/zhiyi-rCore.git
-cd zhiyi-rCore
-make -C os run QEMU_FORWARD=
-~~~
+| 文件版本 | 观察到的状态 | 发生了什么 |
+| --- | --- | --- |
+| v2 → v3 | 正常 → 正常 | 监听进程等待，无团队运行 |
+| v4 | 首次告警 | 检索和复核进程交换文件引用，随后汇总、写入并回读报告 |
+| v5 | 重复告警 | 第一支团队已释放，监听仍在，不重复写报告 |
+| v6 → v7 | 恢复 → 再次告警 | 创建新团队，生成第二份报告，回收监听进程 |
 
-看到 `Rust user shell` 和 `>>` 后，在 **Guest Shell** 中输入程序名。以下演示可以独立运行，无需模型账号或 API 密钥。
+![OScode 协作页显示两轮团队、进程实例、IPC 回执与资源释放状态](host/oscode/output/playwright/patrol-2.png)
 
-| Guest 命令 | 观察什么 |
-| --- | --- |
-| `agent_demo incident` | 故障订阅、共享分支、指定回复、依赖环拒绝与溢出恢复。核对 `COLLAB_VERIFY` 和域释放状态。 |
-| `agent_fair` | 两个不同规模的 AgentDomain 和普通进程组竞争 CPU，运行中调整权重。 |
-| `agent_demo snapshot` | 历史 Path 分支、跨域只读视图、租约失效与主动撤销。 |
-| `agent_demo scale` | 1–64 个观察者、最多 16 个同条件订阅及退出清理。 |
-| `agent_demo knowledge` | Explorer 通过属性和内容关键词查找文件，Worker 读取并处理内容，Auditor 回读报告，Coordinator 汇总结果。 |
-| `agent_demo loop` | Monitor 等待指定文件的变更并接收心跳。关注 `LOOP_IDLE_COMPARE`、`LOOP_TRACE file_changed` 与 `LOOP_TRACE heartbeat`。 |
-| `agent_demo lease` | 跨 Domain Worker 通过限时只读授权读取文件。比较有效读取、写入拒绝和到期拒绝。 |
-
-每个演示正常结束时，检查 `exit=0 domain_release=0`。日常开发可以使用 `make -C os watch` 自动构建和重启。`run` 会重新打包文件系统，`watch` 使用临时磁盘，需要复用同一份磁盘时使用 `make -C os run-existing`。
-
-## 独立 OScode 工作台
-
-本仓库提供共用的 Web 和 Electron 界面。Windows 便携包启动本地宿主服务与独立的 rCore Guest，提供 Guest 终端、文件预览、巡检和内核轨迹。配置模型后可在对话中调用 Guest 工具。[OScode 运行与构建](host/oscode/README.md)
-
-## 内核机制
-
-| 机制 | rCore 内核承担的职责 |
-| --- | --- |
-| **Agent 进程与 AgentDomain** | 管理进程身份、实例、Domain 代次、Context 映射及终态回收。 |
-| **结构化工具调用** | 内核注册工具并校验请求参数，返回结构化结果、错误码和 Context Path 序号。 |
-| **Context Path 与 Working Context** | 内核维护受配额约束的审计路径、版本、回溯和 FIFO。Guest 用户态可直接读取路径映射，并在独立可写的 Working Context 中管理缓存。Path 可从历史快照分支，也可按租约授权跨域只读访问。 |
-| **受保护文件与 Capability** | 文件支持属性与有界内容摘要查询。租约和撤销由内核检查，授权绑定具体文件及 Agent 实例。 |
-| **Agent Loop 与 IPC** | 心跳、消息和指定文件变更可以唤醒阻塞中的 Agent。默认按域权重分配 CPU，同组内交替调度普通和优先队列。 |
-| **内核执行凭证** | 关联进程实例、Domain 代次、文件版本、工具记录和唤醒轨迹，支持按授权范围核查实际操作。 |
+[第一轮团队](host/oscode/output/playwright/patrol-1.png) · [查看报告内容](host/oscode/output/playwright/patrol-report.png) · [演示与异常处理](docs/bridge/P12_TEAM.md)
 
 ## 系统架构
 
 ```mermaid
 flowchart TB
-    HOST["Windows 宿主 · 知弈 OScode<br/>聊天、审批、模型交互与结果展示"]
-
-    subgraph VM["QEMU · RISC-V 64 Guest"]
-        subgraph USER["Guest 用户态"]
-            BRIDGE["AOB Bridge<br/>请求解析与结果回传"]
-            SHELL["Guest Shell<br/>命令执行"]
-            AGENT["Guest Agent<br/>任务策略与 Working Context"]
-            BRIDGE <-->|"Guest 管道"| SHELL
-        end
-
-        subgraph KERNEL["rCore 内核态"]
-            ABI["系统调用与结构化工具入口"]
-            PROC["进程与调度<br/>AgentDomain、IPC、事件等待与唤醒"]
-            DATA["文件与权限<br/>Easy-FS、属性索引、Capability"]
-            CTX["上下文与凭证<br/>Context Path、配额、操作记录"]
-            ABI --> PROC
-            ABI --> DATA
-            ABI --> CTX
-        end
-
-        BRIDGE <-->|"工具请求与回执"| ABI
-        SHELL -->|"进程与文件系统调用"| ABI
-        AGENT <-->|"工具结果与事件通知"| ABI
-    end
-
-    HOST <-->|"AOB RPC v1 · TCP 串口"| BRIDGE
-
-    classDef host fill:#e0eaff,stroke:#4667a6,color:#142943,stroke-width:2px
-    classDef guest fill:#dff3ec,stroke:#327e69,color:#123d33,stroke-width:1.5px
-    classDef api fill:#fff0d2,stroke:#a8681b,color:#4a2c06,stroke-width:2px
-    classDef kernel fill:#efe6fa,stroke:#76559c,color:#302046,stroke-width:1.5px
-    class HOST host
-    class BRIDGE,SHELL,AGENT guest
-    class ABI api
-    class PROC,DATA,CTX kernel
-    style VM fill:#f3f6fb,stroke:#77859a,color:#23354e
-    style USER fill:#edf8f3,stroke:#71a08e,color:#163e33
-    style KERNEL fill:#f7f1fb,stroke:#a78abf,color:#39264e
+  subgraph H["宿主机 · Host"]
+    UI["OScode Web / Electron<br/>任务 · 审批 · 执行轨迹"]
+    GW["Python 服务<br/>推理路由 · 参数校验"]
+    LLM["大模型服务<br/>目标选择 · 角色决策"]
+    UI <-->|HTTP / SSE| GW
+    GW <-->|Chat Completions| LLM
+  end
+  subgraph U["QEMU · RV64 Guest 用户态"]
+    B["OScode Bridge<br/>任务依赖 · 版本校验 · 生命周期"]
+    W["常驻监听进程<br/>告警与恢复"]
+    S["检索"]
+    A["复核"]
+    R["汇总"]
+    F["写入"]
+    W -->|版本与状态| B
+    B -->|启动| S
+    B -->|授予只读权限| A
+    S -->|跨域 IPC| A
+    A -->|复核回执| B
+    B -->|检查点| R
+    R -->|统计结果| B
+    B -->|新报告写权限| F
+  end
+  subgraph K["rCore 内核"]
+    E["Agent Loop<br/>事件订阅与唤醒"]
+    D["AgentDomain<br/>进程隔离与调度"]
+    C["Capability<br/>授权与租约"]
+    FS["AgentFS<br/>文件版本与快照"]
+    FS -->|FILE_CHANGED| E
+  end
+  GW <-->|AOB RPC v1 · TCP / UART| B
+  E -->|唤醒| W
+  B -->|创建与释放| D
+  B -->|签发授权| C
+  A -->|读取快照| FS
+  F -->|写入报告| FS
+  classDef host fill:#e3efff,stroke:#4176b4,color:#152f54
+  classDef guest fill:#ddf5ed,stroke:#22846e,color:#103e34
+  classDef kernel fill:#fff0da,stroke:#be7927,color:#583210
+  class UI,GW,LLM host
+  class W,B,S,A,R,F guest
+  class E,D,C,FS kernel
 ```
 
-知弈宿主侧的 ACG 负责语义规划和工作流编排，rCore 提供 Guest Agent 的操作系统机制。Guest Shell、文件读写和本仓库的演示程序都在 Guest 中执行。详细的信任边界、内存映射和内核接口见架构文档。[AgentOS 内核架构](docs/AGENT_OS_ARCHITECTURE.md)
+图中展示巡检报告的执行路径。角色及其依赖预先注册在 Guest 中，管理器从目标反推所需角色。检索与复核先启动，二者退出后才启动汇总，最后由写入进程生成文件。模型不能直接指定可执行程序、PID 或授权范围。
 
-## 接入知弈
-
-在 rCore 仓库根目录启动专用的 AOB Bridge 模式：
-
-~~~sh
-make -C os run OSCODE=1 QEMU_FORWARD=
-~~~
-
-Bridge 模式默认在 QEMU 所在环境监听 `127.0.0.1:4321`，监听开发模式 `make -C os watch OSCODE=1` 默认使用 `4322`。将知弈的 `RCORE_KERNEL_BRIDGE_ENABLED` 设为 `true`，并按实际可访问的地址设置 `RCORE_KERNEL_BRIDGE_HOST` 和 `RCORE_KERNEL_BRIDGE_PORT`。在知弈 OScode 选择 **rCore Guest**。若从另一环境访问，例如 Windows 到容器，请按集成文档配置本地端口映射。
-
-也可以在 QEMU 所在环境使用 `nc 127.0.0.1 4321`，按协议依次执行 `system.hello` 和 `agent.bind`。一个 Guest 启动周期绑定一个 AOB Session。重启后重新握手和绑定。模型 API 与密钥由宿主运行时管理。[知弈 AgentOS](https://github.com/zongxi-Li/zhiyi-AgentOS-2026) · [运行与集成](docs/AGENT_OS_INTEGRATION.md) · [AOB 协议与联调示例](docs/bridge/GUEST_BRIDGE_IMPLEMENTATION.md)
-
-## 验收与实验
-
-先运行结构化工具和 Context Path 定向回归。命令在宿主终端执行，脚本自动启动 QEMU 并保存日志。
-
-~~~sh
-python3 os/scripts/agent-phase1-verify.py --mode foundation --repeats 3
-python3 os/scripts/agent-phase1-verify.py --mode context --repeats 3
-~~~
-
-| 实验 | QEMU 实测结果 | 条件 |
-| --- | --- | --- |
-| 文件属性索引 | 内核全量扫描 **0.650 ms**，索引查询 **0.075 ms** | 1,024 个文件，命中 1 条，完整查询的中位数 |
-| Context Path 读取 | 按序号查询 **36.45 μs/节点**，直接读取稳定映射 **0.34 μs/节点** | 128 节点，计时期间路径无写入 |
-| 按文件唤醒 | 用户态集中分发 **2.48 次调度/报告**，内核按文件过滤 **1.08 次/报告** | 16 个巡检 Agent，每批 20 次额外写入 |
-| 文件 Capability | 同一进程持只读句柄读取的配对开销中位数 **+1.95 μs/次** | 同一文件、同一工具，每组各 1,024 次读取，共 12 对 |
-| 结构化 IPC | 等待队列管道 **1.00 次调度/消息、P95 4 ms**，Agent IPC **1.02 次/消息、P95 5 ms** | 16 个接收 Agent，同域、有间隔的点对点消息 |
-
-管理员综合演示的实验程序通过文件事件和心跳触发巡检，每轮完成系统查询、文件检索、报告写入及上一轮上下文回读。独立启动 3 次，共 18 轮全部通过。实验程序、原始日志、数据和边界随知弈仓库归档。[六项赛题验收与完整实验](https://github.com/zongxi-Li/zhiyi-AgentOS-2026/blob/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/README.md)
-
-当前主线的 Bridge 集成验收曾出现授权创建无应答、后续对账超时，以及监视恢复调度计数偶发波动。内核独立实验与宿主集成验收使用各自的测试入口。Loop 脚本已改为核对空闲对照、无关写入过滤和两类唤醒。[验收矩阵](docs/ACCEPTANCE_MATRIX_2026-12-06.md)
-
-## 文档
-
-| 主题 | 入口 |
+| 任务 | 按需创建的角色 |
 | --- | --- |
-| 架构与安全边界 | [内核架构](docs/AGENT_OS_ARCHITECTURE.md) · [安全模型](docs/AGENT_SECURITY_MODEL.md) |
-| 进程与上下文 | [AgentDomain](docs/AGENT_DOMAIN_PHASE2.md) · [Context 地址空间](docs/AGENT_CONTEXT_DESIGN.md) · [Context Path](docs/CONTEXT_PATH_DESIGN.md) |
-| 工具与文件 | [结构化工具 ABI](docs/KERNEL_TOOL_RUNTIME.md) · [Agent 文件系统](docs/AGENT_FILE_SYSTEM.md) · [Capability](docs/AGENT_CAPABILITY_P3.md) |
-| 多智能体协作 | [域调度、快照授权与规模实验](docs/AGENT_COLLABORATION_V2.md) · [第一阶段 ABI 与对照](docs/AGENT_COLLABORATION_RUNTIME.md) · [分阶段方案](docs/AGENT_COLLABORATION_PLAN.md) |
-| 事件与调度 | [Agent Loop、IPC 与优先级](docs/AGENT_LOOP_RUNTIME.md) |
-| 开发入口 | [内核源码](os/src/) · [用户态程序](user/src/bin/) · [共享 ABI](abi/) · [开发容器](Dockerfile) |
+| `/team 查找 scheduler 相关文件` | 检索 |
+| `/team 检查 scheduler 相关文件中的告警` | 检索、复核 |
+| `/team 检查 scheduler 相关文件并汇总告警数量` | 检索、复核、汇总 |
+| `/team-save 检查 scheduler 相关文件中的告警并保存报告` | 检索、复核、汇总、写入 |
 
-## 许可证与致谢
+**使用已有文件**时发送 `/team-watch alpha scheduler`，由其他程序更新 alpha。一次监听最长 120 秒，最多触发两次组队，仅判断不超过 72 字节的完整记录。并发写入可能合并为最新版本。当前每个 Guest 同时支持一个巡检监听和一支团队。
 
-本仓库使用 [GNU GPL v3](LICENSE)。项目基于 [rCore-Tutorial-v3](https://github.com/rcore-os/rCore-Tutorial-v3)，感谢 rCore 社区提供教学内核、章节代码和教程。[rCore-Tutorial 中文教程](https://rcore-os.github.io/rCore-Tutorial-Book-v3/)
+## 运行演示
+
+### 不接模型，直接体验内核
+
+在 Linux 或 WSL2 中准备 Rustup、GNU Make 和 QEMU 7+ 的 RISC-V 系统模拟器。在仓库根目录运行以下命令。
+
+```sh
+make -C os run QEMU_FORWARD=
+```
+
+出现 `Rust user shell` 后输入 `agent_demo incident`，观察文件订阅、上下文分支、指定回复和依赖环拒绝。检查 `COLLAB_VERIFY` 与 `exit=0 domain_release=0`。也可用 `agent_fair` 观察调度权重变化，或用 `agent_demo snapshot` 验证跨域只读视图和授权撤销。
+
+### 用宿主模型运行完整工作台
+
+以下为 Windows PowerShell 示例。准备 Docker Desktop、Node.js 24 和 uv。本地模型服务应在回环地址提供免密的 OpenAI 兼容接口，且只列出一个模型。将 8080 替换为实际端口。
+
+```powershell
+docker build -t rcore-dev:latest .
+docker build -t rcore-oscode-guest:patrol -f host/oscode/guest/Dockerfile .
+cd host/oscode
+npm ci
+uv venv --python 3.14
+uv pip install --require-hashes -r requirements.lock
+npm run build
+.\.venv\Scripts\python.exe host/main.py --team-demo 8080 --guest-image rcore-oscode-guest:patrol --browser
+```
+
+打开“协作”，选择“演示告警触发组队”。退出工作台后临时 Guest 内的文件会随之清除。其他模型配置和 Electron 启动方式见 [OScode 使用说明](host/oscode/README.md)。
+
+### 自动验收
+
+在上述 host/oscode 目录中执行。默认使用真实 QEMU 和模拟模型回复，验证时无需启动模型服务。
+
+```powershell
+.\.venv\Scripts\python.exe scripts/verify_p12.py --image rcore-oscode-guest:patrol
+.\.venv\Scripts\python.exe scripts/verify_team.py --image rcore-oscode-guest:patrol
+.\.venv\Scripts\python.exe scripts/verify_patrol.py
+```
+
+最后一条可加 `--local-model-port 8080` 接入真实模型，或加 `--check-expiry` 等待监听自行到期。
+
+## 实验结果
+
+P11 在单 hart RV64 QEMU 上使用 10 个配对启动块评估内核机制。下表记录固定负载的结果，未测量宿主模型的推理速度。
+
+| 实验 | 结果 |
+| --- | --- |
+| 指定回复等待链，8 跳、8 名干扰者 | 开启调度继承后，等待时间中位数从 140.08 ms 降至 79.16 ms |
+| Context Path 分支，父路径 8 页、4 分支各改 1 页 | 写时复制将占用从 40 帧降至 12 帧 |
+| 单读者持续查询 | 每次更新的完整查询从 1 次降至 0 次，尚未证实总时延收益 |
+| 完整巡检，三项机制同时开启 | 并行批次配对降幅 12.81%，串行复测为 3.92%，幅度受排程影响 |
+
+[实验报告与置信区间](docs/AGENT_P11_RESULTS.md) · [复现步骤](docs/experiments/p11/RUNBOOK.md) · [数据与图表](docs/experiments/p11/results/52841a889272/REPORT.md)
+
+## 开发文档
+
+- [内核架构](docs/AGENT_OS_ARCHITECTURE.md) · [安全模型](docs/AGENT_SECURITY_MODEL.md) · [AgentFS](docs/AGENT_FILE_SYSTEM.md)
+- [协作运行时](docs/AGENT_COLLABORATION_RUNTIME.md) · [事件循环](docs/AGENT_LOOP_RUNTIME.md) · [上下文路径](docs/AGENT_CONTEXT_DESIGN.md)
+- [Guest Bridge](docs/bridge/GUEST_BRIDGE_IMPLEMENTATION.md) · [宿主推理](docs/bridge/P12_INFERENCE.md) · [组队与生命周期](docs/bridge/P12_TEAM.md)
+
+## 许可与致谢
+
+本项目基于 [rCore-Tutorial-v3](https://github.com/rcore-os/rCore-Tutorial-v3)，使用 [GNU GPL v3](LICENSE)。感谢 rCore 社区提供教学内核和[中文教程](https://rcore-os.github.io/rCore-Tutorial-Book-v3/)。
