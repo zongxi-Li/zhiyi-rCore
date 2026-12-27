@@ -1,0 +1,73 @@
+[
+  {
+    "file": "experiments/plot_results.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_results.py",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/plot_baseline.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_baseline.py",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/plot_concurrency.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_concurrency.py",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/plot_event_filter.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_event_filter.py",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/plot_inspection.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_inspection.py",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/plot_contest.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_contest.py",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/plot_isolation_ipc.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_isolation_ipc.py",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/plot_strong_baselines.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_strong_baselines.py",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/run_contest_experiment.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/run_contest_experiment.py",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/instrument_contest.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/instrument_contest.py",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/lease.log",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/lease.log",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "experiments/extended-monitor.log",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/extended-monitor.log",
+    "timeout_seconds": 90
+  },
+  {
+    "file": "kbench.parquet",
+    "url": "https://hf-mirror.com/datasets/qyh-qyh-qyh/kbench/resolve/main/kbench.parquet",
+    "timeout_seconds": 120,
+    "max_bytes": 104857600
+  },
+  {
+    "file": "kbench-card.md",
+    "url": "https://hf-mirror.com/datasets/qyh-qyh-qyh/kbench/raw/main/README.md",
+    "timeout_seconds": 45
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "file": "kbench.parquet",
+    "url": "https://hf-mirror.com/datasets/qyh-qyh-qyh/kbench/resolve/main/kbench.parquet",
+    "timeout_seconds": 300,
+    "max_bytes": 209715200
+  }
+]

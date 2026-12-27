@@ -1,0 +1,12 @@
+[
+  {
+    "file": "kbench-metadata.json",
+    "url": "https://hf-mirror.com/api/datasets/qyh-qyh-qyh/kbench/tree/main?recursive=false&expand=false",
+    "timeout_seconds": 45
+  },
+  {
+    "file": "kbench-first-rows.json",
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=qyh-qyh-qyh%2Fkbench&config=default&split=train",
+    "timeout_seconds": 45
+  }
+]

@@ -1,0 +1,878 @@
+[
+  {
+    "file": "experiments/extended-monitor.log",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/extended-monitor.log",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:45:01.805430+00:00",
+    "exit_code": 0,
+    "sha256": "a3a3b5fce6cf265782266c15a22f575c3f7d9b1ac02042d4f2888d4343cebcf3",
+    "bytes": 1339376,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/instrument_contest.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/instrument_contest.py",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:45:00.171696+00:00",
+    "exit_code": 0,
+    "sha256": "7dcda16c5bab0b5c8314fabe83f28f245c11f749ee56503183976da41db9f8de",
+    "bytes": 9065,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/lease.log",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/lease.log",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:45:00.115762+00:00",
+    "exit_code": 0,
+    "sha256": "b9f49f94e25a5788b3bb3c761b29f0879d2a5bc23e79533fa85af2167939168d",
+    "bytes": 3771,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/plot_baseline.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_baseline.py",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:44:50.815691+00:00",
+    "exit_code": 0,
+    "sha256": "1296d1e7b0e8ae7ed64c81b8b6abe8ebc775b6e9a3cfc6738556f11afa97e31e",
+    "bytes": 3432,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/plot_concurrency.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_concurrency.py",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:44:53.557386+00:00",
+    "exit_code": 35,
+    "error": "curl: (35) schannel: failed to receive handshake, SSL/TLS connection failed\r\n",
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/plot_contest.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_contest.py",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:44:52.917174+00:00",
+    "exit_code": 0,
+    "sha256": "5908b44f1141e161e2dbd319c69533f6a62e8bd068b5d281ffe4aafe0f651d2c",
+    "bytes": 5490,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/plot_event_filter.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_event_filter.py",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:44:53.561688+00:00",
+    "exit_code": 35,
+    "error": "curl: (35) Recv failure: Connection was reset\r\n",
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/plot_inspection.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_inspection.py",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:44:52.858165+00:00",
+    "exit_code": 0,
+    "sha256": "c4d26f88796db6610f73f436f3bb73d249b42a9701b4ab865257555533eb25a0",
+    "bytes": 10061,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/plot_isolation_ipc.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_isolation_ipc.py",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:44:59.129187+00:00",
+    "exit_code": 0,
+    "sha256": "6e7731f4a36ae0870a9c5c53882f31806ae8b22e0b186c35087cf681c8d393b4",
+    "bytes": 9275,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/plot_results.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_results.py",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:44:50.808410+00:00",
+    "exit_code": 0,
+    "sha256": "c5d6015ef077e5300758f2f7a7435e03bc73522428ceb19b99e1dc1d6cff7bfc",
+    "bytes": 5423,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/plot_strong_baselines.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/plot_strong_baselines.py",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:44:59.250643+00:00",
+    "exit_code": 0,
+    "sha256": "950501d6233ccfaafb6b57699216ff23b355c6e862d846c03a3b822d527de125",
+    "bytes": 4289,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "experiments/run_contest_experiment.py",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/run_contest_experiment.py",
+    "timeout_seconds": 90,
+    "retrieved_at": "2026-12-24T10:44:59.896040+00:00",
+    "exit_code": 0,
+    "sha256": "6e34ee9aa6961d0e194969f9d9c756a6ba09464da3e3085f8c85bc647e6c7550",
+    "bytes": 2399,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "kbench-card.md",
+    "url": "https://hf-mirror.com/datasets/qyh-qyh-qyh/kbench/raw/main/README.md",
+    "timeout_seconds": 45,
+    "retrieved_at": "2026-12-24T10:45:03.257475+00:00",
+    "exit_code": 0,
+    "sha256": "f35ac7b30195da3b9b01d156fe7f0626e0ae4ac7f6d5757eb0b6ee3b8f31dcab",
+    "bytes": 33,
+    "batch": "data-results.json"
+  },
+  {
+    "file": "kbench.parquet",
+    "url": "https://hf-mirror.com/datasets/qyh-qyh-qyh/kbench/resolve/main/kbench.parquet",
+    "timeout_seconds": 120,
+    "max_bytes": 104857600,
+    "retrieved_at": "2026-12-24T10:45:12.447490+00:00",
+    "exit_code": 63,
+    "error": "curl: (63) Maximum file size exceeded\r\n",
+    "batch": "data-results.json"
+  },
+  {
+    "file": "kbench-first-rows.json",
+    "url": "https://datasets-server.huggingface.co/first-rows?dataset=qyh-qyh-qyh%2Fkbench&config=default&split=train",
+    "timeout_seconds": 45,
+    "retrieved_at": "2026-12-24T10:49:26.997298+00:00",
+    "exit_code": 0,
+    "sha256": "92fe15fd6cd84b05ae76daf34cb21f85053528f7bfd39d7e88f083bae7b80c7f",
+    "bytes": 56843,
+    "batch": "dataset-metadata-results.json"
+  },
+  {
+    "file": "kbench-metadata.json",
+    "url": "https://hf-mirror.com/api/datasets/qyh-qyh-qyh/kbench/tree/main?recursive=false&expand=false",
+    "timeout_seconds": 45,
+    "retrieved_at": "2026-12-24T10:49:27.385591+00:00",
+    "exit_code": 0,
+    "sha256": "a649f3145128229283fd0f5d5776078834217a684cbf89a43c4319d3ede017d7",
+    "bytes": 495,
+    "batch": "dataset-metadata-results.json"
+  },
+  {
+    "file": "github-agent-os.json",
+    "url": "https://api.github.com/search/repositories?q=oscomp+agent&per_page=15",
+    "retrieved_at": "2026-12-24T09:55:57.819093+00:00",
+    "exit_code": 0,
+    "sha256": "3c0049ed9a403765a318185ee2f6782afc32d7b25fcb8bc09cde663d49f5d1ac",
+    "bytes": 5262,
+    "batch": "discovery-results.json"
+  },
+  {
+    "file": "github-contest-2026.json",
+    "url": "https://api.github.com/search/repositories?q=oscomp+2026&per_page=10",
+    "retrieved_at": "2026-12-24T09:55:57.819093+00:00",
+    "exit_code": 0,
+    "sha256": "4af480b8ee5b87b369a76c49bd22c9a783908272ebffbe97898f8ab0f0772a5f",
+    "bytes": 55,
+    "batch": "discovery-results.json"
+  },
+  {
+    "file": "github-oscomp-proj.json",
+    "url": "https://api.github.com/repos/oscomp/proj-inclusive-os/contents",
+    "retrieved_at": "2026-12-24T09:55:58.888067+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 403\r\n",
+    "batch": "discovery-results.json"
+  },
+  {
+    "file": "oscomp.html",
+    "url": "https://os.educg.net/",
+    "retrieved_at": "2026-12-24T09:55:59.865680+00:00",
+    "exit_code": 0,
+    "sha256": "3dc64bb74a519cbbb35caa2456ae95276d117e7d613ee04317dc24351b91fd28",
+    "bytes": 4049,
+    "batch": "discovery-results.json"
+  },
+  {
+    "file": "search-2026-agent.html",
+    "url": "https://www.bing.com/search?q=2026+%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F+%E8%B5%9B%E9%A2%98+Agent+OS",
+    "retrieved_at": "2026-12-24T09:55:57.499285+00:00",
+    "exit_code": 0,
+    "sha256": "8f93cc9326d987326acf47aa7a14ff020c6cbd1a5c5054efae2fd7b2f321ec2a",
+    "bytes": 119792,
+    "batch": "discovery-results.json"
+  },
+  {
+    "file": "search-awards.html",
+    "url": "https://www.bing.com/search?q=2025+2026+%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F+%E8%B5%9B+%E4%B8%80%E7%AD%89%E5%A5%96+Agent",
+    "retrieved_at": "2026-12-24T09:55:57.819093+00:00",
+    "exit_code": 0,
+    "sha256": "a8ef028d8ffc3ae6a9b6c47216712b6a63e167260fadc48f44a2d1d5d77d0a4f",
+    "bytes": 114873,
+    "batch": "discovery-results.json"
+  },
+  {
+    "file": "agentbench-os-config.yaml",
+    "url": "https://raw.githubusercontent.com/THUDM/AgentBench/main/configs/tasks/os.yaml",
+    "retrieved_at": "2026-12-24T10:06:21.362728+00:00",
+    "exit_code": 0,
+    "sha256": "dba419de403e525a518d4e21e206647c46dbd9c6b6ef91d996f109fb64dde84e",
+    "bytes": 3278,
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "agentbench-os-dev.json",
+    "url": "https://raw.githubusercontent.com/THUDM/AgentBench/main/data/os_interaction/data/dev.json",
+    "retrieved_at": "2026-12-24T10:06:24.504958+00:00",
+    "exit_code": 0,
+    "sha256": "c5554248e6c1cb606e27d2f81025b751a490c9a5ccd37aabf4c86879a52e9274",
+    "bytes": 16209,
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "agentbench-os-evaluator.py",
+    "url": "https://raw.githubusercontent.com/THUDM/AgentBench/main/src/server/tasks/os_interaction/task.py",
+    "retrieved_at": "2026-12-24T10:06:24.503958+00:00",
+    "exit_code": 0,
+    "sha256": "0779419600808b53d481a6ab7099b916270480601d533d4436cbd6ae0f89fb90",
+    "bytes": 29200,
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "award-2022-eunomia-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2022-Eunomia/master/README.md",
+    "retrieved_at": "2026-12-24T10:06:20.220365+00:00",
+    "exit_code": 35,
+    "error": "curl: (35) schannel: failed to receive handshake, SSL/TLS connection failed\r\n",
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "award-2023-boesfs-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2023-BoesFS/main/README.md",
+    "retrieved_at": "2026-12-24T10:06:20.203847+00:00",
+    "exit_code": 35,
+    "error": "curl: (35) schannel: failed to receive handshake, SSL/TLS connection failed\r\n",
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "award-2025-kdump-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2025-LLM-based-kdump-analysis/main/README.md",
+    "retrieved_at": "2026-12-24T10:06:14.329373+00:00",
+    "exit_code": 0,
+    "sha256": "81c45fb297490cdb325125f5690d9264e5f7cfd6c67e7ad7ccaa5ad6fc97d1b9",
+    "bytes": 57090,
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "experiments-contents.json",
+    "url": "https://api.github.com/repos/zongxi-Li/zhiyi-AgentOS-2026/contents/papers/architecture/rcore_experiments?ref=a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7",
+    "retrieved_at": "2026-12-24T10:06:29.374389+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 403\r\n",
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "github-2026-tasks.json",
+    "url": "https://api.github.com/search/repositories?q=2026%20org%3Aoscomp%20in%3Areadme&per_page=20",
+    "retrieved_at": "2026-12-24T10:06:18.484246+00:00",
+    "exit_code": 0,
+    "sha256": "d7c48ac2557ebcc4cc4e081e963c957318bfeeda354010fdd8c4236a8685e9de",
+    "bytes": 11073,
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "github-teaching-agent.json",
+    "url": "https://api.github.com/search/repositories?q=%E6%95%99%E5%AD%A6%20%E6%99%BA%E8%83%BD%E4%BD%93%20%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%20in%3Areadme&per_page=10",
+    "retrieved_at": "2026-12-24T10:06:20.221366+00:00",
+    "exit_code": 35,
+    "error": "curl: (35) schannel: failed to receive handshake, SSL/TLS connection failed\r\n",
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "kdump-contents.json",
+    "url": "https://api.github.com/repos/oscomp/first-prize-osf2025-LLM-based-kdump-analysis/contents",
+    "retrieved_at": "2026-12-24T10:06:29.373388+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 403\r\n",
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "oscomp-fork.c",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/master/riscv-syscalls-testing/user/src/fork.c",
+    "retrieved_at": "2026-12-24T10:06:25.550385+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 404\r\n",
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "oscomp-read.c",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/master/riscv-syscalls-testing/user/src/read.c",
+    "retrieved_at": "2026-12-24T10:06:29.277820+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 404\r\n",
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "oscomp-syscalls.md",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/master/oscomp_syscalls.md",
+    "retrieved_at": "2026-12-24T10:06:25.598997+00:00",
+    "exit_code": 0,
+    "sha256": "37d1dd4e915e41df3f77dd7f0fa8a6a4a23a830dea549c5b4814751a3c04831d",
+    "bytes": 12462,
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "oscomp-wait.c",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/master/riscv-syscalls-testing/user/src/wait.c",
+    "retrieved_at": "2026-12-24T10:06:25.549384+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 404\r\n",
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "terminalbench-task-template.yaml",
+    "url": "https://raw.githubusercontent.com/laude-institute/terminal-bench/main/template-task/task.yaml",
+    "retrieved_at": "2026-12-24T10:06:25.127522+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 404\r\n",
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "xtnl.html",
+    "url": "https://xtnl.org.cn/",
+    "retrieved_at": "2026-12-24T10:06:24.510469+00:00",
+    "exit_code": 0,
+    "sha256": "8d286e9c4ab91c6e5981a94e514fdeddc722ba07dd8c17371c756a4c62eb6f81",
+    "bytes": 1096,
+    "batch": "evaluation-results.json"
+  },
+  {
+    "file": "boesfs-performance.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2023-BoesFS/main/Records/Docs/Develop/BoesFS%E6%80%A7%E8%83%BD%E6%B5%8B%E8%AF%95%E6%96%87%E6%A1%A3-%E5%86%B3%E8%B5%9B.md",
+    "retrieved_at": "2026-12-24T10:15:29.936475+00:00",
+    "exit_code": 0,
+    "sha256": "5052d105384b46ce545b9a586e6e9ecaaef7a6470f1cafe6c0dfffe6a82ff2ff",
+    "bytes": 14670,
+    "batch": "followup-results.json"
+  },
+  {
+    "file": "contest-inspection.csv",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/inspection-extended-summary.csv",
+    "retrieved_at": "2026-12-24T10:15:30.545053+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 404\r\n",
+    "batch": "followup-results.json"
+  },
+  {
+    "file": "github-agentos-topic.json",
+    "url": "https://api.github.com/search/repositories?q=%22Agent-OS%22%20in%3Areadme&per_page=10",
+    "retrieved_at": "2026-12-24T10:15:24.098502+00:00",
+    "exit_code": 0,
+    "sha256": "fb05bc0d0dff2e4ec44219ffee50200aa50970314ff02e1f68f065db248f82df",
+    "bytes": 55520,
+    "batch": "followup-results.json"
+  },
+  {
+    "file": "github-context-topic.json",
+    "url": "https://api.github.com/search/repositories?q=%22Context%20Path%22%20org%3Aoscomp%20in%3Areadme&per_page=10",
+    "retrieved_at": "2026-12-24T10:15:18.500584+00:00",
+    "exit_code": 0,
+    "sha256": "4af480b8ee5b87b369a76c49bd22c9a783908272ebffbe97898f8ab0f0772a5f",
+    "bytes": 55,
+    "batch": "followup-results.json"
+  },
+  {
+    "file": "kbench-card.md",
+    "url": "https://huggingface.co/datasets/qyh-qyh-qyh/kbench/raw/main/README.md",
+    "retrieved_at": "2026-12-24T10:16:07.666766+00:00",
+    "exit_code": 28,
+    "error": "curl: (28) Operation timed out after 8163 milliseconds with 0 bytes received\r\n",
+    "batch": "followup-results.json"
+  },
+  {
+    "file": "official-buildstorm-judge.py",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/final-2026/judge/judge_buildstorm-glibc.py",
+    "retrieved_at": "2026-12-24T10:15:26.063679+00:00",
+    "exit_code": 0,
+    "sha256": "f9bc3c5c640217947775759b5b02aa4ceedfa76728d25d4f06d94ef5bc9d64dd",
+    "bytes": 4617,
+    "batch": "followup-results.json"
+  },
+  {
+    "file": "track2-charter.html",
+    "url": "https://shimo.im/docs/N2A1M8vV47cJP5AD/",
+    "error": "Command '['curl.exe', '--fail', '--silent', '--show-error', '--location', '--http1.1', '--ssl-revoke-best-effort', '--connect-timeout', '8', '--max-time', '35', '--user-agent', 'rcore-public-research/1.0', '--proxy', 'http://127.0.0.1:7897', '--output', 'docs\\\\research\\\\2026-agent-os\\\\sources\\\\track2-charter.html', 'https://shimo.im/docs/N2A1M8vV47cJP5AD/']' timed out after 45 seconds",
+    "exit_code": -1,
+    "batch": "followup-results.json"
+  },
+  {
+    "file": "track2-technical.html",
+    "url": "https://shimo.im/docs/Wr3DVevExDc8wDkJ",
+    "error": "Command '['curl.exe', '--fail', '--silent', '--show-error', '--location', '--http1.1', '--ssl-revoke-best-effort', '--connect-timeout', '8', '--max-time', '35', '--user-agent', 'rcore-public-research/1.0', '--proxy', 'http://127.0.0.1:7897', '--output', 'docs\\\\research\\\\2026-agent-os\\\\sources\\\\track2-technical.html', 'https://shimo.im/docs/Wr3DVevExDc8wDkJ']' timed out after 45 seconds",
+    "exit_code": -1,
+    "batch": "followup-results.json"
+  },
+  {
+    "file": "kbench.parquet",
+    "url": "https://hf-mirror.com/datasets/qyh-qyh-qyh/kbench/resolve/main/kbench.parquet",
+    "timeout_seconds": 300,
+    "max_bytes": 209715200,
+    "retrieved_at": "2026-12-24T10:59:58.116441+00:00",
+    "exit_code": 0,
+    "sha256": "b976436ffde19f2a11aac4b5bda19313fe26f63622d4476485455e48ea69de9b",
+    "bytes": 171394091,
+    "batch": "kbench-full-results.json"
+  },
+  {
+    "file": "agentbench-license",
+    "url": "https://raw.githubusercontent.com/THUDM/AgentBench/main/LICENSE",
+    "retrieved_at": "2026-12-24T10:10:22.134623+00:00",
+    "exit_code": 0,
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "bytes": 11357,
+    "batch": "official-results.json"
+  },
+  {
+    "file": "award-2022-eunomia-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2022-Eunomia/master/README.md",
+    "retrieved_at": "2026-12-24T10:10:21.553159+00:00",
+    "exit_code": 0,
+    "sha256": "e36475714eae2bda64abaee56f0739cd68d86b701f146faed7d9b8ececd8e8fd",
+    "bytes": 19393,
+    "batch": "official-results.json"
+  },
+  {
+    "file": "award-2023-boesfs-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2023-BoesFS/main/README.md",
+    "retrieved_at": "2026-12-24T10:10:21.608647+00:00",
+    "exit_code": 0,
+    "sha256": "10e9c903b732e84716c8b71ddbb79879ccf7843e8e124d4ac2fcae800fbd9488",
+    "bytes": 38529,
+    "batch": "official-results.json"
+  },
+  {
+    "file": "kdump-evaluation-readme-lower.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2025-LLM-based-kdump-analysis/main/evaluation/readme.md",
+    "retrieved_at": "2026-12-24T10:10:22.408873+00:00",
+    "exit_code": 0,
+    "sha256": "6e3f18cc6f5081233057f22af09f6eaa6e91abb0f20a6d3c2f6d5feb5c309708",
+    "bytes": 1304,
+    "batch": "official-results.json"
+  },
+  {
+    "file": "kdump-evaluation-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2025-LLM-based-kdump-analysis/main/evaluation/README.md",
+    "retrieved_at": "2026-12-24T10:10:22.360147+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 404\r\n",
+    "batch": "official-results.json"
+  },
+  {
+    "file": "official-2026-info.md",
+    "url": "https://raw.githubusercontent.com/oscomp/os-competition-info/main/README.md",
+    "retrieved_at": "2026-12-24T10:10:21.132486+00:00",
+    "exit_code": 0,
+    "sha256": "27703aa34f78775ce7b1a33adbf4f5b41ab4e5e3cc704b98eb49fbc947a15460",
+    "bytes": 1185,
+    "batch": "official-results.json"
+  },
+  {
+    "file": "official-2026-tests.md",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/final-2026/README.md",
+    "retrieved_at": "2026-12-24T10:10:21.545916+00:00",
+    "exit_code": 0,
+    "sha256": "20eb5abc1e23ebed2cef18c5ca0265ee59be2741b44127e6ecc35500e02eb947",
+    "bytes": 9077,
+    "batch": "official-results.json"
+  },
+  {
+    "file": "xtnl-app.js",
+    "url": "https://xtnl.org.cn/js/app.786c5b29.js",
+    "retrieved_at": "2026-12-24T10:10:22.905195+00:00",
+    "exit_code": 0,
+    "sha256": "4f97a58bbb8edf3b4656e970218526258242040002881e4997cc3bf906425d7a",
+    "bytes": 17446,
+    "batch": "official-results.json"
+  },
+  {
+    "file": "agentbench-readme.md",
+    "url": "https://raw.githubusercontent.com/THUDM/AgentBench/main/README.md",
+    "retrieved_at": "2026-12-24T10:00:35.578391+00:00",
+    "exit_code": 0,
+    "sha256": "1b7d1f1cd7a74ac9497c639324ec342dd3f8769e9c0c4cd2cd92a4eb6740ac98",
+    "bytes": 11704,
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "aios-readme.md",
+    "url": "https://raw.githubusercontent.com/agiresearch/AIOS/main/README.md",
+    "retrieved_at": "2026-12-24T10:00:35.708312+00:00",
+    "exit_code": 0,
+    "sha256": "b830a4338058247c5739e035e67e419793a5275d8d6c84dd3a12f52883d02c5a",
+    "bytes": 24791,
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "existing-experiments.md",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/README.md",
+    "retrieved_at": "2026-12-24T10:00:46.650597+00:00",
+    "exit_code": 28,
+    "error": "curl: (28) Connection timed out after 8011 milliseconds\r\n",
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "github-agent-readme.json",
+    "url": "https://api.github.com/search/repositories?q=AgentOS%20oscomp%20in%3Areadme&per_page=10",
+    "retrieved_at": "2026-12-24T10:00:17.051155+00:00",
+    "exit_code": 0,
+    "sha256": "4af480b8ee5b87b369a76c49bd22c9a783908272ebffbe97898f8ab0f0772a5f",
+    "bytes": 55,
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "github-titanix.json",
+    "url": "https://api.github.com/search/repositories?q=Titanix&per_page=5",
+    "retrieved_at": "2026-12-24T10:00:33.778379+00:00",
+    "exit_code": 0,
+    "sha256": "deb5e74db2d7d8f2e0dc0958a6270ac820158ca681d28c48158d4d575d38e675",
+    "bytes": 26821,
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "maturin-readme.md",
+    "url": "https://raw.githubusercontent.com/scPointer/maturin/master/README.md",
+    "retrieved_at": "2026-12-24T10:00:35.167282+00:00",
+    "exit_code": 0,
+    "sha256": "8421999f0d2c04907e145e174c736c051c5738fe2ed6458a6f827994c54cd49a",
+    "bytes": 2231,
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "oscomp-app.js",
+    "url": "https://os.educg.net/js/app.2af11084.js",
+    "retrieved_at": "2026-12-24T10:00:46.701917+00:00",
+    "exit_code": 28,
+    "error": "curl: (28) Connection timed out after 9364 milliseconds\r\n",
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "oscomp-index.js",
+    "url": "https://os.educg.net/js/index.2f9c9c5d.js",
+    "retrieved_at": "2026-12-24T10:00:46.659361+00:00",
+    "exit_code": 28,
+    "error": "curl: (28) Connection timed out after 8014 milliseconds\r\n",
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "oscomp-tests-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/master/README.md",
+    "retrieved_at": "2026-12-24T10:00:46.634579+00:00",
+    "exit_code": 28,
+    "error": "curl: (28) Connection timed out after 8003 milliseconds\r\n",
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "osworld-readme.md",
+    "url": "https://raw.githubusercontent.com/xlang-ai/OSWorld/main/README.md",
+    "retrieved_at": "2026-12-24T10:00:36.249360+00:00",
+    "exit_code": 0,
+    "sha256": "cc0a7168e960ff6a9031b42ad18e24af803911e1ad442b21c9389e1441517e84",
+    "bytes": 27760,
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "phoenix-readme.md",
+    "url": "https://raw.githubusercontent.com/Phoenix-Flames/Phoenix/main/README.md",
+    "retrieved_at": "2026-12-24T10:00:35.128079+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 404\r\n",
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "search-baidu-agent.html",
+    "url": "https://www.baidu.com/s?wd=2026%20%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1%E8%B5%9B%20AgentOS",
+    "retrieved_at": "2026-12-24T10:00:33.732019+00:00",
+    "exit_code": 28,
+    "error": "curl: (28) Connection timed out after 8008 milliseconds\r\n",
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "search-bing-agent.html",
+    "url": "https://www.bing.com/search?q=%22oscomp%22%20%22Agent%22&mkt=zh-CN",
+    "retrieved_at": "2026-12-24T10:00:16.737118+00:00",
+    "exit_code": 0,
+    "sha256": "2095d2d8746f11a832b4bf5b63822ef5d37707bb52525606fd24f1703952875a",
+    "bytes": 106094,
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "search-google-agent.html",
+    "url": "https://www.google.com/search?q=2026%20%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%E8%AE%BE%E8%AE%A1%E8%B5%9B%20AgentOS&gbv=1",
+    "retrieved_at": "2026-12-24T10:00:22.071588+00:00",
+    "exit_code": 0,
+    "sha256": "e2c6c2aad225d79639e66def38e589ddfaa1852f810daacf462510a3fe80d84b",
+    "bytes": 95390,
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "starry-readme.md",
+    "url": "https://raw.githubusercontent.com/Starry-OS/Starry/main/README.md",
+    "retrieved_at": "2026-12-24T10:00:33.664883+00:00",
+    "exit_code": 0,
+    "sha256": "ea970cc8e165b9e70f8201952d9030b4e7c058089775afc6d762c45b913f6e61",
+    "bytes": 4345,
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "terminalbench-readme.md",
+    "url": "https://raw.githubusercontent.com/laude-institute/terminal-bench/main/README.md",
+    "retrieved_at": "2026-12-24T10:00:36.041120+00:00",
+    "exit_code": 0,
+    "sha256": "c4b77ef934ae210f3c712e7bab30f460ff35e125aa83affc30c9e7dd6317cdf1",
+    "bytes": 6846,
+    "batch": "primary-results.json"
+  },
+  {
+    "file": "github-official-agent-projects.json",
+    "url": "https://api.github.com/search/repositories?q=agent%20org%3Aoscomp&per_page=50",
+    "retrieved_at": "2026-12-24T10:11:57.643974+00:00",
+    "exit_code": 0,
+    "sha256": "4af480b8ee5b87b369a76c49bd22c9a783908272ebffbe97898f8ab0f0772a5f",
+    "bytes": 55,
+    "batch": "rules-results.json"
+  },
+  {
+    "file": "official-buildstorm.sh",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/final-2026/scripts/buildstorm_testcode.sh",
+    "retrieved_at": "2026-12-24T10:11:58.393343+00:00",
+    "exit_code": 0,
+    "sha256": "2f656a668076803fb465409374b6bcbb1fcbbc4f5c17a72b8ea4695668b9b33e",
+    "bytes": 3138,
+    "batch": "rules-results.json"
+  },
+  {
+    "file": "official-cagent-testcode.sh",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/final-2026/scripts/cagent_testcode.sh",
+    "retrieved_at": "2026-12-24T10:11:57.788348+00:00",
+    "exit_code": 0,
+    "sha256": "4be062a417119d9a2bc630e8eec782998aed37978644d4302a982641db117074",
+    "bytes": 3274,
+    "batch": "rules-results.json"
+  },
+  {
+    "file": "official-judge-cagent.py",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/final-2026/judge/judge_cagent-glibc.py",
+    "retrieved_at": "2026-12-24T10:11:57.786347+00:00",
+    "exit_code": 0,
+    "sha256": "86b7460b2b24aa8b50cbaefb39e8cd1f677b6e9e5fcc7ed798151c191e35a74c",
+    "bytes": 1691,
+    "batch": "rules-results.json"
+  },
+  {
+    "file": "official-track1.md",
+    "url": "https://raw.githubusercontent.com/oscomp/oscomp-track1/main/README.md",
+    "retrieved_at": "2026-12-24T10:11:58.979789+00:00",
+    "exit_code": 35,
+    "error": "curl: (35) schannel: failed to receive handshake, SSL/TLS connection failed\r\n",
+    "batch": "rules-results.json"
+  },
+  {
+    "file": "official-track2.md",
+    "url": "https://raw.githubusercontent.com/oscomp/oscomp-track2/main/README.md",
+    "retrieved_at": "2026-12-24T10:11:53.374050+00:00",
+    "exit_code": 0,
+    "sha256": "d56b5154afb5f79db6b7624a7a3d322128d1f0ddb47b7c8281915cfd5c21fc3d",
+    "bytes": 760,
+    "batch": "rules-results.json"
+  },
+  {
+    "file": "official-winners-function.md",
+    "url": "https://raw.githubusercontent.com/oscomp/os-competition-info/main/os-funtion-winners.md",
+    "retrieved_at": "2026-12-24T10:11:53.398068+00:00",
+    "exit_code": 0,
+    "sha256": "707f752efb163ad67fd7ab863c1c9559713bc9e5a1c383a3f6ded28ea136cdf1",
+    "bytes": 11584,
+    "batch": "rules-results.json"
+  },
+  {
+    "file": "official-winners-kernel.md",
+    "url": "https://raw.githubusercontent.com/oscomp/os-competition-info/main/os-kernel-winners.md",
+    "retrieved_at": "2026-12-24T10:11:53.304074+00:00",
+    "exit_code": 0,
+    "sha256": "2387371ac688af075a7165fc6d664ef5fe495bb14ed69b3ac801e3bb208c4e8f",
+    "bytes": 4710,
+    "batch": "rules-results.json"
+  },
+  {
+    "file": "agentbench-tree.json",
+    "url": "https://api.github.com/repos/THUDM/AgentBench/git/trees/main?recursive=1",
+    "retrieved_at": "2026-12-24T10:03:59.100245+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 403\r\n",
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "existing-experiments.md",
+    "url": "https://raw.githubusercontent.com/zongxi-Li/zhiyi-AgentOS-2026/a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7/papers/architecture/rcore_experiments/README.md",
+    "retrieved_at": "2026-12-24T10:04:03.165363+00:00",
+    "exit_code": 0,
+    "sha256": "27a47ed28ec24fdc2b051231b39b9a9ea1d9a93e20a881a24dc3c857df08a061",
+    "bytes": 23549,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "github-agent-competition.json",
+    "url": "https://api.github.com/search/repositories?q=Agent%20%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%20%E8%B5%9B%E9%A2%98%20in%3Areadme&per_page=10",
+    "retrieved_at": "2026-12-24T10:03:59.788515+00:00",
+    "exit_code": 0,
+    "sha256": "b41f5a52602551f41d9b13960d8169ca7958808591dd5e4aff947db225e58bbe",
+    "bytes": 56048,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "github-maturin-award.json",
+    "url": "https://api.github.com/search/repositories?q=maturin%20%E4%B8%80%E7%AD%89%E5%A5%96%20in%3Areadme&per_page=10",
+    "retrieved_at": "2026-12-24T10:03:59.759386+00:00",
+    "exit_code": 0,
+    "sha256": "a542d2e03a7fa9c25678da9da5ed0ed14728a9073d95a60d142b9b3843308f0c",
+    "bytes": 61958,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "github-oscomp-agent-readme.json",
+    "url": "https://api.github.com/search/repositories?q=Agent%20org%3Aoscomp%20in%3Areadme&per_page=20",
+    "retrieved_at": "2026-12-24T10:03:58.858005+00:00",
+    "exit_code": 0,
+    "sha256": "bb66b204a8d1d647ae2295a97875a1a2d42c08451f4fe049b5d5c1f9e2edf508",
+    "bytes": 37149,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "maturin-project.md",
+    "url": "https://raw.githubusercontent.com/scPointer/maturin/master/doc/%E9%A1%B9%E7%9B%AE%E4%BF%A1%E6%81%AF%20%26%20%E7%9B%AE%E5%BD%95.md",
+    "retrieved_at": "2026-12-24T10:03:58.079404+00:00",
+    "exit_code": 0,
+    "sha256": "8e6dece68f2d25a1b80947bcd4981216317f7d7fb4d36a28101dd3efb0cc6698",
+    "bytes": 2300,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "node-index.json",
+    "url": "https://nodejs.org/dist/index.json",
+    "retrieved_at": "2026-12-24T10:04:05.862682+00:00",
+    "exit_code": 0,
+    "sha256": "1cb388ed8747d68b094a291799f390ca6549e495c1e7b9c16f2e4466cae7eefc",
+    "bytes": 342553,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "oscomp-app.js",
+    "url": "https://os.educg.net/js/app.2af11084.js",
+    "retrieved_at": "2026-12-24T10:04:03.657144+00:00",
+    "exit_code": 0,
+    "sha256": "1fc773723fbe62e7beb894318d69f0b4f668e2b741a8e2ede1894f2c27374ec8",
+    "bytes": 212897,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "oscomp-index.js",
+    "url": "https://os.educg.net/js/index.2f9c9c5d.js",
+    "retrieved_at": "2026-12-24T10:04:03.509206+00:00",
+    "exit_code": 0,
+    "sha256": "374eb85bd648da4d4515e5043abfd3f36a24505d82eb431f376bb329854b9e4a",
+    "bytes": 28614,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "oscomp-tests-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/master/README.md",
+    "retrieved_at": "2026-12-24T10:04:04.502344+00:00",
+    "exit_code": 0,
+    "sha256": "23b4286db442bd7f35fba882155bdc8944237a1debf8eef71425e3c6d82bc9dd",
+    "bytes": 1384,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "search-agent-task.xml",
+    "url": "https://cn.bing.com/search?format=rss&q=2026%20%E5%9F%BA%E4%BA%8E%E6%95%99%E5%AD%A6%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%20Agent%20OS%20%E8%B5%9B%E9%A2%98",
+    "retrieved_at": "2026-12-24T10:03:58.461577+00:00",
+    "exit_code": 0,
+    "sha256": "55e97b0f04ad7ac61061bc64f3af471c04483a9fa6cdce55bb867372c684b6c7",
+    "bytes": 5322,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "search-titanix-award.xml",
+    "url": "https://cn.bing.com/search?format=rss&q=Titanix%20%E6%93%8D%E4%BD%9C%E7%B3%BB%E7%BB%9F%20%E4%B8%80%E7%AD%89%E5%A5%96",
+    "retrieved_at": "2026-12-24T10:03:58.266092+00:00",
+    "exit_code": 0,
+    "sha256": "3f5c6f55ca449aefd31398f164bfa9610fe272668a98b2d91ff87d74afdfaa1a",
+    "bytes": 962,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "terminalbench-tree.json",
+    "url": "https://api.github.com/repos/laude-institute/terminal-bench/git/trees/main?recursive=1",
+    "retrieved_at": "2026-12-24T10:03:59.808257+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 403\r\n",
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "titanix-readme.md",
+    "url": "https://raw.githubusercontent.com/greenhandzpx/Titanix/master/README.md",
+    "retrieved_at": "2026-12-24T10:03:57.765771+00:00",
+    "exit_code": 0,
+    "sha256": "c4c6beb61a50615e11ec83b41c6fe999e334b0ef133f61404eb9559255a1fb6a",
+    "bytes": 4943,
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "titanix-tree.json",
+    "url": "https://api.github.com/repos/greenhandzpx/Titanix/git/trees/master?recursive=1",
+    "retrieved_at": "2026-12-24T10:04:02.658829+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 403\r\n",
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "uv-release.json",
+    "url": "https://api.github.com/repos/astral-sh/uv/releases/latest",
+    "retrieved_at": "2026-12-24T10:04:04.362398+00:00",
+    "exit_code": 22,
+    "error": "curl: (22) The requested URL returned error: 403\r\n",
+    "batch": "secondary-results.json"
+  },
+  {
+    "file": "node-SHASUMS256.txt",
+    "url": "https://nodejs.org/dist/v24.24.0/SHASUMS256.txt",
+    "timeout_seconds": 180,
+    "max_bytes": 104857600,
+    "retrieved_at": "2026-12-24T10:52:12.136092+00:00",
+    "exit_code": 0,
+    "sha256": "b32739fdcdf461db1b6a446350f9fbc8fe147e65bc38976015c6553181de21cb",
+    "bytes": 3171,
+    "batch": "tooling-results.json"
+  },
+  {
+    "file": "node-v24.24.0-win-x64.zip",
+    "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+    "timeout_seconds": 180,
+    "max_bytes": 104857600,
+    "retrieved_at": "2026-12-24T10:52:27.156255+00:00",
+    "exit_code": 0,
+    "sha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+    "bytes": 37858374,
+    "batch": "tooling-results.json"
+  },
+  {
+    "file": "uv-x86_64-pc-windows-msvc.zip",
+    "url": "https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip",
+    "timeout_seconds": 180,
+    "max_bytes": 104857600,
+    "retrieved_at": "2026-12-24T10:52:27.478717+00:00",
+    "exit_code": 0,
+    "sha256": "4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f",
+    "bytes": 15809813,
+    "batch": "tooling-results.json"
+  }
+]

@@ -1,0 +1,34 @@
+[
+  {
+    "file": "official-2026-info.md",
+    "url": "https://raw.githubusercontent.com/oscomp/os-competition-info/main/README.md"
+  },
+  {
+    "file": "official-2026-tests.md",
+    "url": "https://raw.githubusercontent.com/oscomp/testsuits-for-oskernel/final-2026/README.md"
+  },
+  {
+    "file": "award-2023-boesfs-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2023-BoesFS/main/README.md"
+  },
+  {
+    "file": "award-2022-eunomia-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2022-Eunomia/master/README.md"
+  },
+  {
+    "file": "agentbench-license",
+    "url": "https://raw.githubusercontent.com/THUDM/AgentBench/main/LICENSE"
+  },
+  {
+    "file": "kdump-evaluation-readme.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2025-LLM-based-kdump-analysis/main/evaluation/README.md"
+  },
+  {
+    "file": "kdump-evaluation-readme-lower.md",
+    "url": "https://raw.githubusercontent.com/oscomp/first-prize-osf2025-LLM-based-kdump-analysis/main/evaluation/readme.md"
+  },
+  {
+    "file": "xtnl-app.js",
+    "url": "https://xtnl.org.cn/js/app.786c5b29.js"
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "evidence_kind": "archived_log_reanalysis_not_current_guest_run",
+  "source_commit": "a9dfaeb51c1397f0adfe5cd3d11e0924552dd1b7",
+  "source_log": "papers/architecture/rcore_experiments/extended-monitor.log",
+  "sha256": "a3a3b5fce6cf265782266c15a22f575c3f7d9b1ac02042d4f2888d4343cebcf3",
+  "rounds": 224,
+  "reports": 6496,
+  "groups": 56,
+  "selected": [
+    {
+      "n": 16,
+      "noise": 20,
+      "method": "domain_filter",
+      "repeats": 4,
+      "reports": 256,
+      "logged_verified_percent": 100,
+      "median_dispatches_per_report": 21.8984375,
+      "p50_latency_ms": 118.5,
+      "p95_latency_ms": 172,
+      "median_reports_per_active_second": 66.3706252352024,
+      "dropped": 0
+    },
+    {
+      "n": 16,
+      "noise": 20,
+      "method": "kernel_filter",
+      "repeats": 4,
+      "reports": 256,
+      "logged_verified_percent": 100,
+      "median_dispatches_per_report": 1.078125,
+      "p50_latency_ms": 111.0,
+      "p95_latency_ms": 136,
+      "median_reports_per_active_second": 73.91472403268156,
+      "dropped": 0
+    },
+    {
+      "n": 16,
+      "noise": 20,
+      "method": "dispatcher",
+      "repeats": 4,
+      "reports": 256,
+      "logged_verified_percent": 100,
+      "median_dispatches_per_report": 2.4765625,
+      "p50_latency_ms": 111.0,
+      "p95_latency_ms": 179,
+      "median_reports_per_active_second": 74.0553462047304,
+      "dropped": 0
+    }
+  ]
+}
