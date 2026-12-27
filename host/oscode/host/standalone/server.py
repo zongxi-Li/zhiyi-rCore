@@ -19,7 +19,9 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'")
 
 
-def create_app(endpoint: int, port: int, renderer: Path, model, *, owned_guest: bool):
+def create_app(endpoint: int, port: int, renderer: Path, model, *, owned_guest: bool, p12_demo: bool = False):
+    if p12_demo and not owned_guest:
+        raise ValueError("演示数据仅可写入新建的临时 Guest")
     backend = RCoreBackend(lambda: QemuSerialTcpClient(port=endpoint, timeout_seconds=3), timeout_seconds=3)
     provider = RCoreKernelToolProvider(backend)
     guest_router, close_watch = guest_routes(provider, model.classify if model else None)
@@ -36,6 +38,10 @@ def create_app(endpoint: int, port: int, renderer: Path, model, *, owned_guest: 
                         if attempt == 7:
                             raise RuntimeError(f"Guest 未就绪（{exc.code}）") from exc
                         await asyncio.sleep(0.5)
+            if p12_demo:
+                if "inference.start" not in backend.features:
+                    raise RuntimeError("演示需要包含 P12 的 Guest 镜像")
+                await seed_search_demo(backend)
             yield
         finally:
             await close_watch()
@@ -62,6 +68,15 @@ def create_app(endpoint: int, port: int, renderer: Path, model, *, owned_guest: 
         return response
 
     app.include_router(guest_router)
-    app.include_router(build_chat_routes(model, provider))
+    app.include_router(build_chat_routes(model, provider, p12_demo=p12_demo))
     app.mount("/", StaticFiles(directory=renderer, html=True), name="workspace")
     return app
+
+
+async def seed_search_demo(backend):
+    """Populate only the throwaway Guest used by the demo or regression test."""
+    for name, content in [("alpha", "scheduler=ready"), ("beta", "scheduler=alert"), ("other", "ok")]:
+        created = await backend.call("file.create", {"name": name}, side_effect=True)
+        await backend.call("file.write_text", {
+            "file_id": created["result"]["file_id"], "content": content + " PRIVATE",
+        }, side_effect=True)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import httpx
 import json
 import os
 import time
@@ -17,6 +18,9 @@ from pydantic import BaseModel, Field
 from typing import Literal
 
 from adapters.kernel.protocols import KernelAdapterError
+from standalone.autonomous import run_search
+from standalone.team import run_team
+from standalone.patrol import run_patrol
 from standalone.kernel_trace import kernel_trace_evidence
 
 
@@ -67,12 +71,39 @@ def make_model(settings):
     return Model(AsyncOpenAI(api_key=api_key or "local", base_url=base_url, timeout=60, max_retries=0), model)
 
 
+def local_team_model(port: int):
+    """Explicit loopback demo. Do not load provider credentials or follow redirects."""
+    if not 1 <= port <= 65535:
+        raise ValueError("模型端口必须在 1–65535 之间")
+    base = f"http://127.0.0.1:{port}/v1"
+    try:
+        with httpx.Client(trust_env=False, timeout=8, follow_redirects=False) as client:
+            payload = client.get(base + "/models").raise_for_status().json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise ValueError(f"无法读取 {base}/models，请检查本机模型服务") from exc
+    rows = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        raise ValueError("演示要求本机服务提供一个模型，多模型服务请用 model.env 指定模型")
+    name = rows[0].get("id")
+    if not isinstance(name, str) or not name.strip() or not name.isprintable():
+        raise ValueError("本机服务未返回有效模型 ID")
+    transport = httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=60)
+    # Strata can spend most of a short JSON action deadline on reasoning.
+    # Scope this hint to demo decisions, leaving normal chat and model settings alone.
+    options = {}
+    if rows[0].get("owned_by") == "strata":
+        options = {"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}, "temperature": 0}
+    return Model(AsyncOpenAI(api_key="local", base_url=base, http_client=transport,
+                             timeout=60, max_retries=0), name, decision_options=options)
+
+
 def sse(event, **data):
     return "data: " + json.dumps({"type": event, **data}, ensure_ascii=False) + "\n\n"
 
 
 class Model:
-    def __init__(self, client: AsyncOpenAI, name: str):
+    def __init__(self, client: AsyncOpenAI, name: str, *, decision_options=None):
+        self.decision_options = decision_options or {}
         self.client = client
         self.name = name
 
@@ -91,13 +122,13 @@ class Model:
         return verdict
 
 
-def build_chat_routes(model: Model | None, provider):
+def build_chat_routes(model: Model | None, provider, *, p12_demo=False):
     router = APIRouter(prefix="/api")
     approvals: dict[str, asyncio.Future] = {}
 
     @router.get("/model")
     async def status():
-        return {"model": model.name if model else None}
+        return {"model": model.name if model else None, "patrol_demo": p12_demo and "patrol.start" in provider.backend.features}
 
     @router.post("/chat/approvals/{approval_id}")
     async def resolve(approval_id: str, decision: Decision):
@@ -219,6 +250,21 @@ def build_chat_routes(model: Model | None, provider):
             raise HTTPException(503, detail={"message": "请先配置 OScode 模型并重启应用"})
         if request.messages[-1].role != "user" or sum(len(turn.content) for turn in request.messages) > 64_000:
             raise HTTPException(400, detail={"message": "对话内容过长或最后一条不是用户消息"})
+        command, _, goal = request.messages[-1].content.strip().partition(" ")
+        if command in ("/agent", "/team", "/team-save", "/team-watch", "/team-watch-demo"):
+            args = (goal.strip(), model, provider.backend, approvals, sse)
+            if command in ("/team-watch", "/team-watch-demo"):
+                demo = command == "/team-watch-demo"
+                if demo and not p12_demo:
+                    raise HTTPException(400, detail={"message": "自动写入样本仅限独立演示 Guest"})
+                events = run_patrol(*args, demo=demo)
+            else:
+                events = run_search(*args) if command == "/agent" else run_team(*args, save=command == "/team-save")
+            return StreamingResponse(
+                events,
+                media_type="text/event-stream",
+                headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+            )
         messages = [{"role": "system", "content": INSTRUCTIONS}, *(turn.model_dump() for turn in request.messages)]
         return StreamingResponse(stream(messages, model), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})

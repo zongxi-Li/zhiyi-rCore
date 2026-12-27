@@ -21,6 +21,9 @@ _BOUND_METHODS = {
     "file.set_attribute", "file.grant_read", "file.read_content", "context.record", "context.query",
     "terminal.open", "terminal.exchange",
     "shell.start", "shell.poll",
+    "patrol.start", "patrol.poll", "patrol.cancel",
+    "team.start", "team.poll", "team.reply", "team.cancel",
+    "inference.start", "inference.poll", "inference.reply", "inference.cancel",
     "watch.start", "watch.status", "watch.cancel",
 }
 
