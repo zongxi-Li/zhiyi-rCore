@@ -2,6 +2,14 @@
 
 可独立运行的 OScode 工作台。浏览器与 Electron 共用 Vue 前端，终端、文件与内核工具通过本地宿主服务和 AOB RPC v1 直达 QEMU 内的 rCore Guest。
 
+[P12-8 告警触发组队](../../docs/bridge/P12_TEAM.md) 使用 patrol 镜像和宿主模型。发送 `/team-watch-demo 演示 scheduler 告警巡检并保存报告`，一次审批即可查看两轮临时团队的组装、IPC、报告和回收。普通文件监听使用 `/team-watch alpha scheduler`。
+
+[P12 异构团队演示与验收](../../docs/bridge/P12_TEAM.md) 使用 team4 镜像，在聊天框输入 `/team-save 检查 scheduler 相关文件中的告警并保存报告`。模型由宿主机调用，rCore 负责检索、复核、汇总和写入。只读任务使用 `/team`。
+
+本机已有一个免密、兼容 OpenAI 的模型服务时，在构建网页后从 host/oscode 运行 `python host/main.py --team-demo 8080 --browser`。把 8080 换成服务端口。点击“巡检示例”填入指令，发送并审批。在“协作”页查看进程和回收记录，点击“打开报告”预览结果。
+
+[P12 单进程检索演示与验收](../../docs/bridge/P12_INFERENCE.md) 使用源码版和独立 Guest 镜像。
+
 ## Windows 便携包
 
 打开 Docker Desktop，解压便携包。在同一文件夹双击以下任一入口。

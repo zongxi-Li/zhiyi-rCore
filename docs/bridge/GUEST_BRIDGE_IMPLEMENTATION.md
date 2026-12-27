@@ -79,3 +79,21 @@ hello 返回 Guest `boot_id` 和 `bridge_pid`。任一变化都表示旧请求�
 `agent.worker_receipt` 保留原有元数据响应。`agent.worker_snapshot` 返回专用 `fs_read_snapshot` 读取的文件版本、文件长度及 Base64 正文。该内核工具要求文件 Capability，每次从偏移零读取最多 128 字节。凭证同时关联读取进程实例、文件 ID、句柄和 Worker 的 Context Path 序号。
 
 读取正文凭证需要通过两项检查：调用进程拥有该 Worker Domain，且调用进程本身仍有权限读原文件。自动巡检要求事件版本与 Worker 读取版本一致，正文为一份完整的短 UTF-8 文件。普通 Worker 读取凭证不返回正文。
+
+## 内核实验室
+
+在仓库根目录运行 `sh os/scripts/build-lab.sh`，在 `os/target/oscode-lab` 下生成配套的 os.bin、fs.img 和 SHA256SUMS。只用这一对镜像启动，避免普通回归构建覆盖默认 os.bin。以下命令在本机启动一个独立实例，复用该实例的工作盘。升级后请换一个新的工作盘文件名，旧盘含有旧版用户程序。
+
+```sh
+cd os
+(cd target/oscode-lab && sha256sum -c SHA256SUMS) || exit 1
+test -e target/oscode-lab/live.img || cp target/oscode-lab/fs.img target/oscode-lab/live.img
+make run-existing OSCODE=1 SERIAL_PORT=44329 QEMU_FORWARD= KERNEL_BIN=target/oscode-lab/os.bin FS_IMG=target/oscode-lab/live.img
+```
+
+Docker 内运行 QEMU 时显式传入 `SERIAL=tcp:0.0.0.0:44329,server=on,wait=off,nodelay=on`，只发布到宿主回环地址 `127.0.0.1:44329:44329`。该串口只支持单个客户端。已连接桌面服务时，通过桌面网关复测，不要另开串口连接。TCP 可达不能证明 AOB 就绪，必须检查 system.hello 的 features 和 agent.bind。
+
+- `lab.sample` 接收空对象。每次读取最新值，不进入修改请求的结果缓存，不保证重复读取一致。需要当前会话已绑定。
+- `lab.tune` 要求已绑定、请求幂等键、上次采样的 boot_id、domain_id、generation，另带 weight（1–16）或 heartbeat_ms（0 关闭，10–60000 毫秒开启）中的一项。成功返回同格式读数。身份不匹配报 LAB_STALE。结果未知时先重新采样，避免自动重发修改。
+- 4507 仅 OSCODE 模式开放，核对启动时创建的 Bridge 进程实例和域代次。fork 不传递调权资格，exec 清除资格。既有 4506 权限保持不变。权重只影响当前共享调度组，心跳仅针对 Bridge 本身。
+- ticks、hz、dispatches、handoffs、weight、fair 取自调度组。members、frames、queries、plans、snapshots 统计当前域。shared、pages、nodes、version、wakeups、wait_ms、heartbeat_ms、grants 是当前进程的数据。grants 计入持有且租约链有效的能力，不代表任意操作都可获授权。frames 仅统计活跃映射的不同 Path 页框，未暴露地址。多个内核调用依次取样，读数不是原子快照。
