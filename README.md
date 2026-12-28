@@ -1,104 +1,116 @@
-<p align="center"><img src="docs/assets/wreath-logo.webp" width="108" alt="知弈"></p>
+<p align="center"><img src="docs/assets/wreath-logo.webp" width="80" alt="知弈"></p>
+<h1 align="center">知弈 rCore</h1>
+<p align="center"><strong>面向多智能体协作的 RISC-V 操作系统内核</strong></p>
+<p align="center">
+  <a href="#核心特性">核心特性</a> · <a href="#系统架构">系统架构</a> · <a href="#快速开始">快速开始</a> · <a href="#实验结果">实验结果</a> · <a href="#开发文档">开发文档</a>
+</p>
 
-# 知弈 rCore
+知弈 rCore 是基于 [rCore-Tutorial-v3](https://github.com/rcore-os/rCore-Tutorial-v3) 开发的 Rust 教学与研究项目。它将智能体的资源管理、权限控制、上下文共享和协作调度引入内核，在 QEMU 模拟的 64 位 RISC-V 平台上运行。
 
-**在 RISC-V 操作系统里，让一条文件告警触发一支临时智能体团队。**
+多个智能体共同执行任务时，进程数量会变化，任务之间会相互等待，部分数据需要共享。知弈用 **AgentDomain** 管理一组进程的资源，用 **Capability** 限定跨域访问，用 **Context Path** 保存可分支的执行记录。内核还能根据进程间的等待关系调整调度顺序。
 
-知弈基于 rCore-Tutorial-v3。大模型运行在宿主机，通过 Bridge 为 Guest 中的角色提供决策。rCore 将角色落实为可调度的进程，为每个角色创建独立的 AgentDomain，控制文件访问和消息传递，并在任务结束后回收资源。
+仓库包含内核、用户态运行库、示例程序、OScode 工作台和实验工具。内核与示例程序可独立运行。需要大模型时，宿主机负责推理，Guest 内的用户程序通过 Bridge 获取决策并调用内核接口。
 
-[系统架构](#系统架构) · [运行演示](#运行演示) · [实验结果](#实验结果) · [开发文档](#开发文档)
+| 想做什么 | 从这里开始 |
+| --- | --- |
+| 本地启动系统，运行内核示例 | [快速开始](#快速开始) |
+| 编写智能体程序，了解系统调用和权限 | [用户态运行库](user/src) · [共享 ABI](abi) · [工具接口](docs/KERNEL_TOOL_RUNTIME.md) |
+| 接入模型，查看进程、文件和执行轨迹 | [OScode 工作台](host/oscode/README.md) |
+| 复现调度、内存和查询实验 | [实验报告](docs/AGENT_P11_RESULTS.md) · [复现指南](docs/experiments/p11/RUNBOOK.md) |
 
-## 一句话演示
+## 核心特性
 
-在 OScode 中发送以下指令，确认一次审批。
+### 资源隔离与协作调度
 
-> /team-watch-demo 演示 scheduler 告警巡检并保存报告
+- **按域分配 CPU 时间。** 调度器在域之间分配运行机会，再选择域内任务。一个团队增加工作进程时，仍按所在域的权重参与竞争。
+- **跟踪等待依赖。** 进程等待指定回复时，内核可以沿依赖链传递调度优先级，让有能力解除等待的进程更早运行，并拒绝形成环路的请求。
 
-宿主程序在临时 Guest 内新建样本并依次写入状态。监听进程等待内核文件事件，Guest 根据实际读到的版本决定是否允许组队。工作台可以分别打开两次任务的报告。
+### 受控共享与执行记录
 
-| 文件版本 | 观察到的状态 | 发生了什么 |
-| --- | --- | --- |
-| v2 → v3 | 正常 → 正常 | 监听进程等待，无团队运行 |
-| v4 | 首次告警 | 检索和复核进程交换文件引用，随后汇总、写入并回读报告 |
-| v5 | 重复告警 | 第一支团队已释放，监听仍在，不重复写报告 |
-| v6 → v7 | 恢复 → 再次告警 | 创建新团队，生成第二份报告，回收监听进程 |
+- **细粒度授权。** 进程可以授予另一个实例对特定资源的访问权，限制操作范围和有效期，并主动撤销授权。实例标识用于区分复用同一 PID 的不同进程。
+- **上下文分支。** Context Path 在配额内记录执行历史。多个分支可以共享同一份历史快照，修改时只复制涉及的页面。跨域读者可通过授权查看只读快照。
+- **结构化工具调用。** 用户程序通过统一接口查询工具、提交参数和读取结果。内核校验调用权限，记录操作结果，便于追踪一次任务使用了哪些资源。
 
-![OScode 协作页显示两轮团队、进程实例、IPC 回执与资源释放状态](host/oscode/output/playwright/patrol-2.png)
+### 文件、事件与通信
 
-[第一轮团队](host/oscode/output/playwright/patrol-1.png) · [查看报告内容](host/oscode/output/playwright/patrol-report.png) · [演示与异常处理](docs/bridge/P12_TEAM.md)
+- **AgentFS。** 文件支持类型、标签和关键词查询。持续查询允许订阅结果变化，版本化快照让协作进程核对它们读取的是否为同一版数据。
+- **事件驱动执行。** 进程可以阻塞等待消息、文件变化或心跳。接收方可按发送实例和消息类型提取回复，避免取走其他任务的消息。
 
 ## 系统架构
 
 ```mermaid
 flowchart TB
-  subgraph H["宿主机 · Host"]
-    UI["OScode Web / Electron<br/>任务 · 审批 · 执行轨迹"]
-    GW["Python 服务<br/>推理路由 · 参数校验"]
-    LLM["大模型服务<br/>目标选择 · 角色决策"]
-    UI <-->|HTTP / SSE| GW
-    GW <-->|Chat Completions| LLM
+  subgraph host["宿主机 · 可选"]
+    UI["OScode Web / Electron"]
+    H["宿主服务 · 审批与推理路由"]
+    L["模型服务"]
+    UI <-->|HTTP / SSE| H
+    H <-->|OpenAI API| L
   end
-  subgraph U["QEMU · RV64 Guest 用户态"]
-    B["OScode Bridge<br/>任务依赖 · 版本校验 · 生命周期"]
-    W["常驻监听进程<br/>告警与恢复"]
-    S["检索"]
-    A["复核"]
-    R["汇总"]
-    F["写入"]
-    W -->|版本与状态| B
-    B -->|启动| S
-    B -->|授予只读权限| A
-    S -->|跨域 IPC| A
-    A -->|复核回执| B
-    B -->|检查点| R
-    R -->|统计结果| B
-    B -->|新报告写权限| F
+  subgraph guest["QEMU · RISC-V 64"]
+    subgraph users["用户态"]
+      SH["Shell · 示例与实验程序"]
+      B["Guest Bridge · 团队管理"]
+      A["智能体进程"]
+      U["Rust 用户态运行库"]
+      SH --> U
+      B -->|创建与回收| A
+      B --> U
+      A --> U
+    end
+    subgraph kernel["rCore 内核"]
+      K["系统调用与工具运行时"]
+      D["AgentDomain<br/>资源管理与调度"]
+      C["Capability<br/>授权与撤销"]
+      P["Context Path<br/>快照与写时复制"]
+      E["Agent Loop<br/>IPC 与事件等待"]
+      F["AgentFS<br/>索引与持续查询"]
+      K --> D
+      K --> C
+      K --> P
+      K --> E
+      K --> F
+      F -->|变更通知| E
+    end
+    U <-->|共享 ABI| K
   end
-  subgraph K["rCore 内核"]
-    E["Agent Loop<br/>事件订阅与唤醒"]
-    D["AgentDomain<br/>进程隔离与调度"]
-    C["Capability<br/>授权与租约"]
-    FS["AgentFS<br/>文件版本与快照"]
-    FS -->|FILE_CHANGED| E
-  end
-  GW <-->|AOB RPC v1 · TCP / UART| B
-  E -->|唤醒| W
-  B -->|创建与释放| D
-  B -->|签发授权| C
-  A -->|读取快照| FS
-  F -->|写入报告| FS
-  classDef host fill:#e3efff,stroke:#4176b4,color:#152f54
-  classDef guest fill:#ddf5ed,stroke:#22846e,color:#103e34
-  classDef kernel fill:#fff0da,stroke:#be7927,color:#583210
-  class UI,GW,LLM host
-  class W,B,S,A,R,F guest
-  class E,D,C,FS kernel
+  H <-->|AOB RPC v1 · TCP / UART| B
+  classDef blue fill:#e3efff,stroke:#4176b4,color:#152f54
+  classDef green fill:#ddf5ed,stroke:#22846e,color:#103e34
+  classDef amber fill:#fff0da,stroke:#be7927,color:#583210
+  class UI,H,L blue
+  class SH,B,A,U green
+  class K,D,C,P,E,F amber
 ```
 
-图中展示巡检报告的执行路径。角色及其依赖预先注册在 Guest 中，管理器从目标反推所需角色。检索与复核先启动，二者退出后才启动汇总，最后由写入进程生成文件。模型不能直接指定可执行程序、PID 或授权范围。
+**内核**负责调度、授权、内存与事件传递。**Guest 用户态**决定任务如何拆分和执行。**宿主机**提供交互界面和模型服务。离线示例与接入模型的任务共用同一套内核接口。
 
-| 任务 | 按需创建的角色 |
-| --- | --- |
-| `/team 查找 scheduler 相关文件` | 检索 |
-| `/team 检查 scheduler 相关文件中的告警` | 检索、复核 |
-| `/team 检查 scheduler 相关文件并汇总告警数量` | 检索、复核、汇总 |
-| `/team-save 检查 scheduler 相关文件中的告警并保存报告` | 检索、复核、汇总、写入 |
+## 快速开始
 
-**使用已有文件**时发送 `/team-watch alpha scheduler`，由其他程序更新 alpha。一次监听最长 120 秒，最多触发两次组队，仅判断不超过 72 字节的完整记录。并发写入可能合并为最新版本。当前每个 Guest 同时支持一个巡检监听和一支团队。
+### 启动内核
 
-## 运行演示
-
-### 不接模型，直接体验内核
-
-在 Linux 或 WSL2 中准备 Rustup、GNU Make 和 QEMU 7+ 的 RISC-V 系统模拟器。在仓库根目录运行以下命令。
+在 Linux 或 WSL2 中安装 Rustup、GNU Make 和 QEMU 7.0 或更高版本的 RISC-V 系统模拟器。仓库通过 [rust-toolchain.toml](rust-toolchain.toml) 声明编译目标和工具链组件。
 
 ```sh
+git clone https://github.com/zongxi-Li/zhiyi-rCore.git
+cd zhiyi-rCore
 make -C os run QEMU_FORWARD=
 ```
 
-出现 `Rust user shell` 后输入 `agent_demo incident`，观察文件订阅、上下文分支、指定回复和依赖环拒绝。检查 `COLLAB_VERIFY` 与 `exit=0 domain_release=0`。也可用 `agent_fair` 观察调度权重变化，或用 `agent_demo snapshot` 验证跨域只读视图和授权撤销。
+看到 `Rust user shell` 和 `>>` 后，在 Guest 中任选一条命令运行。以下示例无需模型或 API 密钥。
 
-### 用宿主模型运行完整工作台
+| Guest 命令 | 观察重点 |
+| --- | --- |
+| `agent_fair` | 改变域权重，观察不同规模的进程组如何竞争 CPU |
+| `agent_demo snapshot` | 创建上下文分支，验证跨域只读访问、租约到期和撤销 |
+| `agent_demo incident` | 跟踪事件订阅、指定回复和依赖环检测，检查 `COLLAB_VERIFY` 与域释放结果 |
+
+### 接入 OScode 工作台
+
+OScode 提供 Web 和 Electron 两种界面。通过同一条 Bridge 连接，可以使用 Guest 终端、浏览文件、查看内核调用轨迹，并跟踪团队成员的创建与退出。
+
+<details>
+<summary>使用 Docker 和宿主机模型启动工作台</summary>
 
 以下为 Windows PowerShell 示例。准备 Docker Desktop、Node.js 24 和 uv。本地模型服务应在回环地址提供免密的 OpenAI 兼容接口，且只列出一个模型。将 8080 替换为实际端口。
 
@@ -113,7 +125,22 @@ npm run build
 .\.venv\Scripts\python.exe host/main.py --team-demo 8080 --guest-image rcore-oscode-guest:patrol --browser
 ```
 
-打开“协作”，选择“演示告警触发组队”。退出工作台后临时 Guest 内的文件会随之清除。其他模型配置和 Electron 启动方式见 [OScode 使用说明](host/oscode/README.md)。
+</details>
+
+### 试用多智能体协作
+
+Guest 根据任务目标从已注册的角色中选择成员。只读检索只需一个进程，生成报告则需要检索、复核、汇总和写入四个角色。每个角色拥有独立的权限域，管理器按依赖顺序创建进程并回收资源。
+
+| 在 OScode 中输入 | 可观察的行为 |
+| --- | --- |
+| `/team 查找 scheduler 相关文件` | 检索进程返回候选文件 |
+| `/team 检查 scheduler 相关文件中的告警` | 检索与复核进程通过 IPC 传递文件引用 |
+| `/team-save 检查 scheduler 相关文件中的告警并保存报告` | 汇总结果，由独立进程写入新文件并回读核对 |
+| `/team-watch-demo 演示 scheduler 告警巡检并保存报告` | 演示模式写入样本，观察告警触发组队、重复告警抑制和资源回收 |
+
+![OScode 协作面板展示团队成员、消息回执和资源释放状态](host/oscode/output/playwright/patrol-2.png)
+
+巡检演示每次最多监听 120 秒、触发两轮组队。已有文件的监听方式、记录大小限制和故障恢复策略见[团队协作指南](docs/bridge/P12_TEAM.md)。
 
 ### 自动验收
 
