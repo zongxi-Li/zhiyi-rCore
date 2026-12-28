@@ -64,7 +64,10 @@ pub fn sleep_for(ms: usize) -> Result<(), isize> {
     let mut timers = TIMERS.exclusive_access();
     timers.try_reserve(1).map_err(|_| -12isize)?;
     timers.push(TimerCondVar { expire_ms, task });
-    let cx = crate::task::block_current_task();
+    let cx = crate::task::block_for(
+        #[cfg(feature = "acg-adaptive")]
+        crate::agent_wait::adaptive::State::Timer,
+    );
     drop(timers);
     crate::task::schedule(cx);
     Ok(())

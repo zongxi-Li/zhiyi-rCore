@@ -72,7 +72,11 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         #[cfg(feature = "oscode")]
         crate::collab::LAB_SAMPLE => crate::task::cpu::lab(args).unwrap_or_else(|e| e),
         crate::collab::DOMAIN_CPU => crate::task::cpu::control(args).unwrap_or_else(|e| e),
-        crate::collab::WAIT_REPLY..=crate::collab::STATS => {
+        crate::collab::WAIT_REPLY..=crate::collab::STATS
+        | crate::collab::ACG_WAIT_ALL
+        | crate::collab::ACG_WAIT_PLAN
+        | crate::collab::ACG_WAIT_PROFILE
+        | crate::collab::ACG_WAIT_RUN => {
             crate::agent_wait::syscall(syscall_id, args).unwrap_or_else(|e| e)
         }
         SYSCALL_DUP => sys_dup(args[0]),

@@ -117,6 +117,8 @@ pub fn wakeup_task(task: Arc<TaskControlBlock>) {
     if task_inner.task_status != TaskStatus::Blocked || task_inner.res.is_none() {
         return;
     }
+    #[cfg(feature = "acg-adaptive")]
+    task_inner.runtime.enter(crate::agent_wait::adaptive::State::Ready);
     task_inner.task_status = TaskStatus::Ready;
     drop(task_inner);
     add_task(task);

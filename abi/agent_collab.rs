@@ -7,6 +7,18 @@ pub const QUERY_READ: usize = 4503;
 pub const QUERY_CLOSE: usize = 4504;
 pub const STATS: usize = 4505;
 pub const LAB_SAMPLE: usize = 4507;
+/// [pointer to [pid, instance, tag] triples, count, timeout_ms, 0, 0, 0].
+pub const ACG_WAIT_ALL: usize = 4508;
+pub const ACG_MAX_REPLIES: usize = 4;
+/// Same triples as WAIT_ALL. Words 3..5 are packed heights, loan slots, zero.
+pub const ACG_WAIT_PLAN: usize = 4509;
+pub const ACG_MAX_LOANS: usize = 2;
+pub const ACG_MAX_HEIGHT: u8 = 16;
+// Cumulative counters in the reserved tail of the v1 metrics snapshot.
+pub const ACG_PLANS: usize = 59;
+pub const ACG_GRANTS: usize = 60;
+pub const ACG_RETURNS: usize = 61;
+pub const ACG_REFILLS: usize = 62;
 pub const DOMAIN_CPU: usize = 4506;
 pub const SNAP_CREATE: usize = 4510;
 pub const SNAP_GRANT: usize = 4511;
@@ -34,3 +46,54 @@ pub const FEATURE_SLICE_HANDOFF: u64 = 1 << 4;
 pub const FEATURE_WATCH_INDEX: u64 = 1 << 5;
 pub const FEATURE_COLLAB_METRICS: u64 = 1 << 6;
 pub type Args = [u64; 6];
+
+/// P15 [triples, count, timeout_ms, heights | work << 32, policy | prior << 8, out].
+/// Byte lanes are in ABI order. Prior is the 1-based previous last responder
+/// for TAIL only. All lending policies have one slot. Unused bits are zero.
+pub const ACG_WAIT_PROFILE: usize = 4516;
+pub const PROFILE_OBSERVE: u64 = 0;
+pub const PROFILE_HEIGHT: u64 = 1;
+pub const PROFILE_WORK: u64 = 2;
+pub const PROFILE_TAIL: u64 = 3;
+/// One RV64 clock for all instants. Zero resume means no blocking took place.
+/// Masks refer to input positions, and message IDs break same-tick ties.
+#[repr(C)]
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct JoinProfile {
+    pub checked: u64,
+    pub resumed: u64,
+    pub missing: u64,
+    pub initial: u64,
+    pub queued: [u64; ACG_MAX_REPLIES],
+    pub messages: [u64; ACG_MAX_REPLIES],
+}
+const _: () = assert!(size_of::<JoinProfile>() == 12 * 8);
+
+/// P16 [triples, count, timeout_ms, 0, fixed/ready, out]. One slot, input order.
+pub const ACG_WAIT_RUN: usize = 4517;
+pub const RUN_FIXED: u64 = 0;
+pub const RUN_READY: u64 = 1;
+/// Scheduler residency from checked to reply notification, in RV64 ticks.
+/// Early and unused lanes are zero. Blocked-loan ticks overlap blocked time.
+#[repr(C)]
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct Residency {
+    pub ready: u64,
+    pub running: u64,
+    pub timer: u64,
+    pub message: u64,
+    pub other: u64,
+    pub blocked_loan: u64,
+    pub grants: u64,
+    pub ended: u64,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct RunProfile {
+    pub join: JoinProfile,
+    pub lanes: [Residency; ACG_MAX_REPLIES],
+    pub transfers: u64,
+    pub parks: u64,
+    pub preemptions: u64,
+}
+const _: () = assert!(size_of::<RunProfile>() == 47 * 8);

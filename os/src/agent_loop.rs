@@ -18,6 +18,8 @@ use alloc::{
 const MAX_AGENTS: usize = 256;
 const EVENTS: usize = 32;
 const MESSAGES: usize = 16;
+// A single non-consuming join must fit in an otherwise empty inbox.
+const _: () = assert!(crate::collab::ACG_MAX_REPLIES <= MESSAGES);
 const EVENT_BYTES: usize = core::mem::size_of::<AgentEvent>();
 const EACCES: isize = -13;
 const EINVAL: isize = -22;
@@ -29,6 +31,8 @@ static WAIT_HANDOFF: UPIntrFreeCell<()> = unsafe { UPIntrFreeCell::new(()) };
 static NEXT_MESSAGE: UPIntrFreeCell<u64> = unsafe { UPIntrFreeCell::new(1) };
 
 struct Message {
+    #[cfg(feature = "acg-profile")]
+    queued: u64,
     generation: u64,
     fields: [u64; MESSAGE_HEADER / 8],
     payload: Vec<u8>,
@@ -442,6 +446,8 @@ fn wait(
     }
     loop {
         let handoff = WAIT_HANDOFF.exclusive_access();
+        #[cfg(feature = "acg-adaptive")]
+        let reason;
         {
             let mut inner = process.inner_exclusive_access();
             let inner = &mut *inner;
@@ -470,13 +476,25 @@ fn wait(
                 runtime.dropped = 0;
                 return Ok(());
             }
+            #[cfg(feature = "acg-adaptive")]
+            {
+                use crate::agent_wait::adaptive::State;
+                reason = if runtime.mask == event_mask(MESSAGE_RECEIVED) {
+                    State::Message
+                } else {
+                    State::Other
+                };
+            }
             runtime.waiter = Some(Arc::downgrade(principal));
             runtime.blocked_since = get_time_ms() as u64;
             runtime.dispatches_at_wait = runtime.dispatches;
             agent.loop_state = State::Waiting;
         }
         // The separate interrupt guard keeps the subscription-to-block transition atomic.
-        let cx = task::block_current_task();
+        let cx = task::block_for(
+            #[cfg(feature = "acg-adaptive")]
+            reason,
+        );
         drop(handoff);
         task::schedule(cx);
     }
@@ -616,6 +634,8 @@ fn send(
         let message_id = *id;
         *id = id.checked_add(1).ok_or(-75isize)?;
         runtime.inbox.push_back(Message {
+            #[cfg(feature = "acg-profile")]
+            queued: 0,
             generation: sender.generation,
             fields: [
                 message_id,
@@ -629,6 +649,10 @@ fn send(
             ],
             payload,
         });
+        #[cfg(feature = "acg-profile")]
+        {
+            runtime.inbox.back_mut().unwrap().queued = crate::timer::get_time() as u64;
+        }
         message_id
     };
     // Publish first: on a short output buffer the record remains readable by
@@ -667,6 +691,54 @@ fn grant(caller: &Arc<ProcessControlBlock>, _: u64, args: &Args<'_>, out: &mut V
     Ok(())
 }
 
+impl Message {
+    fn matches_reply(&self, domain: u64, generation: u64, [pid, instance, tag]: [u64; 3]) -> bool {
+        self.generation == generation
+            && self.fields[1] == pid
+            && self.fields[2] == domain
+            && self.fields[4] == tag
+            && self.fields[7] == instance
+    }
+}
+
+#[cfg(feature = "acg-wait-all")]
+pub(crate) fn reply_queued(
+    caller: &ProcessControlBlock,
+    domain: u64,
+    generation: u64,
+    key: [u64; 3],
+) -> Result<bool, isize> {
+    let inner = caller.inner_exclusive_access();
+    let runtime = inner.agent_loop.as_ref().ok_or(EACCES)?;
+    Ok(runtime
+        .inbox
+        .iter()
+        .any(|m| m.matches_reply(domain, generation, key)))
+}
+
+/// Use the first match, just as take_reply does. Later duplicates, unrelated
+/// tags and other generations must not move the apparent completion instant.
+#[cfg(feature = "acg-profile")]
+pub(crate) fn stamp_replies(
+    caller: &ProcessControlBlock,
+    domain: u64,
+    generation: u64,
+    keys: &[[u64; 3]],
+    result: &mut crate::collab::JoinProfile,
+) -> Result<(), isize> {
+    let inner = caller.inner_exclusive_access();
+    let inbox = &inner.agent_loop.as_ref().ok_or(EACCES)?.inbox;
+    for (i, &key) in keys.iter().enumerate() {
+        let m = inbox
+            .iter()
+            .find(|m| m.matches_reply(domain, generation, key))
+            .ok_or(-11isize)?;
+        result.queued[i] = m.queued;
+        result.messages[i] = m.fields[0];
+    }
+    Ok(())
+}
+
 pub(crate) fn take_reply(
     caller: &ProcessControlBlock,
     domain: u64,
@@ -676,13 +748,11 @@ pub(crate) fn take_reply(
     let mut inner = caller.inner_exclusive_access();
     let token = inner.memory_set.token();
     let runtime = inner.agent_loop.as_mut().ok_or(EACCES)?;
-    let Some(i) = runtime.inbox.iter().position(|m| {
-        m.generation == generation
-            && m.fields[1] == pid
-            && m.fields[2] == domain
-            && m.fields[4] == kind
-            && m.fields[7] == instance
-    }) else {
+    let Some(i) = runtime
+        .inbox
+        .iter()
+        .position(|m| m.matches_reply(domain, generation, [pid, instance, kind]))
+    else {
         return Ok(None);
     };
     let m = &runtime.inbox[i];

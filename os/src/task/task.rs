@@ -33,6 +33,8 @@ pub struct TaskControlBlockInner {
     pub trap_cx_ppn: PhysPageNum,
     pub task_cx: TaskContext,
     pub task_status: TaskStatus,
+    #[cfg(feature = "acg-adaptive")]
+    pub(crate) runtime: crate::agent_wait::adaptive::Runtime,
     pub agent_priority: bool,
     pub inherited: u16,
     pub wait_result: isize,
@@ -71,6 +73,8 @@ impl TaskControlBlock {
                     trap_cx_ppn,
                     task_cx: TaskContext::goto_trap_return(kstack_top),
                     task_status: TaskStatus::Ready,
+                    #[cfg(feature = "acg-adaptive")]
+                    runtime: Default::default(),
                     agent_priority: false,
                     inherited: 0,
                     wait_result: 0,

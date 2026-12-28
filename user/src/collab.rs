@@ -4,6 +4,101 @@ fn call(id: usize, a: Args) -> Result<usize, isize> {
     let rc = syscall(id, [VERSION, a.as_ptr() as usize, size_of::<Args>()]);
     if rc < 0 { Err(rc) } else { Ok(rc as usize) }
 }
+/// Non-consuming barrier for distinct children. Consume each reply with wait_reply.
+pub fn wait_all(peers: &[[u64; 3]], timeout_ms: u64) -> Result<(), isize> {
+    call(
+        ACG_WAIT_ALL,
+        [
+            peers.as_ptr() as u64,
+            peers.len() as u64,
+            timeout_ms,
+            0,
+            0,
+            0,
+        ],
+    )
+    .map(|_| ())
+}
+
+/// P14 requires an explicit priority principal for nonzero loan slots.
+/// Slot zero validates and waits without changing the ready queues.
+pub fn wait_plan(
+    peers: &[[u64; 3]],
+    timeout_ms: u64,
+    heights: &[u8],
+    slots: usize,
+) -> Result<(), isize> {
+    if heights.len() != peers.len() || heights.len() > ACG_MAX_REPLIES {
+        return Err(-22);
+    }
+    let mut packed = [0; 8];
+    packed[..heights.len()].copy_from_slice(heights);
+    call(
+        ACG_WAIT_PLAN,
+        [
+            peers.as_ptr() as u64,
+            peers.len() as u64,
+            timeout_ms,
+            u64::from_le_bytes(packed),
+            slots as u64,
+            0,
+        ],
+    )
+    .map(|_| ())
+}
+
+/// P15 pairs height/work hints with input triples. The returned timestamps
+/// describe this call only. The replies remain in the caller's inbox.
+pub fn wait_profile(
+    peers: &[[u64; 3]],
+    timeout_ms: u64,
+    hints: &[[u8; 2]],
+    policy: u64,
+    prior: u8,
+) -> Result<JoinProfile, isize> {
+    if peers.len() != hints.len() || peers.len() > ACG_MAX_REPLIES || policy > PROFILE_TAIL {
+        return Err(-22);
+    }
+    let mut packed = [0; 8];
+    for (i, &[height, work]) in hints.iter().enumerate() {
+        packed[i] = height;
+        packed[i + ACG_MAX_REPLIES] = work;
+    }
+    let mut out = JoinProfile::default();
+    call(
+        ACG_WAIT_PROFILE,
+        [
+            peers.as_ptr() as u64,
+            peers.len() as u64,
+            timeout_ms,
+            u64::from_le_bytes(packed),
+            policy | (u64::from(prior) << 8),
+            &mut out as *mut JoinProfile as u64,
+        ],
+    )?;
+    Ok(out)
+}
+
+pub fn wait_run(
+    peers: &[[u64; 3]],
+    timeout_ms: u64,
+    policy: u64,
+) -> Result<alloc::boxed::Box<RunProfile>, isize> {
+    let mut out = alloc::boxed::Box::new(RunProfile::default());
+    call(
+        ACG_WAIT_RUN,
+        [
+            peers.as_ptr() as u64,
+            peers.len() as u64,
+            timeout_ms,
+            0,
+            policy,
+            &mut *out as *mut RunProfile as u64,
+        ],
+    )?;
+    Ok(out)
+}
+
 pub fn wait_reply(
     pid: u64,
     instance: u64,
@@ -116,9 +211,19 @@ pub fn cpu(domain: u64, generation: u64, weight: u64) -> Result<[u64; 6], isize>
     Ok(result)
 }
 
-pub fn lab_sample(domain: u64, generation: u64, weight: u64) -> Result<[u64;8],isize> {
-    let mut result = [0u64;8];
-    call(LAB_SAMPLE, [domain,generation,weight,result.as_mut_ptr() as u64,64,0])?;
+pub fn lab_sample(domain: u64, generation: u64, weight: u64) -> Result<[u64; 8], isize> {
+    let mut result = [0u64; 8];
+    call(
+        LAB_SAMPLE,
+        [
+            domain,
+            generation,
+            weight,
+            result.as_mut_ptr() as u64,
+            64,
+            0,
+        ],
+    )?;
     Ok(result)
 }
 

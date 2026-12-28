@@ -42,6 +42,8 @@ pub fn suspend_current_and_run_next() {
     let mut task_inner = task.inner_exclusive_access();
     let task_cx_ptr = &mut task_inner.task_cx as *mut TaskContext;
     // Change status to Ready
+    #[cfg(feature = "acg-adaptive")]
+    task_inner.runtime.enter(crate::agent_wait::adaptive::State::Ready);
     task_inner.task_status = TaskStatus::Ready;
     drop(task_inner);
     // ---- release current TCB
@@ -54,8 +56,19 @@ pub fn suspend_current_and_run_next() {
 
 /// This function must be followed by a schedule
 pub fn block_current_task() -> *mut TaskContext {
+    block_for(
+        #[cfg(feature = "acg-adaptive")]
+        crate::agent_wait::adaptive::State::Other,
+    )
+}
+
+pub(crate) fn block_for(
+    #[cfg(feature = "acg-adaptive")] state: crate::agent_wait::adaptive::State,
+) -> *mut TaskContext {
     let task = take_current_task().unwrap();
     let mut task_inner = task.inner_exclusive_access();
+    #[cfg(feature = "acg-adaptive")]
+    task_inner.runtime.enter(state);
     task_inner.task_status = TaskStatus::Blocked;
     &mut task_inner.task_cx as *mut TaskContext
 }

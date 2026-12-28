@@ -53,6 +53,8 @@ pub const FORK_SHARED_PAGES: usize = 43;
 pub const PREDICATE_ROWS: usize = 44;
 pub const WAIT_PEER_ENQUEUE: usize = 45;
 pub const LAST_WAIT_CREATED_MS: usize = 46;
+#[cfg(feature = "acg-wait-all")]
+pub const ACG_JOIN_BLOCKED: usize = 47;
 
 // Instantaneous watermarks (filled by snapshot()).
 pub const G_LIVE_AGENTS: usize = 48;
@@ -74,7 +76,9 @@ static LAST_EVENT_MS: AtomicU64 = AtomicU64::new(0);
 
 #[inline]
 pub fn add(index: usize, value: u64) {
-    if index < G_LIVE_AGENTS {
+    if index < G_LIVE_AGENTS
+        || (crate::collab::ACG_PLANS..=crate::collab::ACG_REFILLS).contains(&index)
+    {
         COUNTERS[index].fetch_add(value, Relaxed);
     }
 }
@@ -116,5 +120,9 @@ pub fn snapshot(out: &mut [u64; WORDS]) {
     out[G_CAPABILITIES] = crate::capability::entry_count() as u64;
     out[G_FRAMES_AVAILABLE] = crate::mm::frames_available() as u64;
     out[G_LAST_EVENT_MS] = LAST_EVENT_MS.load(Relaxed);
+    #[cfg(feature = "acg-plan")]
+    for i in crate::collab::ACG_PLANS..=crate::collab::ACG_REFILLS {
+        out[i] = COUNTERS[i].load(Relaxed);
+    }
     out[G_MAGIC] = MAGIC;
 }
