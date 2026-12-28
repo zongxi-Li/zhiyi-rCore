@@ -29,3 +29,6 @@ pushall.sh
 /.kiro/
 /.cody/
 /.copilot/
+
+# Python experiment runners
+__pycache__/
