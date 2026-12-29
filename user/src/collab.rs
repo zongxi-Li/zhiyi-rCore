@@ -211,6 +211,22 @@ pub fn cpu(domain: u64, generation: u64, weight: u64) -> Result<[u64; 6], isize>
     Ok(result)
 }
 
+pub fn lab_sample_extended(domain: u64, generation: u64, weight: u64) -> Result<[u64; 8 + LAB_WORDS], isize> {
+    let mut result = [0u64; 8 + LAB_WORDS];
+    call(
+        LAB_SAMPLE,
+        [
+            domain,
+            generation,
+            weight,
+            result.as_mut_ptr() as u64,
+            (8 + LAB_WORDS) as u64 * 8,
+            0,
+        ],
+    )?;
+    Ok(result)
+}
+
 pub fn lab_sample(domain: u64, generation: u64, weight: u64) -> Result<[u64; 8], isize> {
     let mut result = [0u64; 8];
     call(

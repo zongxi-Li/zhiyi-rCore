@@ -1759,8 +1759,10 @@ pub fn lab(boot_id: &str, body: &mut Body, weight: u64, heartbeat: Option<u64>) 
     use user_lib::{agent_loop, collab};
     let mut domain = AgentDomainInfo::default();
     checked(sys_agent_domain_info(0, &mut domain))?;
-    let [frames, shared, queries, plans, snapshots, grants, wakeups, wait_ms] =
-        collab::lab_sample(domain.domain_id, domain.generation, weight).map_err(Error::kernel)?;
+    let values = collab::lab_sample_extended(domain.domain_id, domain.generation, weight).map_err(Error::kernel)?;
+    let [frames, shared, queries, plans, snapshots, grants, wakeups, wait_ms] = values[..8] else {
+        return Err(INVALID_PARAMS);
+    };
     if let Some(ms) = heartbeat {
         if ms == 0 { agent_loop::heartbeat_stop() } else { agent_loop::heartbeat_set(ms as usize) }
             .map_err(Error::kernel)?;
@@ -1772,6 +1774,12 @@ pub fn lab(boot_id: &str, body: &mut Body, weight: u64, heartbeat: Option<u64>) 
         get_time(),getpid(),domain.domain_id,domain.generation,domain.member_count).map_err(|_|BUSY)?;
     write!(body,r#""ticks":{ticks},"dispatches":{dispatches},"weight":{current},"handoffs":{handoffs},"hz":{hz},"fair":{fair},"#).map_err(|_|BUSY)?;
     write!(body,r#""frames":{frames},"shared":{shared},"queries":{queries},"plans":{plans},"snapshots":{snapshots},"grants":{grants},"wakeups":{wakeups},"wait_ms":{wait_ms},"#).map_err(|_|BUSY)?;
+    body.write_str(r#""telemetry_v1":["#).map_err(|_|BUSY)?;
+    for (i, value) in values[8..].iter().enumerate() {
+        if i != 0 { body.write_char(',').map_err(|_|BUSY)?; }
+        write!(body, "{value}").map_err(|_|BUSY)?;
+    }
+    body.write_str("],").map_err(|_|BUSY)?;
     write!(body,r#""heartbeat_ms":{},"pages":{},"nodes":{},"version":{}}}"#,
         info.heartbeat_interval_ms,info.context_pages,info.context_count,info.context_version).map_err(|_|BUSY)
 }
