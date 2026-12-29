@@ -1,6 +1,8 @@
 mod context;
 pub(crate) mod cpu;
 mod id;
+#[cfg(feature = "oscode")]
+pub(crate) mod lab;
 mod manager;
 mod process;
 mod processor;

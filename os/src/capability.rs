@@ -224,6 +224,8 @@ impl CapabilityManager {
         cap.capability_id = CapabilityHandle(self.next_id);
         self.next_id += 1;
         self.entries.push(cap);
+        #[cfg(feature = "oscode")]
+        crate::task::lab::ISSUED.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
         Ok(cap.capability_id.0 as isize)
     }
 
@@ -387,6 +389,8 @@ pub fn revoke(caller: &Arc<ProcessControlBlock>, handle: CapabilityHandle) -> Re
         manager.check(caller, cap, get_time_ms() as u64)?;
     }
     cap.revoked = true;
+    #[cfg(feature = "oscode")]
+    crate::task::lab::REVOKED.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
     manager.replace(cap);
     Ok(0)
 }

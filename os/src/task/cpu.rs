@@ -239,7 +239,7 @@ pub fn lab([version, ptr, len]: [usize; 3]) -> Result<isize, isize> {
     mm::try_copy_from_user(token, ptr as *const u8, &mut buf)?;
     let [id, generation, weight, out, size, reserved]: [u64; 6] =
         core::array::from_fn(|i| u64::from_le_bytes(buf[8 * i..8 * i + 8].try_into().unwrap()));
-    if weight > 16 || reserved != 0 || size != 64 {
+    if weight > 16 || reserved != 0 || (size != 64 && size != 64 + crate::collab::LAB_WORDS as u64 * 8) {
         return Err(-22);
     }
     let binding = p
@@ -253,7 +253,7 @@ pub fn lab([version, ptr, len]: [usize; 3]) -> Result<isize, isize> {
     {
         return Err(-116);
     }
-    mm::validate_user_write(token, out as *mut u8, 64)?;
+    mm::validate_user_write(token, out as *mut u8, size as usize)?;
     let frames = crate::agent_loop::path_frames(id)?;
     let inner = p.inner_exclusive_access();
     let rt = inner.agent_loop.as_ref().ok_or(-13isize)?;
@@ -268,6 +268,11 @@ pub fn lab([version, ptr, len]: [usize; 3]) -> Result<isize, isize> {
         rt.wait_ms,
     ];
     drop(inner);
+    if size > 64 {
+        for (i, word) in super::lab::sample().iter().enumerate() {
+            mm::try_copy_to_user(token, (out as usize + 64 + i * 8) as *mut u8, &word.to_le_bytes())?;
+        }
+    }
     for (i, v) in values.iter().enumerate() {
         mm::try_copy_to_user(token, (out as usize + i * 8) as *mut u8, &v.to_le_bytes())?;
     }

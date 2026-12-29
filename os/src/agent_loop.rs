@@ -103,6 +103,10 @@ impl Runtime {
         event: Option<AgentEvent>,
     ) -> Option<Arc<TaskControlBlock>> {
         let task = self.waiter.take()?.upgrade()?;
+        #[cfg(feature = "oscode")]
+        if event.as_ref().is_some_and(|ev| ev.kind == HEARTBEAT) {
+            crate::task::lab::BEAT_WAKE.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+        }
         stats::inc(stats::EVENT_DELIVERED);
         if let Some(ev) = event {
             if ev.kind == FILE_CHANGED {
@@ -655,6 +659,8 @@ fn send(
         }
         message_id
     };
+    #[cfg(feature = "oscode")]
+    crate::task::lab::sent(sender.domain.id(), recipient.domain.id());
     // Publish first: on a short output buffer the record remains readable by
     // ordinary IPC. Successful precise consumption removes its notification.
     deliver(

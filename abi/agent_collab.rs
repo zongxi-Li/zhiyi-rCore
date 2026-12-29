@@ -6,6 +6,8 @@ pub const QUERY_WAIT: usize = 4502;
 pub const QUERY_READ: usize = 4503;
 pub const QUERY_CLOSE: usize = 4504;
 pub const STATS: usize = 4505;
+/// Optional OSCODE extension: 14 gauges/counters, 8 CPU pairs, 6 IPC triples.
+pub const LAB_WORDS: usize = 48;
 pub const LAB_SAMPLE: usize = 4507;
 /// [pointer to [pid, instance, tag] triples, count, timeout_ms, 0, 0, 0].
 pub const ACG_WAIT_ALL: usize = 4508;

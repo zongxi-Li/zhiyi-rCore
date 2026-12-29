@@ -41,8 +41,14 @@ pub fn run_tasks() {
         crate::agent_wait::adaptive::before_dispatch();
         if let Some(task) = fetch_task() {
             let idle_task_cx_ptr = processor.get_idle_task_cx_ptr();
+            #[cfg(feature = "oscode")]
+            let mut domain_id = 0;
             if let Some(process) = task.process.upgrade() {
                 let mut inner = process.inner_exclusive_access();
+                #[cfg(feature = "oscode")]
+                if let Some(binding) = &inner.agent_domain {
+                    domain_id = binding.domain.id();
+                }
                 if let Some(agent) = inner.agent.as_mut() {
                     agent.loop_state = crate::agent::AgentLoopState::Running;
                 }
@@ -65,7 +71,10 @@ pub fn run_tasks() {
             unsafe {
                 __switch(idle_task_cx_ptr, next_task_cx_ptr);
             }
-            account.charge(crate::timer::get_time().saturating_sub(start));
+            let elapsed = crate::timer::get_time().saturating_sub(start);
+            account.charge(elapsed);
+            #[cfg(feature = "oscode")]
+            super::lab::charge(domain_id, elapsed as u64);
         } else {
             drop(processor);
             // Device and timer interrupts can make a blocked task runnable.
