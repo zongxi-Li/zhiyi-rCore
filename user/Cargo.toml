@@ -19,6 +19,9 @@ virtio-input-decoder = "0.1.4"
 oscode = []
 # Disposable acceptance image only. Force the first summary attempt to exit.
 team-fault-test = []
+# Disposable acceptance image only. Alter the anonymous counter response.
+team-disagree-test = []
+team-readonly-test = []
 
 [profile.release]
 debug = true

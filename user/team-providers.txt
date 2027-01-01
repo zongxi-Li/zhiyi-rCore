@@ -1,0 +1,3 @@
+# Contract and trusted Cargo binary. The Guest advertises installed entries only.
+flags_v1 ext_tally
+triage_v1 ext_triage

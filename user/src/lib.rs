@@ -13,6 +13,7 @@ mod agent;
 pub mod agent_loop;
 pub mod acg;
 pub mod team_ipc;
+pub mod team_worker;
 pub mod p11;
 pub mod collab;
 #[path = "../../abi/agent_collab.rs"]
