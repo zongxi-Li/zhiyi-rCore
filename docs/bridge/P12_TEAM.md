@@ -40,6 +40,17 @@ python host/main.py --team-demo 8080 --guest-image rcore-oscode-guest:patrol --b
 
 2026-12-27 本机 Chrome 连接 Strata 和 QEMU。监听 PID 3 保持不变，团队 4、8 分别回收四个 Domain。打开 run-4.txt 和 run-8.txt，核对文件 ID 4 的 v4、v7，未混入 beta。编号只代表这次运行。可查看[第一轮](../../host/oscode/output/playwright/patrol-1.png)、[第二轮](../../host/oscode/output/playwright/patrol-2.png)和[报告回读](../../host/oscode/output/playwright/patrol-report.png)。之后增加了每次处理 RPC 帧时排空监听管道的逻辑，并在新镜像复跑三组 QEMU 回归。
 
+## P14-14 至 P14-17 组合任务
+
+`team.registry` 中的 `triage.mission_v1=true` 表示支持组合任务。主机在审批范围内发送 `triage,count,save` 或 `triage,count,verify,save`。后者要求强制核验。旧的单独 `triage` 仍然只读。Guest 检查完整依赖和已安装程序，拒绝省略汇总、混入自选实现或改变授权范围的计划。
+
+1. 检索和复核产生本批记录。分诊程序只接收关联编号和分类标记，模式 4 为按需，5 为强制。分诊通过 `ASSIST` 请求独立计数，等待团队管理进程对同一请求的 `RESOLUTION`。按需且队列为空时跳过核验。强制模式和队列非空时均需取得授权，否则停止。协商范围仅限独立计数。
+2. 管理进程按预算追加核验节点，保留已完成的工作。5 个实例可完成无需核验的路径，6 个可完成双路核验，默认 7 个允许汇总因指定异常退出时由 `ext_tally` 接替一次。失败实例也占用预算。独立计数由 `team_counter` 完成。写入进程不重试。
+3. Guest 复算分类、优先级和统计结果，拒绝核验不一致时写入。报告以文件编号标记 `investigate` 和 `check-source`。主机核对启动标识、回执、释放状态及报告正文。
+4. `delegation` 含 `request`、`sender`（分诊实例号）和 `decision`（accepted、skipped、denied）。仅组合任务使用紧凑成员数组，依次为 role、program、registered、pid、instance、domain_id、generation、requested、released、exit_code。关联节点使用实例号，PID 可被重用。
+
+构建入口为 `host/oscode/scripts/build-p14.sh`。标准镜像为 `rcore-oscode-guest:p1417`。仅在隔离测试中使用 -fault、-disagree、-minimal、-readonly、-mismatch 变体。在宿主仓库设置 `ZHIYI_P1417_QEMU_TEST=1` 后执行 `python -m pytest apps/agent/tests/test_chat_guest_team.py -k "mission or delegation"`。对照实验与人工验收见宿主仓库 `docs/开发记录/rCore-P14-17-验收.md`。
+
 ## P14-13 只读分诊契约
 
 在 `user/team-providers.txt` 中登记 `triage_v1 ext_triage`。每份清单允许最多一个分诊程序、八个 flags_v1 程序，程序名不得跨契约重复。未登记时仍可构建。Bridge 仅在程序和前置程序均可用时，在 `team.registry` v2 顶层返回可选的 `triage_v1` 程序名。原 agents 和 extensions.flags_v1 保留，宿主将该字段解析为独立的 triage 能力。新增其他类型仍要实现各自的协议、权限及结果校验。
@@ -48,7 +59,7 @@ python host/main.py --team-demo 8080 --guest-image rcore-oscode-guest:patrol --b
 
 DECISION 载荷为字节 3、8 字节原关联编号和至多 4 个分类标记。PRIORITIES 回执带同一编号和零基索引序列。必须完整列出所有 ! 再列出所有 ?，各组保持原顺序，排除 +。Guest 在正常退出后检查回执，完成时返回 `files` 与 `queue`，宿主再次检查后才展示。空队列合法。分诊不是持续监听，不覆盖下一批候选。
 
-运行 `host/oscode/scripts/build-p14.sh` 并按输出构建 p1413 系列镜像。minimal 在磁盘上省略全部 ext_ 程序，readonly 仅移除写入程序。设置 `ZHIYI_P1413_QEMU_TEST=1` 后执行 `pytest apps/agent/tests/test_chat_guest_team.py -k triage`。
+运行 `host/oscode/scripts/build-p14.sh` 并按输出构建 p1417 系列镜像。minimal 在磁盘上省略全部 ext_ 程序，readonly 仅移除写入程序。同时设置 `ZHIYI_P1413_QEMU_TEST=1` 和 `ZHIYI_P1417_QEMU_TEST=1` 后执行 `pytest apps/agent/tests/test_chat_guest_team.py -k triage`。
 
 ## P14-12 汇总扩展注册与发现
 
