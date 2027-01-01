@@ -211,6 +211,15 @@ pub fn cpu(domain: u64, generation: u64, weight: u64) -> Result<[u64; 6], isize>
     Ok(result)
 }
 
+/// Read-only snapshot. These are domain table slots, not a reservation.
+pub fn domain_slots(domain: u64, generation: u64) -> Result<[u64; LAB_DOMAIN_WORDS], isize> {
+    let mut result = [0; LAB_DOMAIN_WORDS];
+    call(LAB_SAMPLE, [
+        domain, generation, 0, result.as_mut_ptr() as u64, core::mem::size_of_val(&result) as u64, 0,
+    ])?;
+    Ok(result)
+}
+
 pub fn lab_sample_extended(domain: u64, generation: u64, weight: u64) -> Result<[u64; 8 + LAB_WORDS], isize> {
     let mut result = [0u64; 8 + LAB_WORDS];
     call(

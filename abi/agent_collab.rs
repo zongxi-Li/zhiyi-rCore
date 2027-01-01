@@ -9,6 +9,8 @@ pub const STATS: usize = 4505;
 /// Optional OSCODE extension: 14 gauges/counters, 8 CPU pairs, 6 IPC triples.
 pub const LAB_WORDS: usize = 48;
 pub const LAB_SAMPLE: usize = 4507;
+/// Read-only LAB_SAMPLE with zero weight: [domain capacity, occupied slots].
+pub const LAB_DOMAIN_WORDS: usize = 2;
 /// [pointer to [pid, instance, tag] triples, count, timeout_ms, 0, 0, 0].
 pub const ACG_WAIT_ALL: usize = 4508;
 pub const ACG_MAX_REPLIES: usize = 4;

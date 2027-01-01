@@ -239,7 +239,10 @@ pub fn lab([version, ptr, len]: [usize; 3]) -> Result<isize, isize> {
     mm::try_copy_from_user(token, ptr as *const u8, &mut buf)?;
     let [id, generation, weight, out, size, reserved]: [u64; 6] =
         core::array::from_fn(|i| u64::from_le_bytes(buf[8 * i..8 * i + 8].try_into().unwrap()));
-    if weight > 16 || reserved != 0 || (size != 64 && size != 64 + crate::collab::LAB_WORDS as u64 * 8) {
+    let domains_only = size == (crate::collab::LAB_DOMAIN_WORDS * 8) as u64;
+    if weight > 16 || reserved != 0 || (domains_only && weight != 0)
+        || (!domains_only && size != 64 && size != 64 + crate::collab::LAB_WORDS as u64 * 8)
+    {
         return Err(-22);
     }
     let binding = p
@@ -254,6 +257,17 @@ pub fn lab([version, ptr, len]: [usize; 3]) -> Result<isize, isize> {
         return Err(-116);
     }
     mm::validate_user_write(token, out as *mut u8, size as usize)?;
+    if domains_only {
+        // Count all occupied slots, including exited domains awaiting release.
+        let slots = [
+            crate::agent_domain::MAX_AGENT_DOMAINS as u64,
+            crate::agent_domain::domain_count() as u64,
+        ];
+        for (i, word) in slots.iter().enumerate() {
+            mm::try_copy_to_user(token, (out as usize + i * 8) as *mut u8, &word.to_le_bytes())?;
+        }
+        return Ok(0);
+    }
     let frames = crate::agent_loop::path_frames(id)?;
     let inner = p.inner_exclusive_access();
     let rt = inner.agent_loop.as_ref().ok_or(-13isize)?;
