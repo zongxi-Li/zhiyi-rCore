@@ -62,7 +62,7 @@ pub mod patrol;
 const FEATURES: &str = concat!(
     "[\"lab.sample\",\"lab.tune\",\"system.hello\",\"system.ping\",\"system.capabilities\",",
     "\"patrol.start\",\"patrol.poll\",\"patrol.cancel\",",
-    "\"team.start\",\"team.poll\",\"team.reply\",\"team.cancel\",",
+    "\"team.graph\",\"team.admit\",\"team.resume\",\"team.replan\",\"team.registry\",\"team.plan\",\"team.checklist\",\"team.start\",\"team.poll\",\"team.reply\",\"team.cancel\",",
     "\"inference.start\",\"inference.poll\",\"inference.reply\",\"inference.cancel\",",
     "\"agent.create\",\"agent.info\",\"domain.info\",\"domain.release\",\"capability.call\",",
     "\"agent.bind\",\"tool.list\",\"tool.call\",\"context.query\",\"file.query\",\"file.read\",",
@@ -634,6 +634,13 @@ impl<'a> Method<'a> {
             "patrol.start" => Ok(Self::Team("patrol.start", args)),
             "patrol.poll" => Ok(Self::Team("patrol.poll", args)),
             "patrol.cancel" => Ok(Self::Team("patrol.cancel", args)),
+            "team.registry" => Ok(Self::Team("team.registry", args)),
+            "team.replan" => Ok(Self::Team("team.replan", args)),
+            "team.resume" => Ok(Self::Team("team.resume", args)),
+            "team.graph" => Ok(Self::Team("team.graph", args)),
+            "team.admit" => Ok(Self::Team("team.admit", args)),
+            "team.plan" => Ok(Self::Team("team.plan", args)),
+            "team.checklist" => Ok(Self::Team("team.checklist", args)),
             "team.start" => Ok(Self::Team("team.start", args)),
             "team.poll" => Ok(Self::Team("team.poll", args)),
             "team.reply" => Ok(Self::Team("team.reply", args)),
@@ -716,6 +723,9 @@ impl<'a> Method<'a> {
     }
 
     pub fn needs_binding(&self) -> bool {
+        if matches!(self, Self::Team("team.registry", _)) {
+            return false;
+        }
         matches!(
             self,
             Self::LabSample | Self::LabTune { .. }
@@ -746,7 +756,7 @@ impl<'a> Method<'a> {
     pub fn modifies(&self) -> bool {
         matches!(
             self,
-            Self::Team("patrol.start" | "patrol.cancel" | "team.start" | "team.reply" | "team.cancel", _)
+            Self::Team("patrol.start" | "patrol.cancel" | "team.checklist" | "team.start" | "team.resume" | "team.replan" | "team.reply" | "team.cancel", _)
                 | Self::Inference("inference.start" | "inference.reply" | "inference.cancel", _)
                 | Self::LabTune { .. }
                 | Self::AgentCreate { .. }

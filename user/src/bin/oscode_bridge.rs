@@ -380,14 +380,12 @@ impl Bridge {
             self.event("bridge.error", Some(INVALID), None);
             return;
         };
-        let request = match Request::parse(json, id) {
-            Ok(request) => request,
-            Err(error) => {
-                self.reject(id.as_str(), error);
-                return;
-            }
-        };
-        self.handle_request(&request, boot_id);
+        // Borrow the parsed request in place. Moving it into a second local
+        // keeps another full request on the 8 KiB stack during team dispatch.
+        match &Request::parse(json, id) {
+            Ok(request) => self.handle_request(request, boot_id),
+            Err(error) => self.reject(id.as_str(), *error),
+        }
     }
 
     // Keep the decoder and dispatcher temporaries in separate stack frames.
