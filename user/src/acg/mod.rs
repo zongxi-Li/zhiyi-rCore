@@ -21,6 +21,9 @@ use alloc::{format, string::String};
 enum Policy {
     Original,
     Height,
+    Cached,
+    Pooled,
+    Combined,
     Priority,
     Barrier,
     Control,
@@ -36,6 +39,9 @@ impl Policy {
         Ok(match mode {
             "b1" => Self::Original,
             "b2" => Self::Height,
+            "cache" => Self::Cached,
+            "pool" => Self::Pooled,
+            "both" => Self::Combined,
             "b3" => Self::Priority,
             "k" => Self::Barrier,
             "k0" => Self::Control,
@@ -102,6 +108,12 @@ fn agent(bench: bool) -> Result<(), isize> {
     let policy = Policy::parse(mode)?;
     if args.next().is_some() || !(1..=50).contains(&reps) {
         return Err(-22);
+    }
+    if matches!(policy, Policy::Cached | Policy::Pooled | Policy::Combined) {
+        if !bench || !matches!(case, "chain" | "wide" | "strict" | "diamond" | "patrol" | "failure") {
+            return Err(-22);
+        }
+        return executor::series(case, mode, policy, reps);
     }
     if let Policy::Run(selector) = policy {
         check_run(selector)?;

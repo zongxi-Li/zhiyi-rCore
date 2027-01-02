@@ -127,7 +127,19 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
         SYSCALL_CONTEXT_ROLLBACK => context_path::sys_context_rollback(args[0], args[1], args[2]),
         SYSCALL_CONTEXT_CLEAR => context_path::sys_context_clear(args[0], args[1], args[2]),
         SYSCALL_WORKING_CONTEXT => sys_working_context(args[0], args[1], args[2]),
-        SYSCALL_TOOL_CALL => crate::tool_runtime::call(args[0], args[1], args[2]),
+        SYSCALL_TOOL_CALL => {
+            let result = crate::tool_runtime::call(args[0], args[1], args[2]);
+            #[cfg(feature = "reply-yield")]
+            {
+                let should_yield = crate::task::current_task().is_some_and(|t| {
+                    core::mem::take(&mut t.inner_exclusive_access().reply_yield)
+                });
+                if should_yield {
+                    crate::task::suspend_current_and_run_next();
+                }
+            }
+            result
+        }
         SYSCALL_TOOL_LIST => crate::tool_runtime::list(args[0], args[1], args[2]),
         SYSCALL_HEARTBEAT_SET..=SYSCALL_AGENT_PRIORITY => {
             crate::agent_loop::syscall(syscall_id, args)

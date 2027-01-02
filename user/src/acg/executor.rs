@@ -28,6 +28,7 @@ fn now() -> u64 {
 }
 
 struct Run {
+    pool: worker::Pool,
     parent: Peer,
     index: usize,
     counts: Counts,
@@ -42,6 +43,7 @@ impl Run {
     #[inline(never)]
     fn execute(&mut self, work: &Workload<'_>, policy: Policy) -> Result<u64, isize> {
         let mut state = work.graph.start();
+        let mut cursor = 0;
         let mut values = vec![0; work.graph.parents.len()];
         let mut attempts = vec![0u8; values.len()];
         while state.round != 0 {
@@ -51,7 +53,12 @@ impl Run {
             while state.step == step {
                 let mut jobs = Vec::new();
                 let mut batch = 0;
-                let mut ids = state.batch(policy != Policy::Original);
+                let mut ids = if let Some(plan) = &work.batches {
+                    cursor += 1;
+                    plan.get(cursor - 1).ok_or(-22isize)?.clone()
+                } else {
+                    state.batch(policy != Policy::Original)
+                };
                 // Same members and fork order across all four P14 arms.
                 if policy.experiment() {
                     ids.sort_unstable();
@@ -72,7 +79,11 @@ impl Run {
                     });
                 }
                 self.dispatched |= batch;
-                let outcome = worker::dispatch(work, self.parent, &jobs, policy, &mut self.counts);
+                let outcome = if matches!(policy, Policy::Pooled | Policy::Combined) {
+                    self.pool.execute(work, self.parent, &jobs, state.committed, &mut self.counts)
+                } else {
+                    worker::dispatch(work, self.parent, &jobs, policy, &mut self.counts)
+                };
                 let replies = match outcome {
                     Ok(replies) => replies,
                     Err(e) => {
@@ -166,7 +177,41 @@ pub fn sample(
 ) -> Result<u8, isize> {
     let total_start = now();
     let mut work = Workload::new(name)?;
+    inner(&mut work, mode, policy, index, verbose, total_start)
+}
+
+pub fn series(name: &str, mode: &str, policy: Policy, reps: usize) -> Result<(), isize> {
+    if policy == Policy::Pooled {
+        for index in 1..=reps {
+            sample(name, mode, policy, index, false)?;
+        }
+        return Ok(());
+    }
+    let start = now();
+    let mut work = Workload::new(name)?;
+    if matches!(policy, Policy::Cached | Policy::Combined) {
+        let mut batches = Vec::new();
+        let mut state = work.graph.start();
+        while state.round != 0 {
+            let ids = state.batch(true);
+            let mask = ids.iter().fold(0u16, |m, i| m | (1 << *i));
+            state.accept(mask).map_err(|_| -22isize)?;
+            batches.push(ids);
+        }
+        work.batches = Some(batches);
+    }
+    for index in 1..=reps {
+        let begin = if index == 1 { start } else { now() };
+        inner(&mut work, mode, policy, index, false, begin)?;
+    }
+    Ok(())
+}
+
+#[inline(never)]
+fn inner(work: &mut Workload<'_>, mode: &str, policy: Policy, index: usize, verbose: bool, total_start: u64) -> Result<u8, isize> {
+    let name = work.name;
     let mut run = Run {
+        pool: worker::Pool::default(),
         parent: worker::peer(0)?,
         index,
         counts: Counts::default(),
@@ -184,6 +229,8 @@ pub fn sample(
         .and_then(|_| agent_loop::priority(policy == Policy::Priority || policy.experiment()));
     let start = now();
     let result = setup.and_then(|_| run.execute(&work, policy));
+    let closed = run.pool.finish(result.is_err(), &mut run.counts);
+    let result = closed.and(result);
     let ticks = now().saturating_sub(start);
     let priority = agent_loop::priority(false);
     let cleanup = work.cleanup();
@@ -216,7 +263,7 @@ pub fn sample(
         && balanced
         && cleanup.is_ok()
         && priority.is_ok()
-        && (expected == 0 || (run.committed == 1 && run.steps == 1 && c.spawned == 3))
+        && (expected == 0 || (run.committed == 1 && run.steps == 1 && c.spawned == if matches!(policy, Policy::Pooled | Policy::Combined) { 2 } else { 3 }))
         && (name != "failure" || run.staged == 2)
         && (name != "retry" || (run.retries == 1 && c.spawned == 6))
         && (name != "timeout" || c.killed == 1);

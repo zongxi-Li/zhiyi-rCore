@@ -38,6 +38,8 @@ pub struct TaskControlBlockInner {
     pub agent_priority: bool,
     pub inherited: u16,
     pub wait_result: isize,
+    #[cfg(feature = "reply-yield")]
+    pub reply_yield: bool,
     pub exit_code: Option<i32>,
     pub ready_since: usize,
 }
@@ -78,6 +80,8 @@ impl TaskControlBlock {
                     agent_priority: false,
                     inherited: 0,
                     wait_result: 0,
+                    #[cfg(feature = "reply-yield")]
+                    reply_yield: false,
                     exit_code: None,
                     ready_since: 0,
                 })

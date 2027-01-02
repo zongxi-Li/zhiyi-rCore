@@ -37,6 +37,8 @@ struct Edge {
     to: Option<(u64, Weak<Task>)>,
     tag: u64,
     deadline: usize,
+    #[cfg(feature = "reply-yield")]
+    since: usize,
     #[cfg(feature = "acg-wait-all")]
     pending: Vec<Target>,
     #[cfg(feature = "acg-plan")]
@@ -270,6 +272,14 @@ pub fn reply(id: u64, sender: u64, tag: u64) {
             continue;
         }
         if e.tag == tag && e.to.as_ref().is_some_and(|v| v.0 == sender) {
+            // Only a matched single-peer reply can request a voluntary
+            // yield. Never switch while holding the wait table or tool locks.
+            #[cfg(feature = "reply-yield")]
+            if crate::timer::get_time_ms().saturating_sub(e.since) >= 10 {
+                if let Some(current) = task::current_task() {
+                    current.inner_exclusive_access().reply_yield = true;
+                }
+            }
             finish(&mut edges, i, 0);
         }
     }
@@ -651,6 +661,8 @@ pub fn syscall(id: usize, [version, ptr, len]: [usize; 3]) -> Result<isize, isiz
         to,
         tag,
         deadline,
+        #[cfg(feature = "reply-yield")]
+        since: crate::timer::get_time_ms(),
         #[cfg(feature = "acg-wait-all")]
         pending,
         #[cfg(feature = "acg-plan")]

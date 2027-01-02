@@ -416,6 +416,21 @@ impl MemorySet {
                 }
                 new_area.path = Some(Vec::with_capacity(frames.len()));
             }
+            // Only private framed pages qualify. Context paths keep the
+            // snapshot/COW rules above and their original ownership model.
+            #[cfg(feature = "fork-direct-copy")]
+            if area.map_type == MapType::Framed && area.path.is_none() {
+                let flags = PTEFlags::from_bits(area.map_perm.bits).unwrap();
+                for vpn in area.vpn_range {
+                    let src = user_space.translate(vpn).unwrap().ppn();
+                    let frame = super::frame_allocator::frame_copy(src).unwrap();
+                    memory_set.page_table.map(vpn, frame.ppn, flags);
+                    new_area.data_frames.insert(vpn, frame);
+                    stats::add(stats::FORK_COPY_BYTES, PAGE_SIZE as u64);
+                }
+                memory_set.areas.push(new_area);
+                continue;
+            }
             memory_set.push(new_area, None);
             // copy data from another space
             for vpn in area.vpn_range {

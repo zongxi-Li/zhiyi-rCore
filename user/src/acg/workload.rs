@@ -11,6 +11,7 @@ const REPORT: &[u8] = b"alerts=disk";
 pub struct Workload<'a> {
     pub name: &'a str,
     pub graph: Graph,
+    pub batches: Option<alloc::vec::Vec<alloc::vec::Vec<usize>>>,
     files: [u64; 2],
 }
 
@@ -89,10 +90,12 @@ impl<'a> Workload<'a> {
             name,
             graph,
             files: [0; 2],
+            batches: None,
         })
     }
 
     pub fn setup(&mut self) -> Result<(), isize> {
+        self.files = [0; 2];
         if self.name == "patrol" {
             for (slot, name) in self.files.iter_mut().zip(["acg.log", "acg.report"]) {
                 *slot = le_u64(&invoke(FS_CREATE, 0, &[Text(name)])?, 0).ok_or(-5isize)?;

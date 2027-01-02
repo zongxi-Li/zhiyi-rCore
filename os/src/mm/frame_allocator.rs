@@ -113,6 +113,16 @@ pub fn frames_available() -> usize {
     allocator.end - allocator.current + allocator.recycled.len()
 }
 
+/// Initialize every byte before returning ownership. Ordinary allocations
+/// still zero the page, and no uninitialized frame escapes this module.
+#[cfg(feature = "fork-direct-copy")]
+pub(super) fn frame_copy(src: PhysPageNum) -> Option<FrameTracker> {
+    let ppn = FRAME_ALLOCATOR.exclusive_access().alloc()?;
+    assert_ne!(ppn, src);
+    ppn.get_bytes_array().copy_from_slice(src.get_bytes_array());
+    Some(FrameTracker { ppn })
+}
+
 pub fn frame_alloc() -> Option<FrameTracker> {
     FRAME_ALLOCATOR
         .exclusive_access()

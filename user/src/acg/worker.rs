@@ -11,6 +11,9 @@ use crate::{
 };
 use alloc::vec::Vec;
 
+mod pool;
+pub use pool::Pool;
+
 pub fn peer(pid: usize) -> Result<Peer, isize> {
     let row = invoke(QUERY_AGENT, 0, &[Number(pid as u64)])?;
     Ok(Peer {
@@ -42,6 +45,10 @@ impl Job {
         if req != self.request() {
             return Err(-5);
         }
+        self.perform(work, parent, &req)
+    }
+
+    fn perform(self, work: &Workload<'_>, parent: Peer, req: &[u8]) -> Result<(), isize> {
         let evidence = context_query(Some(self.context))?
             .matched_node()?
             .ok_or(-5isize)?;
@@ -71,7 +78,7 @@ impl Job {
         out[..8].copy_from_slice(&self.tag.to_le_bytes());
         out[8..16].copy_from_slice(&value.to_le_bytes());
         out[16..].copy_from_slice(&(failed as u64).to_le_bytes());
-        context_push(&req, &out, 0)?;
+        context_push(req, &out, 0)?;
         parent.send(self.tag, &out)?;
         Ok(())
     }
