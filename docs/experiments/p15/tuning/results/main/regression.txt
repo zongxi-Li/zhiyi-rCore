@@ -1,0 +1,13 @@
+/tmp/k.bin: OK
+/tmp/k.img: OK
+/tmp/fast.bin: OK
+k forktest_simple PASS
+k forktest PASS
+k context_smoke PASS
+k acg_bench strict b2 1 PASS
+k acg_bench wide k 1 PASS
+fast forktest_simple PASS
+fast forktest PASS
+fast context_smoke PASS
+fast acg_bench strict b2 1 PASS
+fast acg_bench wide k 1 PASS

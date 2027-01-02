@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1020" height="1313" viewBox="0 0 1020 1313">
+<rect width="100%" height="100%" fill="white"/><g font-family="Microsoft YaHei, sans-serif" font-size="17" fill="#163454">
+<text x="35" y="40" font-size="25" font-weight="bold">rCore 协作性能  /  配对中位差与 95% 区间</text>
+<text x="35" y="76" >每组 30 对。左侧更快，右侧更慢。各分图独立缩放，灰色表示区间包含零。</text>
+<text x="35" y="125" font-weight="bold" font-size="19">E3   单条消息送达时间 · μs</text>
+<text x="730" y="125" >差值  [95% 区间]</text>
+<text x="37" y="163" >每次让出</text>
+<path d="M430 140 L430 178" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M158.0 158 L249.16546762589928 158" stroke="#007568" stroke-width="4"/>
+<circle cx="195.81294964028774" cy="158" r="6" fill="#007568"/>
+<text x="730" y="163" >-203.45  [-236.30, -157.10]</text>
+<text x="37" y="202" >选择性让出</text>
+<path d="M430 179 L430 217" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M213.59712230215825 197 L344.76258992805754 197" stroke="#007568" stroke-width="4"/>
+<circle cx="304.8776978417266" cy="197" r="6" fill="#007568"/>
+<text x="730" y="202" >-108.70  [-188.00, -74.05]</text>
+<text x="35" y="268" font-weight="bold" font-size="19">E4   工作进程准备时间 · ms</text>
+<text x="730" y="268" >差值  [95% 区间]</text>
+<text x="37" y="306" >单链</text>
+<path d="M430 283 L430 321" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M360.21208991977113 301 L445.1567241242356 301" stroke="#718096" stroke-width="4"/>
+<circle cx="370.61545793947096" cy="301" r="6" fill="#718096"/>
+<text x="730" y="306" >-0.27  [-0.32, +0.07]</text>
+<text x="37" y="345" >菱形</text>
+<path d="M430 322 L430 360" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M352.4986893319565 340 L440.33854952736516 340" stroke="#718096" stroke-width="4"/>
+<circle cx="392.9562316307888" cy="340" r="6" fill="#718096"/>
+<text x="730" y="345" >-0.17  [-0.36, +0.05]</text>
+<text x="37" y="384" >严格汇合</text>
+<path d="M430 361 L430 399" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M362.00540154102794 379 L471.15974263245687 379" stroke="#718096" stroke-width="4"/>
+<circle cx="422.1245531813488" cy="379" r="6" fill="#718096"/>
+<text x="730" y="384" >-0.04  [-0.31, +0.19]</text>
+<text x="37" y="423" >宽图</text>
+<path d="M430 400 L430 438" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M158.0 418 L362.84804194137746 418" stroke="#007568" stroke-width="4"/>
+<circle cx="281.44681865120344" cy="418" r="6" fill="#007568"/>
+<text x="730" y="423" >-0.69  [-1.26, -0.31]</text>
+<text x="37" y="462" >巡检</text>
+<path d="M430 439 L430 477" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M355.45873381523546 457 L432.2902533958216 457" stroke="#718096" stroke-width="4"/>
+<circle cx="377.1837318293749" cy="457" r="6" fill="#718096"/>
+<text x="730" y="462" >-0.24  [-0.35, +0.01]</text>
+<text x="35" y="528" font-weight="bold" font-size="19">E4   整图耗时 · ms</text>
+<text x="730" y="528" >差值  [95% 区间]</text>
+<text x="37" y="566" >单链</text>
+<path d="M430 543 L430 581" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M328.86206013420065 561 L484.464785125237 561" stroke="#718096" stroke-width="4"/>
+<circle cx="399.5544742099063" cy="561" r="6" fill="#718096"/>
+<text x="730" y="566" >-0.44  [-1.45, +0.78]</text>
+<text x="37" y="605" >菱形</text>
+<path d="M430 582 L430 620" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M373.75884853762227 600 L507.65507350304773 600" stroke="#718096" stroke-width="4"/>
+<circle cx="430.77324181734366" cy="600" r="6" fill="#718096"/>
+<text x="730" y="605" >+0.01  [-0.81, +1.11]</text>
+<text x="37" y="644" >严格汇合</text>
+<path d="M430 621 L430 659" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M406.7330840547047 639 L528.8843927675052 639" stroke="#718096" stroke-width="4"/>
+<circle cx="456.08123751472607" cy="639" r="6" fill="#718096"/>
+<text x="730" y="644" >+0.37  [-0.33, +1.42]</text>
+<text x="37" y="683" >宽图</text>
+<path d="M430 660 L430 698" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M234.8261025457152 678 L425.9666034933156 678" stroke="#007568" stroke-width="4"/>
+<circle cx="345.5041745633356" cy="678" r="6" fill="#007568"/>
+<text x="730" y="683" >-1.21  [-2.80, -0.06]</text>
+<text x="37" y="722" >巡检</text>
+<path d="M430 699 L430 737" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M360.8053065614917 717 L702.0 717" stroke="#718096" stroke-width="4"/>
+<circle cx="549.5877682733187" cy="717" r="6" fill="#718096"/>
+<text x="730" y="722" >+1.72  [-0.99, +3.90]</text>
+<text x="35" y="788" font-weight="bold" font-size="19">E6   计划随命令传入后的图内耗时 · ms</text>
+<text x="730" y="788" >差值  [95% 区间]</text>
+<text x="37" y="826" >单链</text>
+<path d="M430 803 L430 841" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M253.00174677902152 821 L277.78417109181106 821" stroke="#007568" stroke-width="4"/>
+<circle cx="265.57958931051553" cy="821" r="6" fill="#007568"/>
+<text x="730" y="826" >-34.62  [-37.27, -32.05]</text>
+<text x="37" y="865" >菱形</text>
+<path d="M430 842 L430 880" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M349.3645181255603 860 L355.8901702869484 860" stroke="#007568" stroke-width="4"/>
+<circle cx="352.9294907104703" cy="860" r="6" fill="#007568"/>
+<text x="730" y="865" >-16.23  [-16.98, -15.61]</text>
+<text x="37" y="904" >严格汇合</text>
+<path d="M430 881 L430 919" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M371.26224469397323 899 L380.9660744262298 899" stroke="#007568" stroke-width="4"/>
+<circle cx="377.2360787997245" cy="899" r="6" fill="#007568"/>
+<text x="730" y="904" >-11.11  [-12.37, -10.33]</text>
+<text x="37" y="943" >宽图</text>
+<path d="M430 920 L430 958" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M271.42900316620063 938 L286.89819185238014 938" stroke="#007568" stroke-width="4"/>
+<circle cx="277.18059041305514" cy="938" r="6" fill="#007568"/>
+<text x="730" y="943" >-32.18  [-33.39, -30.13]</text>
+<text x="37" y="982" >巡检</text>
+<path d="M430 959 L430 997" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M158.0 977 L196.13290709946511 977" stroke="#007568" stroke-width="4"/>
+<circle cx="183.57002349116607" cy="977" r="6" fill="#007568"/>
+<text x="730" y="982" >-51.89  [-57.28, -49.25]</text>
+<text x="35" y="1048" font-weight="bold" font-size="19">E6   含命令发送与返回的耗时 · ms</text>
+<text x="730" y="1048" >差值  [95% 区间]</text>
+<text x="37" y="1086" >单链</text>
+<path d="M430 1063 L430 1101" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M570.7359917493853 1081 L702.0 1081" stroke="#b2481c" stroke-width="4"/>
+<circle cx="675.288335040127" cy="1081" r="6" fill="#b2481c"/>
+<text x="730" y="1086" >+42.76  [+24.54, +47.42]</text>
+<text x="37" y="1125" >菱形</text>
+<path d="M430 1102 L430 1140" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M449.68050917801537 1120 L519.484970843886 1120" stroke="#b2481c" stroke-width="4"/>
+<circle cx="500.3558903351716" cy="1120" r="6" fill="#b2481c"/>
+<text x="730" y="1125" >+12.27  [+3.43, +15.60]</text>
+<text x="37" y="1164" >严格汇合</text>
+<path d="M430 1141 L430 1179" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M497.2209629605238 1159 L586.1869012864026 1159" stroke="#b2481c" stroke-width="4"/>
+<circle cx="546.4177648006063" cy="1159" r="6" fill="#b2481c"/>
+<text x="730" y="1164" >+20.30  [+11.72, +27.23]</text>
+<text x="37" y="1203" >宽图</text>
+<path d="M430 1180 L430 1218" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M488.66242713272175 1198 L543.7075952946801 1198" stroke="#b2481c" stroke-width="4"/>
+<circle cx="515.3485904488733" cy="1198" r="6" fill="#b2481c"/>
+<text x="730" y="1203" >+14.88  [+10.23, +19.82]</text>
+<text x="37" y="1242" >巡检</text>
+<path d="M430 1219 L430 1257" stroke="#8a9bb0" stroke-width="1"/>
+<path d="M293.73361360993226 1237 L431.8778642197821 1237" stroke="#718096" stroke-width="4"/>
+<circle cx="376.56990748961675" cy="1237" r="6" fill="#718096"/>
+<text x="730" y="1242" >-9.32  [-23.76, +0.33]</text>
+</g></svg>

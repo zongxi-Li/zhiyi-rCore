@@ -1,0 +1,59 @@
+diff --git a/os/Cargo.toml b/os/Cargo.toml
+index 4ba4f56..0125713 100644
+--- a/os/Cargo.toml
++++ b/os/Cargo.toml
+@@ -32,6 +32,7 @@ dep-boost = []
+ live-query = []
+ collab-metrics = []
+ acg-wait-all = []
++fork-direct-copy = []
+ acg-plan = ["acg-wait-all", "domain-fair", "dep-boost"]
+ acg-profile = ["acg-plan", "collab-metrics"]
+ acg-adaptive = ["acg-profile"]
+diff --git a/os/src/mm/frame_allocator.rs b/os/src/mm/frame_allocator.rs
+index 9b73f5e..f718796 100644
+--- a/os/src/mm/frame_allocator.rs
++++ b/os/src/mm/frame_allocator.rs
+@@ -113,6 +113,16 @@ pub fn frames_available() -> usize {
+     allocator.end - allocator.current + allocator.recycled.len()
+ }
+ 
++/// Initialize every byte before returning ownership. Ordinary allocations
++/// still zero the page, and no uninitialized frame escapes this module.
++#[cfg(feature = "fork-direct-copy")]
++pub(super) fn frame_copy(src: PhysPageNum) -> Option<FrameTracker> {
++    let ppn = FRAME_ALLOCATOR.exclusive_access().alloc()?;
++    assert_ne!(ppn, src);
++    ppn.get_bytes_array().copy_from_slice(src.get_bytes_array());
++    Some(FrameTracker { ppn })
++}
++
+ pub fn frame_alloc() -> Option<FrameTracker> {
+     FRAME_ALLOCATOR
+         .exclusive_access()
+diff --git a/os/src/mm/memory_set.rs b/os/src/mm/memory_set.rs
+index 01b7a9d..2bb68de 100755
+--- a/os/src/mm/memory_set.rs
++++ b/os/src/mm/memory_set.rs
+@@ -416,6 +416,21 @@ impl MemorySet {
+                 }
+                 new_area.path = Some(Vec::with_capacity(frames.len()));
+             }
++            // Only private framed pages qualify. Context paths keep the
++            // snapshot/COW rules above and their original ownership model.
++            #[cfg(feature = "fork-direct-copy")]
++            if area.map_type == MapType::Framed && area.path.is_none() {
++                let flags = PTEFlags::from_bits(area.map_perm.bits).unwrap();
++                for vpn in area.vpn_range {
++                    let src = user_space.translate(vpn).unwrap().ppn();
++                    let frame = super::frame_allocator::frame_copy(src).unwrap();
++                    memory_set.page_table.map(vpn, frame.ppn, flags);
++                    new_area.data_frames.insert(vpn, frame);
++                    stats::add(stats::FORK_COPY_BYTES, PAGE_SIZE as u64);
++                }
++                memory_set.areas.push(new_area);
++                continue;
++            }
+             memory_set.push(new_area, None);
+             // copy data from another space
+             for vpn in area.vpn_range {
