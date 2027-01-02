@@ -1,0 +1,23 @@
+{
+  "pdf": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig6_historical_E2_copy_on_write.pdf",
+  "auditable": true,
+  "verdict": "PASS",
+  "page_count": 1,
+  "visible_text_box_count": 50,
+  "text_trace_count": 53,
+  "stroke_path_count": 204,
+  "filled_region_count": 162,
+  "image_region_count": 0,
+  "summary": {
+    "fail": 0,
+    "warn": 0,
+    "contained_fill_overlays": 5,
+    "contained_image_overlays": 0
+  },
+  "thresholds": {
+    "text_inset_pt": 0.6,
+    "min_overlap_ratio": 0.05,
+    "clipping_tolerance_pt": 0.5
+  },
+  "findings": []
+}

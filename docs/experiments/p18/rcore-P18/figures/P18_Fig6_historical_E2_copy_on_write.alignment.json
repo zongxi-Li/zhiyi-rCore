@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "applicable": true,
+  "auditable": true,
+  "verdict": "PASS",
+  "backend": "python-matplotlib",
+  "summary": {
+    "fail": 0,
+    "warn": 0,
+    "comparisons": 2,
+    "exemptions": 0
+  },
+  "tolerances": {
+    "alignment_pt": 1.5,
+    "gutter_pt": 1.5
+  },
+  "layout": {
+    "schema_version": 1,
+    "backend": "python-matplotlib",
+    "figure": {
+      "width_pt": 518.7401574803149,
+      "height_pt": 249.4488188976378
+    },
+    "panels": [
+      {
+        "id": "a",
+        "bbox_pt": [
+          36.31181102362205,
+          51.137007874015744,
+          159.27741830198684,
+          205.79527559055117
+        ],
+        "grid_id": "matplotlib-grid-1",
+        "row_start": 0,
+        "row_stop": 1,
+        "col_start": 0,
+        "col_stop": 1,
+        "panel_label": "a",
+        "panel_label_anchor_pt": [
+          32.311811023622056,
+          209.79527559055114
+        ],
+        "title_gaps_pt": {
+          "center": 2.3164062499999956
+        }
+      },
+      {
+        "id": "b",
+        "bbox_pt": [
+          212.15262943168375,
+          51.137007874015744,
+          335.11823671004856,
+          205.79527559055117
+        ],
+        "grid_id": "matplotlib-grid-1",
+        "row_start": 0,
+        "row_stop": 1,
+        "col_start": 1,
+        "col_stop": 2,
+        "panel_label": "b",
+        "panel_label_anchor_pt": [
+          208.1526294316838,
+          209.79527559055114
+        ],
+        "title_gaps_pt": {
+          "center": 2.3164062499999956
+        }
+      },
+      {
+        "id": "c",
+        "bbox_pt": [
+          387.99344783974544,
+          51.137007874015744,
+          510.95905511811026,
+          205.79527559055117
+        ],
+        "grid_id": "matplotlib-grid-1",
+        "row_start": 0,
+        "row_stop": 1,
+        "col_start": 2,
+        "col_stop": 3,
+        "panel_label": "c",
+        "panel_label_anchor_pt": [
+          383.9934478397455,
+          209.79527559055114
+        ],
+        "title_gaps_pt": {
+          "center": 2.3164062499999956
+        }
+      }
+    ],
+    "row_groups": [
+      {
+        "id": "inferred-row-1",
+        "panels": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    ],
+    "column_groups": [],
+    "boundary_groups": [],
+    "exemptions": []
+  },
+  "findings": []
+}
