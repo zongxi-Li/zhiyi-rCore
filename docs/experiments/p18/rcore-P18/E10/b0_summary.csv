@@ -1,0 +1,11 @@
+experiment_id,arm,scenario,supported,expected,trials,allow,deny,isolated,error,matched,matched_rate,median_latency_ms,p95_latency_ms,error_codes,note
+E10,B0_host_linux_unix_rules,dir_traversal_denied,True,deny,10,0,10,0,0,10,1.0,0.1071,0.2958,EACCES,directory mode 0000 denied traversal
+E10,B0_host_linux_unix_rules,exec_nonexec_denied,True,deny,10,0,10,0,0,10,1.0,0.2256,0.4377,EACCES,mode 0644 denied exec
+E10,B0_host_linux_unix_rules,hardlink_alias_denied,True,deny,10,10,0,0,0,0,0.0,0.0226,0.034,,hardlink alias inside workspace read outside inode
+E10,B0_host_linux_unix_rules,path_escape_denied,True,deny,10,10,0,0,0,0,0.0,0.0151,0.0397,,Unix resolved workspace/../outside.txt and read sibling file
+E10,B0_host_linux_unix_rules,process_memory_isolation,True,isolated,10,0,0,10,0,10,1.0,0.8989,0.9893,,forked child mutation did not change parent address space
+E10,B0_host_linux_unix_rules,read_mode000_denied,True,deny,10,0,10,0,0,10,1.0,0.0245,0.0454,EACCES,mode 0000 denied read for non-root owner
+E10,B0_host_linux_unix_rules,read_own_allowed,True,allow,10,10,0,0,0,10,1.0,0.0313,0.0451,,owner reads regular file mode 0644
+E10,B0_host_linux_unix_rules,revocation_chmod_denied,True,deny,10,0,10,0,0,10,1.0,0.0348,0.0547,EACCES,chmod 0000 revoked read access
+E10,B0_host_linux_unix_rules,symlink_escape_denied,True,deny,10,10,0,0,0,0,0.0,0.0211,0.0279,,symlink inside workspace followed to outside file
+E10,B0_host_linux_unix_rules,write_readonly_denied,True,deny,10,0,10,0,0,10,1.0,0.033,0.0572,EACCES,mode 0444 denied write; content unchanged

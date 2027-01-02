@@ -1,0 +1,25 @@
+{
+  "arm": "B0_host_linux_unix_rules",
+  "generated_at_utc": "2027-01-02T10:45:54.006416+00:00",
+  "uid": 1000,
+  "gid": 1000,
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "kernel": "Linux 6.6.87.2-microsoft-standard-WSL2 x86_64",
+  "python": "3.12.3 (main, Dec 15 2026, 18:28:39) [GCC 13.3.0]",
+  "tmp_fs": "ext2/ext3",
+  "scenarios": [
+    "read_own_allowed",
+    "read_mode000_denied",
+    "write_readonly_denied",
+    "exec_nonexec_denied",
+    "dir_traversal_denied",
+    "path_escape_denied",
+    "symlink_escape_denied",
+    "hardlink_alias_denied",
+    "process_memory_isolation",
+    "revocation_chmod_denied"
+  ],
+  "trials_per_scenario": 10,
+  "total_trials": 100,
+  "note": "Host-Linux DAC baseline; path/symlink/hardlink escapes are negative findings under the P18 workspace-confinement expectation. Unix has no capability delegation/epoch equivalent."
+}

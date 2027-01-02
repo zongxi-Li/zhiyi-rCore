@@ -1,0 +1,24 @@
+{
+  "arm": "B1_userspace_tool_permission",
+  "generated_at_utc": "2027-01-02T10:46:22.006051+00:00",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "python": "3.14.5 (tags/v3.14.5:5607950, May 10 2026, 10:43:50) [MSC v.1944 64 bit (AMD64)]",
+  "scenarios": [
+    "allowed_read",
+    "path_escape_denied",
+    "absolute_path_denied",
+    "hardlink_alias_denied",
+    "write_allow_once",
+    "write_denied",
+    "approval_expired",
+    "wrong_session",
+    "approval_replay",
+    "session_scope_exact",
+    "revocation_after_close",
+    "cancel_pending"
+  ],
+  "trials_per_scenario": 10,
+  "total_trials": 120,
+  "permission_service": "app.tools.permissions.ChatPermissionService",
+  "note": "B1 is a policy-layer check above the OS/guest kernel; it does not provide kernel capability or memory isolation."
+}

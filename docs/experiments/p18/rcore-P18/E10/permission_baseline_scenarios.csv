@@ -1,0 +1,30 @@
+experiment_id,arm,scenario,supported,expected,trials,allow,deny,isolated,error,matched,matched_rate,median_latency_ms,p95_latency_ms,error_codes,note
+E10,B0_host_linux_unix_rules,dir_traversal_denied,True,deny,10,0,10,0,0,10,1.0,0.1071,0.2958,EACCES,directory mode 0000 denied traversal
+E10,B0_host_linux_unix_rules,exec_nonexec_denied,True,deny,10,0,10,0,0,10,1.0,0.2256,0.4377,EACCES,mode 0644 denied exec
+E10,B0_host_linux_unix_rules,hardlink_alias_denied,True,deny,10,10,0,0,0,0,0.0,0.0226,0.034,,hardlink alias inside workspace read outside inode
+E10,B0_host_linux_unix_rules,path_escape_denied,True,deny,10,10,0,0,0,0,0.0,0.0151,0.0397,,Unix resolved workspace/../outside.txt and read sibling file
+E10,B0_host_linux_unix_rules,process_memory_isolation,True,isolated,10,0,0,10,0,10,1.0,0.8989,0.9893,,forked child mutation did not change parent address space
+E10,B0_host_linux_unix_rules,read_mode000_denied,True,deny,10,0,10,0,0,10,1.0,0.0245,0.0454,EACCES,mode 0000 denied read for non-root owner
+E10,B0_host_linux_unix_rules,read_own_allowed,True,allow,10,10,0,0,0,10,1.0,0.0313,0.0451,,owner reads regular file mode 0644
+E10,B0_host_linux_unix_rules,revocation_chmod_denied,True,deny,10,0,10,0,0,10,1.0,0.0348,0.0547,EACCES,chmod 0000 revoked read access
+E10,B0_host_linux_unix_rules,symlink_escape_denied,True,deny,10,10,0,0,0,0,0.0,0.0211,0.0279,,symlink inside workspace followed to outside file
+E10,B0_host_linux_unix_rules,write_readonly_denied,True,deny,10,0,10,0,0,10,1.0,0.033,0.0572,EACCES,mode 0444 denied write; content unchanged
+E10,B1_userspace_tool_permission,absolute_path_denied,True,deny,10,0,10,0,0,10,1.0,0.0233,0.0272,PERMISSION_SCOPE_INVALID,absolute/drive path rejected before executor
+E10,B1_userspace_tool_permission,allowed_read,True,allow,10,10,0,0,0,10,1.0,1.045,1.3798,,fs.read allowed; file read succeeded
+E10,B1_userspace_tool_permission,approval_expired,True,deny,10,0,10,0,0,10,1.0,47.4248,49.6929,APPROVAL_EXPIRED,approval TTL elapsed before resolution; no file written
+E10,B1_userspace_tool_permission,approval_replay,True,deny,10,0,10,0,0,10,1.0,0.5977,0.6229,APPROVAL_REPLAYED,replayed approval rejected after first resolution
+E10,B1_userspace_tool_permission,cancel_pending,True,deny,10,0,10,0,0,10,1.0,0.1694,0.1886,APPROVAL_CANCELLED,cancel_session denied pending approval; no file written
+E10,B1_userspace_tool_permission,hardlink_alias_denied,True,deny,10,10,0,0,0,0,0.0,1.3727,1.6229,,hardlink alias inside workspace passed lexical scope check and read outside file
+E10,B1_userspace_tool_permission,path_escape_denied,True,deny,10,0,10,0,0,10,1.0,0.0258,0.0304,PERMISSION_SCOPE_INVALID,lexical ../ escape rejected before executor
+E10,B1_userspace_tool_permission,revocation_after_close,True,deny,10,0,10,0,0,10,1.0,0.9785,1.093,,session close cleared grant; subsequent write required approval and was denied
+E10,B1_userspace_tool_permission,session_scope_exact,True,deny,10,0,10,0,0,10,1.0,1.3676,1.6704,,session grant matched only exact path; other path still required approval
+E10,B1_userspace_tool_permission,write_allow_once,True,allow,10,10,0,0,0,10,1.0,0.8491,0.9928,,fs.write approved once; file written
+E10,B1_userspace_tool_permission,write_denied,True,deny,10,0,10,0,0,10,1.0,0.1956,0.3468,PERMISSION_DENIED,approval denied; no file written
+E10,B1_userspace_tool_permission,wrong_session,True,deny,10,0,10,0,0,10,1.0,0.185,0.216,APPROVAL_SESSION_MISMATCH,wrong-session approval resolution rejected; no file written
+E10,B0_host_linux_unix_rules,capability_delegation,False,deny,0,0,0,0,0,0,,,,,Unix DAC has no capability delegation equivalent
+E10,B0_host_linux_unix_rules,capability_epoch_fencing,False,deny,0,0,0,0,0,0,,,,,Unix DAC has no capability epoch fencing equivalent
+E10,B0_host_linux_unix_rules,same_va_distinct_payloads,False,isolated,0,0,0,0,0,0,,,,,same-virtual-address payload test not implemented for Unix baseline
+E10,B1_userspace_tool_permission,kernel_memory_isolation,False,isolated,0,0,0,0,0,0,,,,,userspace policy cannot enforce kernel address-space isolation
+E10,B1_userspace_tool_permission,capability_delegation,False,deny,0,0,0,0,0,0,,,,,"B1 uses session approvals, not delegable kernel capabilities"
+E10,B1_userspace_tool_permission,capability_epoch_fencing,False,deny,0,0,0,0,0,0,,,,,userspace policy has no kernel epoch fencing
+E10,B1_userspace_tool_permission,parent_exit_resource_cleanup,False,deny,0,0,0,0,0,0,,,,,"pending approvals can be cancelled, but kernel parent-exit cleanup is not provided"
