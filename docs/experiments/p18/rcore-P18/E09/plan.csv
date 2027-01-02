@@ -1,0 +1,4 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E09,B0,full_restart,partial,fault recovery,6,e9.jsonl
+E09,B1,host_node_retry,not_run,—,0,missing
+E09,Ours,local_fallback,partial,fault recovery; 5 fault classes,6,e9.jsonl; faults.jsonl

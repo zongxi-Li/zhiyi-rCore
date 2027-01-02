@@ -1,0 +1,4 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E11,B0,fixed_member_cap,not_run,continuous,0,missing
+E11,B1,userspace_team_resource_mgmt,not_run,continuous,0,missing
+E11,Ours,domain_lifecycle_governance,partial,108 teams; 55 busy,108,e11.jsonl; stress.jsonl

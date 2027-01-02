@@ -1,0 +1,4 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E02,B0,copy,historical,P8-B4 d0/1/4/8,10,P11 E3 block_medians.csv
+E02,Ours,cow,historical,P8-B4 d0/1/4/8,10,P11 E3 block_medians.csv
+E02,B1,serialize_ipc,not_run,—,0,missing

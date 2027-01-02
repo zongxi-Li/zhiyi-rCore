@@ -1,0 +1,4 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E01,B0,flat,historical,B1..B64 x W1 burn/yield,10,P11 block_medians.csv
+E01,Ours,fair,historical,B1..B64 x W1 burn/yield,10,P11 block_medians.csv
+E01,B1,static_weight,not_run,—,0,missing

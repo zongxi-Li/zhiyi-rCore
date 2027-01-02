@@ -1,0 +1,6 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E12,B0,single_model,pass,6 alert cases x5 blocks,30,E12/raw/formal.jsonl
+E12,B1,fixed_team,pass,6 alert cases x5 blocks,30,E12/raw/formal.jsonl
+E12,B2,python_dag,pass,6 alert cases x5 blocks,30,E12/raw/formal.jsonl
+E12,B3,langgraph,pass,6 alert cases x5 blocks,30,E12/raw/formal.jsonl
+E12,Ours,dynamic_team,pass,6 alert cases x5 blocks,30,E12/raw/formal.jsonl

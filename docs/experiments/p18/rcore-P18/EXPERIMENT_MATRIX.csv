@@ -1,0 +1,44 @@
+experiment_id,experiment_name,baseline,baseline_impl,status,planned_blocks_samples,actual_blocks_samples,batch,evidence,notes
+E01,执行域调度公平性,B0,flat（任务平铺）,PARTIAL,10,10,planned 30 new blocks; historical 10 blocks only,P11 block_medians; E01/samples.csv,缺 B1 静态权重、P95/P99 等
+E01,执行域调度公平性,B1,static weight,NOT RUN,0,0,not implemented,—,未实现静态权重基线
+E01,执行域调度公平性,Ours,fair（域公平）,PARTIAL,10,10,historical 10 blocks,E01/summary.csv,Jain 提升明显但仅 10 块历史证据
+E02,上下文共享与内存复制,B0,copy（完整深复制）,PARTIAL,10,10,historical 10 blocks,P11 E3; E02/samples.csv,缺 B1 序列化 IPC；未测峰值页
+E02,上下文共享与内存复制,B1,serialize+IPC,NOT RUN,0,0,not implemented,—,未实现
+E02,上下文共享与内存复制,Ours,cow（Path COW）,PARTIAL,10,10,historical 10 blocks,E02/summary.csv,写入帧数下降；耗时差不显著
+E03,消息等待与通信,B0,busy poll,NOT RUN,0,0,not implemented,—,缺忙轮询基线
+E03,消息等待与通信,B1,poll with yield,PARTIAL,30,30,P15 main/delay 30 blocks,E03/summary.csv,poll 为空轮询基线
+E03,消息等待与通信,B2,timed backoff,NOT RUN,0,0,not implemented,—,缺定时退避
+E03,消息等待与通信,Ours,blocking wait,PARTIAL,30,30,P15 main/delay 30 blocks,E03/summary.csv,零空轮询但延迟升高；无 CPU 时间
+E04,ACG 协作调度,B0,serial（逐个派发）,PARTIAL,30,30,P18 batch 30 blocks,E04/summary.csv,新批同内核
+E04,ACG 协作调度,B1,host（逐批往返）,PARTIAL,30,30,P18 batch 30 blocks,E04/summary.csv,新批同内核
+E04,ACG 协作调度,B2,pack（一次计划）,PARTIAL,30,30,P18 batch 30 blocks,E04/summary.csv,新批同内核
+E04,ACG 协作调度,B3,b2（Guest 用户态）/ pool,PARTIAL,30,30,P18 batch + P15 reuse 30 blocks,E04/summary.csv; raw/p15_reuse_pairs.csv,缺 pool×kernel 严格配对
+E04,ACG 协作调度,Ours,k（内核集合等待）/ inline,PARTIAL,30,30,P18 batch 30 blocks,E04/summary.csv,k vs b2 区间跨零；inline 无稳定差异
+E05,动态异构智能体组装,B0,fixed team / fixed verification,PARTIAL,6,6,P15 p1417 6 blocks; E12 fixed 30,E05/summary.csv,算法路径与 E12 不同；非 L1-L5
+E05,动态异构智能体组装,B1,static rule team,NOT RUN,0,0,not implemented,—,缺静态规则基线
+E05,动态异构智能体组装,Ours,dynamic assembly / on-demand,PARTIAL,6,6,P15 p1417 6 blocks; E12 dynamic 30,E05/summary.csv; E12/summary.csv,健康输入省 1 实例；混合输入不显著
+E06,协作能力下沉与通信成本,B0,serial,PASS,30,30,P18 new batch 30 blocks,E06/raw/p18_batch; E06/summary.csv,新批同内核
+E06,协作能力下沉与通信成本,B1,host（逐批往返）,PASS,30,30,P18 new batch 30 blocks,E06/summary.csv,新批同内核
+E06,协作能力下沉与通信成本,B2,pack（一次计划）,PASS,30,30,P18 new batch 30 blocks,E06/summary.csv,新批同内核
+E06,协作能力下沉与通信成本,B3,b2（Guest 本地推进）,PASS,30,30,P18 new batch 30 blocks,E06/summary.csv,新批同内核
+E06,协作能力下沉与通信成本,Ours,k（内核集合等待）/ inline,PASS,30,30,P18 new batch 30 blocks + RTT 10 块探索,E06/summary.csv; E06/rtt_summary.csv,内核等待 k 相对 b2 区间均跨零；RTT 敏感性 n=10 探索性
+E07,自然语言组队,B0,keyword rules,NOT RUN,0,0,not implemented,—,缺关键词规则基线
+E07,自然语言组队,B1,pure model + static catalog,PARTIAL,60,60,E7 round1 60 attempts,E07/summary.csv,与 round2 设置不同，仅历史证据
+E07,自然语言组队,Ours,dynamic/deterministic planning,PARTIAL,60,60,E7 pooled 60 attempts + rcore-plan,E07/summary.csv; raw/rcore-plan,缺 NL 改写测试集
+E08,自主协商与委派,B0,fixed flow / fixed verification,PARTIAL,6,6,p1417 6 blocks,E08/samples.csv,6 块历史
+E08,自主协商与委派,B1,host central delegation,NOT RUN,0,0,not implemented,—,缺
+E08,自主协商与委派,Ours,guest runtime delegation,PARTIAL,6,6,p1417 6 blocks,E08/summary.csv,报告哈希逐对相同；样本少
+E09,故障恢复,B0,full restart,PARTIAL,6,6,E9 6 pairs,E09/summary.csv,含 Docker 启停，预算不等
+E09,故障恢复,B1,node retry,NOT RUN,0,0,not implemented,—,缺
+E09,故障恢复,Ours,local fallback + governance,PARTIAL,6,6,E9 6 pairs; faults 100,E09/summary.csv; faults_summary.csv,故障治理全部符合预期
+E10,权限与隔离,B0,unix process rules (Host-Linux WSL),PARTIAL,10,10,"Host-Linux WSL DAC, 10 scenarios x10 trials",E10/raw/b0_host_linux/trials.jsonl; E10/b0_summary.csv,实测完成但为策略/功能层基线；能力委托/epoch 等不支持；不能用作用户态/Kernel 等价安全证明
+E10,权限与隔离,B1,userspace tool check,PARTIAL,12,12,"ChatPermissionService, 12 scenarios x10 trials",E10/raw/b1_userspace/trials.jsonl; E10/b1_summary.csv,实测完成但为策略/功能层基线；能力委托/epoch 等不支持；不能用作用户态/Kernel 等价安全证明
+E10,权限与隔离,Ours,kernel capability/agentdomain,PARTIAL,10,10,E10 10 QEMU boots + host tests,E10/summary.csv,有限用例不能证明通用安全
+E11,资源治理与连续运行,B0,fixed member cap,NOT RUN,0,0,not implemented,—,缺
+E11,资源治理与连续运行,B1,userspace team resource mgmt,NOT RUN,0,0,not implemented,—,缺
+E11,资源治理与连续运行,Ours,domain lifecycle governance,PARTIAL,108,108,E11 108 teams + 55 busy,E11/summary.csv,单活动团队限制，无 300 轮
+E12,真实大模型端到端对照,B0,single,PASS,30,30,P18 formal 5 blocks x6 cases,E12/raw/formal.jsonl,DeepSeek Flash
+E12,真实大模型端到端对照,B1,fixed team,PASS,30,30,P18 formal,E12/summary.csv,Guest 算子分类
+E12,真实大模型端到端对照,B2,python_dag,PASS,30,30,P18 formal,E12/summary.csv,自研 Python DAG
+E12,真实大模型端到端对照,B3,langgraph,PASS,30,30,P18 formal,E12/summary.csv,LangGraph 0.6.11
+E12,真实大模型端到端对照,Ours,dynamic team,PASS,30,30,P18 formal,E12/summary.csv,当前代码对标准 goal 走确定性计划

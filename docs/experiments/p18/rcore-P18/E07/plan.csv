@@ -1,0 +1,4 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E07,B0,keyword_rules,not_run,NL rewrite set,0,missing
+E07,B1,pure_model_static_catalog,partial,6 goals x10 fields,60,e7.jsonl
+E07,Ours,dynamic_planning,partial,6 goals x10 fields,60,e7pool.jsonl + rcore-plan

@@ -1,0 +1,6 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E06,B0,serial,pass,5 DAGs,30,P18_batch_p18-vBZeVAYx
+E06,B1,host_per_batch,pass,5 DAGs,30,P18_batch_p18-vBZeVAYx
+E06,B2,pack_once,pass,5 DAGs,30,P18_batch_p18-vBZeVAYx
+E06,B3,b2_guest_local,pass,5 DAGs,30,P18_batch_p18-vBZeVAYx
+E06,Ours,k_wait_all / inline,pass,5 DAGs + RTT sensitivity,30,P18_batch_p18-vBZeVAYx + rtt n=10

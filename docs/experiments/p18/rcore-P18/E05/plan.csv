@@ -1,0 +1,4 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E05,B0,fixed_full_team,partial,healthy/mixed,6,P15 p1417.csv; E12 fixed
+E05,B1,static_rule_team,not_run,L1-L5,0,missing
+E05,Ours,dynamic_assembly,partial,healthy/mixed; E12 dynamic,6,P15 p1417.csv; E12

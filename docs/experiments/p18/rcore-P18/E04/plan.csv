@@ -1,0 +1,6 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E04,B0,serial,partial,5 DAGs,30,P18_batch_p18-vBZeVAYx
+E04,B1,host_per_batch,partial,5 DAGs,30,P18_batch_p18-vBZeVAYx
+E04,B2,pack_once,partial,5 DAGs,30,P18_batch_p18-vBZeVAYx
+E04,B3,b2_userspace / pool,partial,5 DAGs,30,P18_batch_p18-vBZeVAYx; P15 reuse
+E04,Ours,k_wait_all / inline,partial,5 DAGs,30,P18_batch_p18-vBZeVAYx

@@ -1,0 +1,4 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E10,B0,unix_process_rules,partial,10 scenarios x10 trials (Host-Linux WSL uid1000),10,E10/raw/b0_host_linux/trials.jsonl; E10/b0_summary.csv
+E10,B1,userspace_tool_check,partial,12 scenarios x10 trials (ChatPermissionService),12,E10/raw/b1_userspace/trials.jsonl; E10/b1_summary.csv
+E10,Ours,kernel_capability_agentdomain,partial,10 boots + host tests,10,e10 logs + xml

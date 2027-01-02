@@ -1,0 +1,4 @@
+﻿experiment_id,baseline,impl,status,scenario,n_blocks,source
+E08,B0,fixed_flow,partial,healthy/mixed,6,e8.csv
+E08,B1,host_central_delegation,not_run,—,0,missing
+E08,Ours,guest_runtime_delegation,partial,healthy/mixed,6,e8.csv
