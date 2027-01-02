@@ -1,0 +1,2 @@
+﻿experiment_id,contrast,baseline,trial,scenario,metric,unit,n_blocks,base_median,trial_median,paired_delta,low,high,faster,higher,ties,ci_source,seed,batch,timing_scope
+E09,local vs restart,restart,local,recovery,total_ms,ms,6,10293.152999999998,5961.814,-4211.7495,-4926.7225,-3800.5245000000004,6,0,0,paired_block_bootstrap_10000_seed20270102,20270102,P15_P14-17_6pairs,includes_docker_restart_and_setup_unequal_budget

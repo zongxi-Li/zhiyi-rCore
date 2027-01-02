@@ -1,0 +1,5 @@
+﻿experiment_id,contrast,baseline,trial,scenario,metric,unit,n_blocks,base_median,trial_median,paired_delta,low,high,faster,higher,ties,ci_source,seed,batch,timing_scope,study
+E03,blocking vs poll,poll,blocking,chain-delay,delivery_us,us,30,362.7,733.9,362.54999999999995,351.05,394.15,0,30,0,paired_block_bootstrap_10000_seed20270102,20270102,P15_main_and_delay_30blocks,guest_clock,delay_chain
+E03,blocking vs poll,poll,blocking,chain-delay,misses,count,30,483.5,0.0,-483.5,-517.0,-454.0,30,0,0,paired_block_bootstrap_10000_seed20270102,20270102,P15_main_and_delay_30blocks,guest_clock,delay_chain
+E03,blocking vs poll,poll,blocking,chain,ms,ms,30,25.869,26.2145,-0.02970000000000006,-0.5174500000000002,1.2386999999999997,15,15,0,paired_block_bootstrap_10000_seed20270102,20270102,P15_main_and_delay_30blocks,guest_clock,whole_graph
+E03,blocking vs poll,poll,blocking,strict,ms,ms,30,41.7718,49.36465,7.51285,7.065300000000001,7.819599999999994,0,30,0,paired_block_bootstrap_10000_seed20270102,20270102,P15_main_and_delay_30blocks,guest_clock,whole_graph

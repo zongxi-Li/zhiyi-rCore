@@ -1,0 +1,16 @@
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 0, "team": 3, "size": 2, "busy_ms": [74.335], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 0, "team": 4, "size": 4, "busy_ms": [73.303, 37.805, 24.284], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 0, "team": 5, "size": 8, "busy_ms": [55.92, 28.217, 30.632, 26.408, 26.212, 36.903, 30.935], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 1, "team": 6, "size": 2, "busy_ms": [45.903], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 1, "team": 7, "size": 4, "busy_ms": [89.314, 47.073, 54.426], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 1, "team": 8, "size": 8, "busy_ms": [109.436, 48.378, 66.027, 47.884, 55.188, 49.607, 54.942], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 2, "team": 9, "size": 2, "busy_ms": [67.615], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 2, "team": 10, "size": 4, "busy_ms": [125.894, 49.549, 87.468], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 2, "team": 11, "size": 8, "busy_ms": [112.097, 68.298, 58.81, 49.993, 45.483, 52.137, 54.97], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 3, "team": 12, "size": 2, "busy_ms": [87.349], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 3, "team": 13, "size": 4, "busy_ms": [77.035, 70.711, 74.279], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 3, "team": 14, "size": 8, "busy_ms": [41.249, 27.938, 29.208, 40.502, 26.112, 26.808, 27.226], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 4, "team": 15, "size": 2, "busy_ms": [66.445], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 4, "team": 16, "size": 4, "busy_ms": [55.459, 37.797, 22.618], "ok": true}
+{"case": "busy", "boot": "18f6e4d52159f390", "block": 4, "team": 17, "size": 8, "busy_ms": [53.153, 23.605, 24.467, 25.162, 25.229, 21.693, 30.133], "ok": true}
+{"case": "after", "boot": "18f6e4d52159f390", "ok": true, "team": 18, "roles": ["search"], "instances": [18], "released": 1, "files": 1, "summary": null, "decision": null, "retry": 0, "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}

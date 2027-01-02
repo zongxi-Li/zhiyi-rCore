@@ -1,0 +1,5 @@
+﻿experiment_id,contrast,baseline,trial,scenario,metric,unit,n_blocks,base_median,trial_median,paired_delta,low,high,faster,higher,ties,ci_source,seed,batch,timing_scope
+E08,auto vs fixed,fixed,auto,healthy,elapsed_ms,ms,6,3080.728,2418.074,-463.18499999999995,-869.2554999999998,-355.63949999999977,6,0,0,paired_block_bootstrap_10000_seed20270102,20270102,P15_p1417_6blocks,from_Patrol_start_excluding_image_and_input_setup
+E08,auto vs fixed,fixed,auto,healthy,launches,instances,6,6.0,5.0,-1.0,-1.0,-1.0,6,0,0,paired_block_bootstrap_10000_seed20270102,20270102,P15_p1417_6blocks,from_Patrol_start_excluding_image_and_input_setup
+E08,auto vs fixed,fixed,auto,mixed,elapsed_ms,ms,6,3265.7155000000002,3234.965,81.38549999999987,-213.32899999999972,311.626,1,5,0,paired_block_bootstrap_10000_seed20270102,20270102,P15_p1417_6blocks,from_Patrol_start_excluding_image_and_input_setup
+E08,auto vs fixed,fixed,auto,mixed,launches,instances,6,6.0,6.0,0.0,0.0,0.0,0,0,6,paired_block_bootstrap_10000_seed20270102,20270102,P15_p1417_6blocks,from_Patrol_start_excluding_image_and_input_setup

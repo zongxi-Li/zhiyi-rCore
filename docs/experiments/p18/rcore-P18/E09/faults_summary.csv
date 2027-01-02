@@ -1,0 +1,6 @@
+﻿case,attempts,ok,released,members
+-disagree,20,20,100,100
+-fault,20,20,80,80
+-minimal,20,20,0,0
+-readonly,20,20,0,0
+budget,20,20,60,60

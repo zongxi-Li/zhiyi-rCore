@@ -1,0 +1,100 @@
+{"case": "-fault", "block": 0, "rep": 0, "boot": "18f6e4db3cc65730", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 2172.221}
+{"case": "-fault", "block": 0, "rep": 1, "boot": "18f6e4db3cc65730", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 2326.46}
+{"case": "-fault", "block": 0, "rep": 2, "boot": "18f6e4db3cc65730", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1845.345}
+{"case": "-fault", "block": 0, "rep": 3, "boot": "18f6e4db3cc65730", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1820.736}
+{"case": "-fault", "block": 0, "rep": 4, "boot": "18f6e4db3cc65730", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1667.359}
+{"case": "-fault", "block": 1, "rep": 0, "boot": "18f6e4dc603a0120", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1631.459}
+{"case": "-fault", "block": 1, "rep": 1, "boot": "18f6e4dc603a0120", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1597.035}
+{"case": "-fault", "block": 1, "rep": 2, "boot": "18f6e4dc603a0120", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1639.484}
+{"case": "-fault", "block": 1, "rep": 3, "boot": "18f6e4dc603a0120", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1634.399}
+{"case": "-fault", "block": 1, "rep": 4, "boot": "18f6e4dc603a0120", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1713.695}
+{"case": "-fault", "block": 2, "rep": 0, "boot": "18f6e4deaeafbff0", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1685.338}
+{"case": "-fault", "block": 2, "rep": 1, "boot": "18f6e4deaeafbff0", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1870.048}
+{"case": "-fault", "block": 2, "rep": 2, "boot": "18f6e4deaeafbff0", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1726.172}
+{"case": "-fault", "block": 2, "rep": 3, "boot": "18f6e4deaeafbff0", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1853.022}
+{"case": "-fault", "block": 2, "rep": 4, "boot": "18f6e4deaeafbff0", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1870.767}
+{"case": "-fault", "block": 3, "rep": 0, "boot": "18f6e4e180348158", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1740.711}
+{"case": "-fault", "block": 3, "rep": 1, "boot": "18f6e4e180348158", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1629.575}
+{"case": "-fault", "block": 3, "rep": 2, "boot": "18f6e4e180348158", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1756.299}
+{"case": "-fault", "block": 3, "rep": 3, "boot": "18f6e4e180348158", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1716.608}
+{"case": "-fault", "block": 3, "rep": 4, "boot": "18f6e4e180348158", "ok": true, "errno": -11, "reason": "团队执行失败，Guest errno -11", "members": 4, "released": 4, "ms": 1760.832}
+{"case": "-disagree", "block": 0, "rep": 0, "boot": "18f6e4e4092c6a50", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2135.478}
+{"case": "-disagree", "block": 0, "rep": 1, "boot": "18f6e4e4092c6a50", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2153.365}
+{"case": "-disagree", "block": 0, "rep": 2, "boot": "18f6e4e4092c6a50", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2315.341}
+{"case": "-disagree", "block": 0, "rep": 3, "boot": "18f6e4e4092c6a50", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2177.66}
+{"case": "-disagree", "block": 0, "rep": 4, "boot": "18f6e4e4092c6a50", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2107.594}
+{"case": "-disagree", "block": 1, "rep": 0, "boot": "18f6e4e7139baa98", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2113.308}
+{"case": "-disagree", "block": 1, "rep": 1, "boot": "18f6e4e7139baa98", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2113.951}
+{"case": "-disagree", "block": 1, "rep": 2, "boot": "18f6e4e7139baa98", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2121.246}
+{"case": "-disagree", "block": 1, "rep": 3, "boot": "18f6e4e7139baa98", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2198.37}
+{"case": "-disagree", "block": 1, "rep": 4, "boot": "18f6e4e7139baa98", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2133.692}
+{"case": "-disagree", "block": 2, "rep": 0, "boot": "18f6e4ebfb02d470", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 1997.424}
+{"case": "-disagree", "block": 2, "rep": 1, "boot": "18f6e4ebfb02d470", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2103.279}
+{"case": "-disagree", "block": 2, "rep": 2, "boot": "18f6e4ebfb02d470", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2259.598}
+{"case": "-disagree", "block": 2, "rep": 3, "boot": "18f6e4ebfb02d470", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2191.416}
+{"case": "-disagree", "block": 2, "rep": 4, "boot": "18f6e4ebfb02d470", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2195.318}
+{"case": "-disagree", "block": 3, "rep": 0, "boot": "18f6e4ed1ed4ee28", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2171.155}
+{"case": "-disagree", "block": 3, "rep": 1, "boot": "18f6e4ed1ed4ee28", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2121.573}
+{"case": "-disagree", "block": 3, "rep": 2, "boot": "18f6e4ed1ed4ee28", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2178.554}
+{"case": "-disagree", "block": 3, "rep": 3, "boot": "18f6e4ed1ed4ee28", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2185.64}
+{"case": "-disagree", "block": 3, "rep": 4, "boot": "18f6e4ed1ed4ee28", "ok": true, "errno": -74, "reason": "两路统计结果不一致，已阻止报告写入", "members": 5, "released": 5, "ms": 2348.67}
+{"case": "budget", "block": 0, "rep": 0, "boot": "18f6e4f2021912a0", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1249.968}
+{"case": "budget", "block": 0, "rep": 1, "boot": "18f6e4f2021912a0", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1194.511}
+{"case": "budget", "block": 0, "rep": 2, "boot": "18f6e4f2021912a0", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1317.989}
+{"case": "budget", "block": 0, "rep": 3, "boot": "18f6e4f2021912a0", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1104.747}
+{"case": "budget", "block": 0, "rep": 4, "boot": "18f6e4f2021912a0", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1151.62}
+{"case": "budget", "block": 1, "rep": 0, "boot": "18f6e4f3e12a27d0", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1239.515}
+{"case": "budget", "block": 1, "rep": 1, "boot": "18f6e4f3e12a27d0", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1229.079}
+{"case": "budget", "block": 1, "rep": 2, "boot": "18f6e4f3e12a27d0", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1186.21}
+{"case": "budget", "block": 1, "rep": 3, "boot": "18f6e4f3e12a27d0", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1137.072}
+{"case": "budget", "block": 1, "rep": 4, "boot": "18f6e4f3e12a27d0", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1234.035}
+{"case": "budget", "block": 2, "rep": 0, "boot": "18f6e4f3e00af078", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1133.611}
+{"case": "budget", "block": 2, "rep": 1, "boot": "18f6e4f3e00af078", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1128.246}
+{"case": "budget", "block": 2, "rep": 2, "boot": "18f6e4f3e00af078", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1169.479}
+{"case": "budget", "block": 2, "rep": 3, "boot": "18f6e4f3e00af078", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1131.305}
+{"case": "budget", "block": 2, "rep": 4, "boot": "18f6e4f3e00af078", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1130.48}
+{"case": "budget", "block": 3, "rep": 0, "boot": "18f6e4f5bcdc5e78", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1154.457}
+{"case": "budget", "block": 3, "rep": 1, "boot": "18f6e4f5bcdc5e78", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1090.981}
+{"case": "budget", "block": 3, "rep": 2, "boot": "18f6e4f5bcdc5e78", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1098.011}
+{"case": "budget", "block": 3, "rep": 3, "boot": "18f6e4f5bcdc5e78", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1100.01}
+{"case": "budget", "block": 3, "rep": 4, "boot": "18f6e4f5bcdc5e78", "ok": true, "errno": -13, "reason": "分诊请求独立核验，实例预算不足，已停止写入", "members": 3, "released": 3, "ms": 1122.35}
+{"case": "-minimal", "block": 0, "rep": 0, "boot": "18f6e4f75caf1160", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 49.321}
+{"case": "-minimal", "block": 0, "rep": 1, "boot": "18f6e4f75caf1160", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 44.916}
+{"case": "-minimal", "block": 0, "rep": 2, "boot": "18f6e4f75caf1160", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 50.014}
+{"case": "-minimal", "block": 0, "rep": 3, "boot": "18f6e4f75caf1160", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 36.66}
+{"case": "-minimal", "block": 0, "rep": 4, "boot": "18f6e4f75caf1160", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 39.332}
+{"case": "-minimal", "block": 1, "rep": 0, "boot": "18f6e4f7d9a418c8", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 50.83}
+{"case": "-minimal", "block": 1, "rep": 1, "boot": "18f6e4f7d9a418c8", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 45.759}
+{"case": "-minimal", "block": 1, "rep": 2, "boot": "18f6e4f7d9a418c8", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 48.48}
+{"case": "-minimal", "block": 1, "rep": 3, "boot": "18f6e4f7d9a418c8", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 38.971}
+{"case": "-minimal", "block": 1, "rep": 4, "boot": "18f6e4f7d9a418c8", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 43.749}
+{"case": "-minimal", "block": 2, "rep": 0, "boot": "18f6e4f88687dcc8", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 44.384}
+{"case": "-minimal", "block": 2, "rep": 1, "boot": "18f6e4f88687dcc8", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 44.896}
+{"case": "-minimal", "block": 2, "rep": 2, "boot": "18f6e4f88687dcc8", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 40.158}
+{"case": "-minimal", "block": 2, "rep": 3, "boot": "18f6e4f88687dcc8", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 44.375}
+{"case": "-minimal", "block": 2, "rep": 4, "boot": "18f6e4f88687dcc8", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 45.847}
+{"case": "-minimal", "block": 3, "rep": 0, "boot": "18f6e4f8fc3657b0", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 45.585}
+{"case": "-minimal", "block": 3, "rep": 1, "boot": "18f6e4f8fc3657b0", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 42.979}
+{"case": "-minimal", "block": 3, "rep": 2, "boot": "18f6e4f8fc3657b0", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 38.183}
+{"case": "-minimal", "block": 3, "rep": 3, "boot": "18f6e4f8fc3657b0", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 37.576}
+{"case": "-minimal", "block": 3, "rep": 4, "boot": "18f6e4f8fc3657b0", "ok": true, "errno": null, "reason": "当前 Guest 未安装告警分诊能力", "members": 0, "released": 0, "ms": 42.806}
+{"case": "-readonly", "block": 0, "rep": 0, "boot": "18f6e4fb50c50810", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 47.659}
+{"case": "-readonly", "block": 0, "rep": 1, "boot": "18f6e4fb50c50810", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 38.229}
+{"case": "-readonly", "block": 0, "rep": 2, "boot": "18f6e4fb50c50810", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 45.674}
+{"case": "-readonly", "block": 0, "rep": 3, "boot": "18f6e4fb50c50810", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 48.057}
+{"case": "-readonly", "block": 0, "rep": 4, "boot": "18f6e4fb50c50810", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 46.648}
+{"case": "-readonly", "block": 1, "rep": 0, "boot": "18f6e4fbc8e51f38", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 55.306}
+{"case": "-readonly", "block": 1, "rep": 1, "boot": "18f6e4fbc8e51f38", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 37.727}
+{"case": "-readonly", "block": 1, "rep": 2, "boot": "18f6e4fbc8e51f38", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 39.85}
+{"case": "-readonly", "block": 1, "rep": 3, "boot": "18f6e4fbc8e51f38", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 39.203}
+{"case": "-readonly", "block": 1, "rep": 4, "boot": "18f6e4fbc8e51f38", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 45.353}
+{"case": "-readonly", "block": 2, "rep": 0, "boot": "18f6e4fc40dc6528", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 46.692}
+{"case": "-readonly", "block": 2, "rep": 1, "boot": "18f6e4fc40dc6528", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 48.651}
+{"case": "-readonly", "block": 2, "rep": 2, "boot": "18f6e4fc40dc6528", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 51.286}
+{"case": "-readonly", "block": 2, "rep": 3, "boot": "18f6e4fc40dc6528", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 50.905}
+{"case": "-readonly", "block": 2, "rep": 4, "boot": "18f6e4fc40dc6528", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 41.069}
+{"case": "-readonly", "block": 3, "rep": 0, "boot": "18f6e4fcf11cfc40", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 47.544}
+{"case": "-readonly", "block": 3, "rep": 1, "boot": "18f6e4fcf11cfc40", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 50.691}
+{"case": "-readonly", "block": 3, "rep": 2, "boot": "18f6e4fcf11cfc40", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 50.158}
+{"case": "-readonly", "block": 3, "rep": 3, "boot": "18f6e4fcf11cfc40", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 46.547}
+{"case": "-readonly", "block": 3, "rep": 4, "boot": "18f6e4fcf11cfc40", "ok": true, "errno": null, "reason": "当前 Guest 缺少分诊协作契约或接替程序", "members": 0, "released": 0, "ms": 64.7}
