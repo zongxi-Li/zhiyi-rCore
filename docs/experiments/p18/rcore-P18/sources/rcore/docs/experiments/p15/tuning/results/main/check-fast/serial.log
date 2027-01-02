@@ -1,0 +1,210 @@
+[rustsbi] RustSBI version 0.3.1, adapting to RISC-V SBI v1.0.0
+.______       __    __      _______.___________.  _______..______   __
+|   _  \     |  |  |  |    /       |           | /       ||   _  \ |  |
+|  |_)  |    |  |  |  |   |   (----`---|  |----`|   (----`|  |_)  ||  |
+|      /     |  |  |  |    \   \       |  |      \   \    |   _  < |  |
+|  |\  \----.|  `--'  |.----)   |      |  |  .----)   |   |  |_)  ||  |
+| _| `._____| \______/ |_______/       |__|  |_______/    |______/ |__|
+[rustsbi] Implementation     : RustSBI-QEMU Version 0.2.0-alpha.2
+[rustsbi] Platform Name      : riscv-virtio,qemu
+[rustsbi] Platform SMP       : 1
+[rustsbi] Platform Memory    : 0x80000000..0x88000000
+[rustsbi] Boot HART          : 0
+[rustsbi] Device Tree Region : 0x87000000..0x87000ef2
+[rustsbi] Firmware Address   : 0x80000000
+[rustsbi] Supervisor Address : 0x80200000
+[rustsbi] pmp01: 0x00000000..0x80000000 (-wr)
+[rustsbi] pmp02: 0x80000000..0x80200000 (---)
+[rustsbi] pmp03: 0x80200000..0x88000000 (xwr)
+[rustsbi] pmp04: 0x88000000..0x00000000 (-wr)
+[34m[ INFO] CLOCK_FREQ from device tree: 10000000[0m
+[34m[ INFO] KERN: init gpu[0m
+[34m[ INFO] Device features EDID | NOTIFY_ON_EMPTY | ANY_LAYOUT | RING_INDIRECT_DESC | RING_EVENT_IDX[0m
+[34m[ INFO] Config: Config { events_read: ReadOnly(Volatile(0)), num_scanouts: Volatile(1) }[0m
+[34m[ INFO] => RespDisplayInfo { header: CtrlHeader { hdr_type: OkDisplayInfo, flags: 0, fence_id: 0, ctx_id: 0, _padding: 0 }, rect: Rect { x: 0, y: 0, width: 1280, height: 800 }, enabled: 1, flags: 0 }[0m
+[34m[ INFO] KERN: init keyboard[0m
+[34m[ INFO] Device features: NOTIFY_ON_EMPTY | ANY_LAYOUT | RING_INDIRECT_DESC | RING_EVENT_IDX[0m
+[34m[ INFO] KERN: init mouse[0m
+[34m[ INFO] Device features: NOTIFY_ON_EMPTY | ANY_LAYOUT | RING_INDIRECT_DESC | RING_EVENT_IDX[0m
+[34m[ INFO] KERN: init trap[0m
+/**** APPS ****
+[34m[ INFO] device features: SEG_MAX | GEOMETRY | BLK_SIZE | SCSI | FLUSH | TOPOLOGY | CONFIG_WCE | DISCARD | WRITE_ZEROES | NOTIFY_ON_EMPTY | RING_INDIRECT_DESC | RING_EVENT_IDX[0m
+[34m[ INFO] config: BlkConfig { capacity: Volatile(65536), size_max: Volatile(0), seg_max: Volatile(254), cylinders: Volatile(65), heads: Volatile(16), sectors: Volatile(63), blk_size: Volatile(512), physical_block_exp: Volatile(0), alignment_offset: Volatile(0), min_io_size: Volatile(0), opt_io_size: Volatile(0) }[0m
+[34m[ INFO] found a block device of size 32768KB[0m
+huge_write_mt
+agent_incident
+filetest_simple
+adder_mutex_blocking
+gui_tri
+adder_simple_spin
+team_writer
+agent_worker
+adder_mutex_spin
+until_timeout
+gui_shape
+stackless_coroutine
+cat
+agent_fair
+stack_overflow
+sleep
+tcp_simplehttp
+forktest
+priv_inst
+team_search
+mpsc_sem
+agent_acceptance
+adder_atomic
+infloop
+huge_write
+peterson
+inputdev_event
+acg_demo
+user_shell
+agent_catalog
+priv_csr
+agent_p11
+condsync_condvar
+threads
+agent_snapshot
+agent_scale
+threads_arg
+agent_file_worker
+gui_move
+sleep_simple
+acg_bench
+agent_demo
+random_num
+oscode_bridge
+sync_sem
+adder_peterson_spin
+barrier_condvar
+udp
+adder
+agent_scenario
+store_fault
+context_smoke
+yield
+count_lines
+condsync_sem
+forktree
+ext_tally
+forktest2
+usertests
+agent_matrix
+gui_snake
+matrix
+pipe_large_test
+hello_world
+agent_smoke
+initproc
+forktest_simple
+adder_peterson_yield
+eisenberg
+adder_simple_yield
+agent_loop_monitor
+team_audit
+barrier_fail
+pipetest
+stackful_coroutine
+phil_din_mutex
+fantastic_text
+cmdline_args
+team_counter
+team_summary
+run_pipe_test
+ext_triage
+exit
+race_adder_arg
+cap_smoke
+**************/
+Rust user shell
+>> forktest_simple
+sys_wait without child process test passed!
+parent start, pid = 3!
+ready waiting on parent process!
+hello child process!
+child process pid = 4, exit code = 100
+>> forktest
+forked child pid = 4
+forked child pid = 5
+forked child pid = 6
+forked child pid = 7
+forked child pid = 8
+forked child pid = 9
+forked child pid = 10
+forked child pid = 11
+forked child pid = 12
+forked child pid = 13
+forked child pid = 14
+forked child pid = 15
+forked child pid = 16
+forked child pid = 17
+forked child pid = 18
+forked child pid = 19
+forked child pid = 20
+forked child pid = 21
+forked child pid = 22
+forked child pid = 23
+forked child pid = 24
+forked child pid = 25
+forked child pid = 26
+forked child pid = 27
+forked child pid = 28
+forked child pid = 29
+forked child pid = 30
+forked child pid = 31
+forked child pid = 32
+forked child pid = 33
+I am child 0
+I am child 1
+I am child 2
+I am child 3
+I am child 4
+I am child 5
+I am child 6
+I am child 7
+I am child 8
+I am child 9
+I am child 10
+I am child 11
+I am child 12
+I am child 13
+I am child 14
+I am child 15
+I am child 16
+I am child 17
+I am child 18
+I am child 19
+I am child 20
+I am child 21
+I am child 22
+I am child 23
+I am child 24
+I am child 25
+I am child I am child 27
+I am child 28
+I am child 29
+26
+forktest pass.
+>> context_smoke
+[context-smoke] ordinary process access denied and quota checked
+[context-smoke] both Agents reached sequence 1 in distinct Domains
+[context-smoke] pages=1 capacity=8 pushes=123 FIFO and wrap PASS
+[kernel] Segmentation Fault, SIGSEGV=11
+[context-smoke] write protection, fork isolation and exec PASS
+[context-smoke] pages=16 capacity=128 pushes=1683 FIFO and wrap PASS
+[kernel] Segmentation Fault, SIGSEGV=11
+[context-smoke] write protection, fork isolation and exec PASS
+[context-smoke] two live Agents at the same virtual base kept distinct payloads
+[context-smoke] PASS
+>> acg_bench strict b2 1
+PREP 51030
+E3_DELAY ticks=7504 misses=0 hz=10000000
+ACG_SAMPLE run=1 case=strict mode=b2 steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=5 reaped=5 killed=0 joins=0 result=31 error=0 ticks=466107 hz=10000000 start=27538253 total_ticks=500974 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=strict mode=b2 exit=0 domain_release=0
+>> acg_bench wide k 1
+PREP 82092
+E3_DELAY ticks=5180 misses=0 hz=10000000
+ACG_SAMPLE run=1 case=wide mode=k steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=9 reaped=9 killed=0 joins=2 result=511 error=0 ticks=270870 hz=10000000 start=30088019 total_ticks=283411 finished=5 requeues=0 metrics=1 join_blocks=2 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=wide mode=k exit=0 domain_release=0
+>> 

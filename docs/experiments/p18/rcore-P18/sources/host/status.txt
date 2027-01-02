@@ -1,0 +1,9 @@
+M apps/agent/app/tools/team_planner.py
+ M apps/agent/tests/test_chat_guest_team.py
+?? ops/scripts/qa/benchmark/
+?? ops/scripts/qa/rcore_eval.py
+?? ops/scripts/qa/rcore_eval_report.py
+?? ops/scripts/qa/rcore_lookup_trial.py
+?? ops/scripts/qa/rcore_plan_report.py
+?? ops/scripts/qa/rcore_plan_trial.py
+?? output/

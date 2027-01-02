@@ -1,0 +1,221 @@
+[rustsbi] RustSBI version 0.3.1, adapting to RISC-V SBI v1.0.0
+.______       __    __      _______.___________.  _______..______   __
+|   _  \     |  |  |  |    /       |           | /       ||   _  \ |  |
+|  |_)  |    |  |  |  |   |   (----`---|  |----`|   (----`|  |_)  ||  |
+|      /     |  |  |  |    \   \       |  |      \   \    |   _  < |  |
+|  |\  \----.|  `--'  |.----)   |      |  |  .----)   |   |  |_)  ||  |
+| _| `._____| \______/ |_______/       |__|  |_______/    |______/ |__|
+[rustsbi] Implementation     : RustSBI-QEMU Version 0.2.0-alpha.2
+[rustsbi] Platform Name      : riscv-virtio,qemu
+[rustsbi] Platform SMP       : 1
+[rustsbi] Platform Memory    : 0x80000000..0x88000000
+[rustsbi] Boot HART          : 0
+[rustsbi] Device Tree Region : 0x87000000..0x87000ef2
+[rustsbi] Firmware Address   : 0x80000000
+[rustsbi] Supervisor Address : 0x80200000
+[rustsbi] pmp01: 0x00000000..0x80000000 (-wr)
+[rustsbi] pmp02: 0x80000000..0x80200000 (---)
+[rustsbi] pmp03: 0x80200000..0x88000000 (xwr)
+[rustsbi] pmp04: 0x88000000..0x00000000 (-wr)
+[34m[ INFO] CLOCK_FREQ from device tree: 10000000[0m
+[34m[ INFO] KERN: init gpu[0m
+[34m[ INFO] Device features EDID | NOTIFY_ON_EMPTY | ANY_LAYOUT | RING_INDIRECT_DESC | RING_EVENT_IDX[0m
+[34m[ INFO] Config: Config { events_read: ReadOnly(Volatile(0)), num_scanouts: Volatile(1) }[0m
+[34m[ INFO] => RespDisplayInfo { header: CtrlHeader { hdr_type: OkDisplayInfo, flags: 0, fence_id: 0, ctx_id: 0, _padding: 0 }, rect: Rect { x: 0, y: 0, width: 1280, height: 800 }, enabled: 1, flags: 0 }[0m
+[34m[ INFO] KERN: init keyboard[0m
+[34m[ INFO] Device features: NOTIFY_ON_EMPTY | ANY_LAYOUT | RING_INDIRECT_DESC | RING_EVENT_IDX[0m
+[34m[ INFO] KERN: init mouse[0m
+[34m[ INFO] Device features: NOTIFY_ON_EMPTY | ANY_LAYOUT | RING_INDIRECT_DESC | RING_EVENT_IDX[0m
+[34m[ INFO] KERN: init trap[0m
+/**** APPS ****
+[34m[ INFO] device features: SEG_MAX | GEOMETRY | BLK_SIZE | SCSI | FLUSH | TOPOLOGY | CONFIG_WCE | DISCARD | WRITE_ZEROES | NOTIFY_ON_EMPTY | RING_INDIRECT_DESC | RING_EVENT_IDX[0m
+[34m[ INFO] config: BlkConfig { capacity: Volatile(65536), size_max: Volatile(0), seg_max: Volatile(254), cylinders: Volatile(65), heads: Volatile(16), sectors: Volatile(63), blk_size: Volatile(512), physical_block_exp: Volatile(0), alignment_offset: Volatile(0), min_io_size: Volatile(0), opt_io_size: Volatile(0) }[0m
+[34m[ INFO] found a block device of size 32768KB[0m
+huge_write_mt
+agent_incident
+filetest_simple
+adder_mutex_blocking
+gui_tri
+adder_simple_spin
+team_writer
+agent_worker
+adder_mutex_spin
+until_timeout
+gui_shape
+stackless_coroutine
+cat
+agent_fair
+stack_overflow
+sleep
+tcp_simplehttp
+forktest
+priv_inst
+team_search
+mpsc_sem
+agent_acceptance
+adder_atomic
+infloop
+huge_write
+peterson
+inputdev_event
+acg_demo
+user_shell
+agent_catalog
+priv_csr
+agent_p11
+condsync_condvar
+threads
+agent_snapshot
+agent_scale
+threads_arg
+agent_file_worker
+gui_move
+sleep_simple
+acg_bench
+agent_demo
+random_num
+oscode_bridge
+sync_sem
+adder_peterson_spin
+barrier_condvar
+udp
+adder
+agent_scenario
+store_fault
+context_smoke
+yield
+count_lines
+condsync_sem
+forktree
+ext_tally
+forktest2
+usertests
+agent_matrix
+gui_snake
+matrix
+pipe_large_test
+hello_world
+agent_smoke
+initproc
+forktest_simple
+adder_peterson_yield
+eisenberg
+adder_simple_yield
+agent_loop_monitor
+team_audit
+barrier_fail
+pipetest
+stackful_coroutine
+phil_din_mutex
+fantastic_text
+cmdline_args
+team_counter
+team_summary
+run_pipe_test
+ext_triage
+exit
+race_adder_arg
+cap_smoke
+**************/
+Rust user shell
+>> acg_bench strict pool 3
+ACG_SAMPLE run=1 case=strict mode=pool steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=31 error=0 ticks=425604 hz=10000000 start=3024644 total_ticks=457719 finished=10 requeues=0 metrics=1 join_blocks=0 waits=10 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=strict mode=pool steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=31 error=0 ticks=407403 hz=10000000 start=3504036 total_ticks=409339 finished=10 requeues=0 metrics=1 join_blocks=0 waits=10 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=strict mode=pool steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=31 error=0 ticks=375749 hz=10000000 start=3939240 total_ticks=377618 finished=10 requeues=0 metrics=1 join_blocks=0 waits=10 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=strict mode=pool exit=0 domain_release=0
+>> acg_bench strict both 3
+ACG_SAMPLE run=1 case=strict mode=both steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=31 error=0 ticks=402198 hz=10000000 start=6732405 total_ticks=417787 finished=10 requeues=0 metrics=1 join_blocks=0 waits=10 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=strict mode=both steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=31 error=0 ticks=466577 hz=10000000 start=7169900 total_ticks=468560 finished=10 requeues=0 metrics=1 join_blocks=0 waits=10 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=strict mode=both steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=31 error=0 ticks=383933 hz=10000000 start=7664948 total_ticks=385958 finished=10 requeues=0 metrics=1 join_blocks=0 waits=10 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=strict mode=both exit=0 domain_release=0
+>> acg_bench strict b2 3
+ACG_SAMPLE run=1 case=strict mode=b2 steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=5 reaped=5 killed=0 joins=0 result=31 error=0 ticks=476855 hz=10000000 start=10354866 total_ticks=489848 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=strict mode=b2 steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=5 reaped=5 killed=0 joins=0 result=31 error=0 ticks=564410 hz=10000000 start=10869039 total_ticks=566488 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=strict mode=b2 steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=5 reaped=5 killed=0 joins=0 result=31 error=0 ticks=575888 hz=10000000 start=11460248 total_ticks=577965 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=strict mode=b2 exit=0 domain_release=0
+>> acg_bench strict cache 3
+ACG_SAMPLE run=1 case=strict mode=cache steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=5 reaped=5 killed=0 joins=0 result=31 error=0 ticks=476298 hz=10000000 start=14382931 total_ticks=493534 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=strict mode=cache steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=5 reaped=5 killed=0 joins=0 result=31 error=0 ticks=578652 hz=10000000 start=14895567 total_ticks=580716 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=strict mode=cache steps=4 committed=31 staged=0 cancelled=0 retries=0 spawned=5 reaped=5 killed=0 joins=0 result=31 error=0 ticks=565812 hz=10000000 start=15502961 total_ticks=567699 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=strict mode=cache exit=0 domain_release=0
+>> acg_bench patrol both 3
+ACG_SAMPLE run=1 case=patrol mode=both steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=3 reaped=3 killed=0 joins=0 result=2 error=0 ticks=291878 hz=10000000 start=18504332 total_ticks=623083 finished=12 requeues=0 metrics=1 join_blocks=0 waits=12 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=patrol mode=both steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=3 reaped=3 killed=0 joins=0 result=2 error=0 ticks=247559 hz=10000000 start=19081374 total_ticks=508292 finished=12 requeues=0 metrics=1 join_blocks=0 waits=12 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=patrol mode=both steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=3 reaped=3 killed=0 joins=0 result=2 error=0 ticks=578903 hz=10000000 start=19614741 total_ticks=811960 finished=12 requeues=0 metrics=1 join_blocks=0 waits=12 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=patrol mode=both exit=0 domain_release=0
+>> acg_bench patrol b2 3
+ACG_SAMPLE run=1 case=patrol mode=b2 steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=7 reaped=7 killed=0 joins=0 result=2 error=0 ticks=366777 hz=10000000 start=22608282 total_ticks=630754 finished=6 requeues=0 metrics=1 join_blocks=0 waits=6 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=patrol mode=b2 steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=7 reaped=7 killed=0 joins=0 result=2 error=0 ticks=368868 hz=10000000 start=23257232 total_ticks=630990 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=patrol mode=b2 steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=7 reaped=7 killed=0 joins=0 result=2 error=0 ticks=902814 hz=10000000 start=23911696 total_ticks=1163757 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=patrol mode=b2 exit=0 domain_release=0
+>> acg_bench patrol cache 3
+ACG_SAMPLE run=1 case=patrol mode=cache steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=7 reaped=7 killed=0 joins=0 result=2 error=0 ticks=409851 hz=10000000 start=27221916 total_ticks=646352 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=patrol mode=cache steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=7 reaped=7 killed=0 joins=0 result=2 error=0 ticks=390780 hz=10000000 start=27924867 total_ticks=640170 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=patrol mode=cache steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=7 reaped=7 killed=0 joins=0 result=2 error=0 ticks=1056869 hz=10000000 start=28579782 total_ticks=1293275 finished=6 requeues=0 metrics=1 join_blocks=0 waits=6 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=patrol mode=cache exit=0 domain_release=0
+>> acg_bench patrol pool 3
+ACG_SAMPLE run=1 case=patrol mode=pool steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=3 reaped=3 killed=0 joins=0 result=2 error=0 ticks=277260 hz=10000000 start=32155539 total_ticks=542096 finished=12 requeues=0 metrics=1 join_blocks=0 waits=12 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=patrol mode=pool steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=3 reaped=3 killed=0 joins=0 result=2 error=0 ticks=280004 hz=10000000 start=32764118 total_ticks=567867 finished=12 requeues=0 metrics=1 join_blocks=0 waits=12 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=patrol mode=pool steps=5 committed=127 staged=0 cancelled=0 retries=0 spawned=3 reaped=3 killed=0 joins=0 result=2 error=0 ticks=415720 hz=10000000 start=33291169 total_ticks=626420 finished=12 requeues=0 metrics=1 join_blocks=0 waits=12 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=patrol mode=pool exit=0 domain_release=0
+>> acg_bench chain b2 3
+ACG_SAMPLE run=1 case=chain mode=b2 steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=8 reaped=8 killed=0 joins=0 result=255 error=0 ticks=231657 hz=10000000 start=35870101 total_ticks=243733 finished=8 requeues=0 metrics=1 join_blocks=0 waits=8 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=chain mode=b2 steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=8 reaped=8 killed=0 joins=0 result=255 error=0 ticks=215526 hz=10000000 start=36138937 total_ticks=217741 finished=8 requeues=0 metrics=1 join_blocks=0 waits=8 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=chain mode=b2 steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=8 reaped=8 killed=0 joins=0 result=255 error=0 ticks=238747 hz=10000000 start=36377565 total_ticks=240538 finished=8 requeues=0 metrics=1 join_blocks=0 waits=8 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=chain mode=b2 exit=0 domain_release=0
+>> acg_bench chain cache 3
+ACG_SAMPLE run=1 case=chain mode=cache steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=8 reaped=8 killed=0 joins=0 result=255 error=0 ticks=237924 hz=10000000 start=38968757 total_ticks=253899 finished=8 requeues=0 metrics=1 join_blocks=0 waits=8 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=chain mode=cache steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=8 reaped=8 killed=0 joins=0 result=255 error=0 ticks=243328 hz=10000000 start=39239090 total_ticks=245287 finished=8 requeues=0 metrics=1 join_blocks=0 waits=8 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=chain mode=cache steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=8 reaped=8 killed=0 joins=0 result=255 error=0 ticks=261478 hz=10000000 start=39505093 total_ticks=263336 finished=8 requeues=0 metrics=1 join_blocks=0 waits=8 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=chain mode=cache exit=0 domain_release=0
+>> acg_bench chain pool 3
+ACG_SAMPLE run=1 case=chain mode=pool steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=1 reaped=1 killed=0 joins=0 result=255 error=0 ticks=75981 hz=10000000 start=41950424 total_ticks=87969 finished=16 requeues=0 metrics=1 join_blocks=0 waits=16 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=chain mode=pool steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=1 reaped=1 killed=0 joins=0 result=255 error=0 ticks=53740 hz=10000000 start=42060972 total_ticks=55617 finished=16 requeues=0 metrics=1 join_blocks=0 waits=16 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=chain mode=pool steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=1 reaped=1 killed=0 joins=0 result=255 error=0 ticks=52484 hz=10000000 start=42141871 total_ticks=54273 finished=16 requeues=0 metrics=1 join_blocks=0 waits=16 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=chain mode=pool exit=0 domain_release=0
+>> acg_bench chain both 3
+ACG_SAMPLE run=1 case=chain mode=both steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=1 reaped=1 killed=0 joins=0 result=255 error=0 ticks=86634 hz=10000000 start=44240223 total_ticks=100662 finished=16 requeues=0 metrics=1 join_blocks=0 waits=16 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=chain mode=both steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=1 reaped=1 killed=0 joins=0 result=255 error=0 ticks=53848 hz=10000000 start=44365800 total_ticks=55687 finished=16 requeues=0 metrics=1 join_blocks=0 waits=16 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=chain mode=both steps=8 committed=255 staged=0 cancelled=0 retries=0 spawned=1 reaped=1 killed=0 joins=0 result=255 error=0 ticks=55572 hz=10000000 start=44447786 total_ticks=57456 finished=16 requeues=0 metrics=1 join_blocks=0 waits=16 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=chain mode=both exit=0 domain_release=0
+>> acg_bench diamond cache 3
+ACG_SAMPLE run=1 case=diamond mode=cache steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=15 error=0 ticks=121803 hz=10000000 start=46631950 total_ticks=136199 finished=3 requeues=0 metrics=1 join_blocks=0 waits=3 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=diamond mode=cache steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=15 error=0 ticks=115489 hz=10000000 start=46787056 total_ticks=117600 finished=3 requeues=0 metrics=1 join_blocks=0 waits=3 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=diamond mode=cache steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=15 error=0 ticks=114816 hz=10000000 start=46932259 total_ticks=117841 finished=3 requeues=0 metrics=1 join_blocks=0 waits=3 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=diamond mode=cache exit=0 domain_release=0
+>> acg_bench diamond pool 3
+ACG_SAMPLE run=1 case=diamond mode=pool steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=15 error=0 ticks=90163 hz=10000000 start=49401169 total_ticks=102176 finished=7 requeues=0 metrics=1 join_blocks=0 waits=7 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=diamond mode=pool steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=15 error=0 ticks=63325 hz=10000000 start=49518650 total_ticks=65098 finished=7 requeues=0 metrics=1 join_blocks=0 waits=7 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=diamond mode=pool steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=15 error=0 ticks=66331 hz=10000000 start=49603378 total_ticks=68032 finished=7 requeues=0 metrics=1 join_blocks=0 waits=7 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=diamond mode=pool exit=0 domain_release=0
+>> acg_bench diamond both 3
+ACG_SAMPLE run=1 case=diamond mode=both steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=15 error=0 ticks=72480 hz=10000000 start=51860681 total_ticks=87165 finished=7 requeues=0 metrics=1 join_blocks=0 waits=7 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=diamond mode=both steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=15 error=0 ticks=65919 hz=10000000 start=51965426 total_ticks=67890 finished=7 requeues=0 metrics=1 join_blocks=0 waits=7 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=diamond mode=both steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=2 reaped=2 killed=0 joins=0 result=15 error=0 ticks=62060 hz=10000000 start=52055816 total_ticks=63739 finished=7 requeues=0 metrics=1 join_blocks=0 waits=7 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=diamond mode=both exit=0 domain_release=0
+>> acg_bench diamond b2 3
+ACG_SAMPLE run=1 case=diamond mode=b2 steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=15 error=0 ticks=112647 hz=10000000 start=54201747 total_ticks=124058 finished=3 requeues=0 metrics=1 join_blocks=0 waits=3 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=diamond mode=b2 steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=15 error=0 ticks=132181 hz=10000000 start=54347962 total_ticks=134003 finished=3 requeues=0 metrics=1 join_blocks=0 waits=3 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=diamond mode=b2 steps=3 committed=15 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=15 error=0 ticks=102412 hz=10000000 start=54506254 total_ticks=104224 finished=3 requeues=0 metrics=1 join_blocks=0 waits=3 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=diamond mode=b2 exit=0 domain_release=0
+>> acg_bench wide pool 3
+ACG_SAMPLE run=1 case=wide mode=pool steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=511 error=0 ticks=148741 hz=10000000 start=56703506 total_ticks=161507 finished=14 requeues=0 metrics=1 join_blocks=0 waits=14 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=wide mode=pool steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=511 error=0 ticks=131349 hz=10000000 start=56888576 total_ticks=133227 finished=14 requeues=0 metrics=1 join_blocks=0 waits=14 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=wide mode=pool steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=511 error=0 ticks=123823 hz=10000000 start=57046820 total_ticks=125580 finished=14 requeues=0 metrics=1 join_blocks=0 waits=14 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=wide mode=pool exit=0 domain_release=0
+>> acg_bench wide both 3
+ACG_SAMPLE run=1 case=wide mode=both steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=511 error=0 ticks=125847 hz=10000000 start=59306370 total_ticks=142105 finished=14 requeues=0 metrics=1 join_blocks=0 waits=14 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=wide mode=both steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=511 error=0 ticks=123081 hz=10000000 start=59463266 total_ticks=124851 finished=14 requeues=0 metrics=1 join_blocks=0 waits=14 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=wide mode=both steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=4 reaped=4 killed=0 joins=0 result=511 error=0 ticks=125213 hz=10000000 start=59610144 total_ticks=126864 finished=14 requeues=0 metrics=1 join_blocks=0 waits=14 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=wide mode=both exit=0 domain_release=0
+>> acg_bench wide b2 3
+ACG_SAMPLE run=1 case=wide mode=b2 steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=9 reaped=9 killed=0 joins=0 result=511 error=0 ticks=234718 hz=10000000 start=61675149 total_ticks=247547 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=wide mode=b2 steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=9 reaped=9 killed=0 joins=0 result=511 error=0 ticks=230695 hz=10000000 start=61939639 total_ticks=232422 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=wide mode=b2 steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=9 reaped=9 killed=0 joins=0 result=511 error=0 ticks=227714 hz=10000000 start=62191565 total_ticks=229383 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=wide mode=b2 exit=0 domain_release=0
+>> acg_bench wide cache 3
+ACG_SAMPLE run=1 case=wide mode=cache steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=9 reaped=9 killed=0 joins=0 result=511 error=0 ticks=249409 hz=10000000 start=64593044 total_ticks=265533 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=2 case=wide mode=cache steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=9 reaped=9 killed=0 joins=0 result=511 error=0 ticks=230903 hz=10000000 start=64870875 total_ticks=232663 finished=5 requeues=0 metrics=1 join_blocks=0 waits=5 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_SAMPLE run=3 case=wide mode=cache steps=4 committed=511 staged=0 cancelled=0 retries=0 spawned=9 reaped=9 killed=0 joins=0 result=511 error=0 ticks=247681 hz=10000000 start=65124534 total_ticks=249367 finished=6 requeues=0 metrics=1 join_blocks=0 waits=6 boost=0 revoke=0 plans=0 grants=0 returns=0 refills=0 pending_delta=0 balanced=1 ok=1
+ACG_END case=wide mode=cache exit=0 domain_release=0
+>> 

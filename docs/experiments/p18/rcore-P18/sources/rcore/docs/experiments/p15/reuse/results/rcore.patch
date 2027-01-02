@@ -1,0 +1,506 @@
+diff --git a/os/Cargo.toml b/os/Cargo.toml
+index 4ba4f56..c827b6d 100644
+--- a/os/Cargo.toml
++++ b/os/Cargo.toml
+@@ -32,6 +32,8 @@ dep-boost = []
+ live-query = []
+ collab-metrics = []
+ acg-wait-all = []
++fork-direct-copy = []
++reply-yield = []
+ acg-plan = ["acg-wait-all", "domain-fair", "dep-boost"]
+ acg-profile = ["acg-plan", "collab-metrics"]
+ acg-adaptive = ["acg-profile"]
+diff --git a/os/src/agent_wait.rs b/os/src/agent_wait.rs
+index fb89baf..72fff9d 100644
+--- a/os/src/agent_wait.rs
++++ b/os/src/agent_wait.rs
+@@ -37,6 +37,8 @@ struct Edge {
+     to: Option<(u64, Weak<Task>)>,
+     tag: u64,
+     deadline: usize,
++    #[cfg(feature = "reply-yield")]
++    since: usize,
+     #[cfg(feature = "acg-wait-all")]
+     pending: Vec<Target>,
+     #[cfg(feature = "acg-plan")]
+@@ -270,6 +272,14 @@ pub fn reply(id: u64, sender: u64, tag: u64) {
+             continue;
+         }
+         if e.tag == tag && e.to.as_ref().is_some_and(|v| v.0 == sender) {
++            // Only a matched single-peer reply can request a voluntary
++            // yield. Never switch while holding the wait table or tool locks.
++            #[cfg(feature = "reply-yield")]
++            if crate::timer::get_time_ms().saturating_sub(e.since) >= 10 {
++                if let Some(current) = task::current_task() {
++                    current.inner_exclusive_access().reply_yield = true;
++                }
++            }
+             finish(&mut edges, i, 0);
+         }
+     }
+@@ -651,6 +661,8 @@ pub fn syscall(id: usize, [version, ptr, len]: [usize; 3]) -> Result<isize, isiz
+         to,
+         tag,
+         deadline,
++        #[cfg(feature = "reply-yield")]
++        since: crate::timer::get_time_ms(),
+         #[cfg(feature = "acg-wait-all")]
+         pending,
+         #[cfg(feature = "acg-plan")]
+diff --git a/os/src/mm/frame_allocator.rs b/os/src/mm/frame_allocator.rs
+index 9b73f5e..f718796 100644
+--- a/os/src/mm/frame_allocator.rs
++++ b/os/src/mm/frame_allocator.rs
+@@ -113,6 +113,16 @@ pub fn frames_available() -> usize {
+     allocator.end - allocator.current + allocator.recycled.len()
+ }
+ 
++/// Initialize every byte before returning ownership. Ordinary allocations
++/// still zero the page, and no uninitialized frame escapes this module.
++#[cfg(feature = "fork-direct-copy")]
++pub(super) fn frame_copy(src: PhysPageNum) -> Option<FrameTracker> {
++    let ppn = FRAME_ALLOCATOR.exclusive_access().alloc()?;
++    assert_ne!(ppn, src);
++    ppn.get_bytes_array().copy_from_slice(src.get_bytes_array());
++    Some(FrameTracker { ppn })
++}
++
+ pub fn frame_alloc() -> Option<FrameTracker> {
+     FRAME_ALLOCATOR
+         .exclusive_access()
+diff --git a/os/src/mm/memory_set.rs b/os/src/mm/memory_set.rs
+index 01b7a9d..2bb68de 100755
+--- a/os/src/mm/memory_set.rs
++++ b/os/src/mm/memory_set.rs
+@@ -416,6 +416,21 @@ impl MemorySet {
+                 }
+                 new_area.path = Some(Vec::with_capacity(frames.len()));
+             }
++            // Only private framed pages qualify. Context paths keep the
++            // snapshot/COW rules above and their original ownership model.
++            #[cfg(feature = "fork-direct-copy")]
++            if area.map_type == MapType::Framed && area.path.is_none() {
++                let flags = PTEFlags::from_bits(area.map_perm.bits).unwrap();
++                for vpn in area.vpn_range {
++                    let src = user_space.translate(vpn).unwrap().ppn();
++                    let frame = super::frame_allocator::frame_copy(src).unwrap();
++                    memory_set.page_table.map(vpn, frame.ppn, flags);
++                    new_area.data_frames.insert(vpn, frame);
++                    stats::add(stats::FORK_COPY_BYTES, PAGE_SIZE as u64);
++                }
++                memory_set.areas.push(new_area);
++                continue;
++            }
+             memory_set.push(new_area, None);
+             // copy data from another space
+             for vpn in area.vpn_range {
+diff --git a/os/src/syscall/mod.rs b/os/src/syscall/mod.rs
+index 5d619fd..98d795f 100644
+--- a/os/src/syscall/mod.rs
++++ b/os/src/syscall/mod.rs
+@@ -127,7 +127,19 @@ pub fn syscall(syscall_id: usize, args: [usize; 3]) -> isize {
+         SYSCALL_CONTEXT_ROLLBACK => context_path::sys_context_rollback(args[0], args[1], args[2]),
+         SYSCALL_CONTEXT_CLEAR => context_path::sys_context_clear(args[0], args[1], args[2]),
+         SYSCALL_WORKING_CONTEXT => sys_working_context(args[0], args[1], args[2]),
+-        SYSCALL_TOOL_CALL => crate::tool_runtime::call(args[0], args[1], args[2]),
++        SYSCALL_TOOL_CALL => {
++            let result = crate::tool_runtime::call(args[0], args[1], args[2]);
++            #[cfg(feature = "reply-yield")]
++            {
++                let should_yield = crate::task::current_task().is_some_and(|t| {
++                    core::mem::take(&mut t.inner_exclusive_access().reply_yield)
++                });
++                if should_yield {
++                    crate::task::suspend_current_and_run_next();
++                }
++            }
++            result
++        }
+         SYSCALL_TOOL_LIST => crate::tool_runtime::list(args[0], args[1], args[2]),
+         SYSCALL_HEARTBEAT_SET..=SYSCALL_AGENT_PRIORITY => {
+             crate::agent_loop::syscall(syscall_id, args)
+diff --git a/os/src/task/task.rs b/os/src/task/task.rs
+index a018846..592ae54 100755
+--- a/os/src/task/task.rs
++++ b/os/src/task/task.rs
+@@ -38,6 +38,8 @@ pub struct TaskControlBlockInner {
+     pub agent_priority: bool,
+     pub inherited: u16,
+     pub wait_result: isize,
++    #[cfg(feature = "reply-yield")]
++    pub reply_yield: bool,
+     pub exit_code: Option<i32>,
+     pub ready_since: usize,
+ }
+@@ -78,6 +80,8 @@ impl TaskControlBlock {
+                     agent_priority: false,
+                     inherited: 0,
+                     wait_result: 0,
++                    #[cfg(feature = "reply-yield")]
++                    reply_yield: false,
+                     exit_code: None,
+                     ready_since: 0,
+                 })
+diff --git a/user/src/acg/executor.rs b/user/src/acg/executor.rs
+index 18ee9e3..5c7a5d5 100644
+--- a/user/src/acg/executor.rs
++++ b/user/src/acg/executor.rs
+@@ -28,6 +28,7 @@ fn now() -> u64 {
+ }
+ 
+ struct Run {
++    pool: worker::Pool,
+     parent: Peer,
+     index: usize,
+     counts: Counts,
+@@ -42,6 +43,7 @@ impl Run {
+     #[inline(never)]
+     fn execute(&mut self, work: &Workload<'_>, policy: Policy) -> Result<u64, isize> {
+         let mut state = work.graph.start();
++        let mut cursor = 0;
+         let mut values = vec![0; work.graph.parents.len()];
+         let mut attempts = vec![0u8; values.len()];
+         while state.round != 0 {
+@@ -51,7 +53,12 @@ impl Run {
+             while state.step == step {
+                 let mut jobs = Vec::new();
+                 let mut batch = 0;
+-                let mut ids = state.batch(policy != Policy::Original);
++                let mut ids = if let Some(plan) = &work.batches {
++                    cursor += 1;
++                    plan.get(cursor - 1).ok_or(-22isize)?.clone()
++                } else {
++                    state.batch(policy != Policy::Original)
++                };
+                 // Same members and fork order across all four P14 arms.
+                 if policy.experiment() {
+                     ids.sort_unstable();
+@@ -72,7 +79,11 @@ impl Run {
+                     });
+                 }
+                 self.dispatched |= batch;
+-                let outcome = worker::dispatch(work, self.parent, &jobs, policy, &mut self.counts);
++                let outcome = if matches!(policy, Policy::Pooled | Policy::Combined) {
++                    self.pool.execute(work, self.parent, &jobs, state.committed, &mut self.counts)
++                } else {
++                    worker::dispatch(work, self.parent, &jobs, policy, &mut self.counts)
++                };
+                 let replies = match outcome {
+                     Ok(replies) => replies,
+                     Err(e) => {
+@@ -166,7 +177,41 @@ pub fn sample(
+ ) -> Result<u8, isize> {
+     let total_start = now();
+     let mut work = Workload::new(name)?;
++    inner(&mut work, mode, policy, index, verbose, total_start)
++}
++
++pub fn series(name: &str, mode: &str, policy: Policy, reps: usize) -> Result<(), isize> {
++    if policy == Policy::Pooled {
++        for index in 1..=reps {
++            sample(name, mode, policy, index, false)?;
++        }
++        return Ok(());
++    }
++    let start = now();
++    let mut work = Workload::new(name)?;
++    if matches!(policy, Policy::Cached | Policy::Combined) {
++        let mut batches = Vec::new();
++        let mut state = work.graph.start();
++        while state.round != 0 {
++            let ids = state.batch(true);
++            let mask = ids.iter().fold(0u16, |m, i| m | (1 << *i));
++            state.accept(mask).map_err(|_| -22isize)?;
++            batches.push(ids);
++        }
++        work.batches = Some(batches);
++    }
++    for index in 1..=reps {
++        let begin = if index == 1 { start } else { now() };
++        inner(&mut work, mode, policy, index, false, begin)?;
++    }
++    Ok(())
++}
++
++#[inline(never)]
++fn inner(work: &mut Workload<'_>, mode: &str, policy: Policy, index: usize, verbose: bool, total_start: u64) -> Result<u8, isize> {
++    let name = work.name;
+     let mut run = Run {
++        pool: worker::Pool::default(),
+         parent: worker::peer(0)?,
+         index,
+         counts: Counts::default(),
+@@ -184,6 +229,8 @@ pub fn sample(
+         .and_then(|_| agent_loop::priority(policy == Policy::Priority || policy.experiment()));
+     let start = now();
+     let result = setup.and_then(|_| run.execute(&work, policy));
++    let closed = run.pool.finish(result.is_err(), &mut run.counts);
++    let result = closed.and(result);
+     let ticks = now().saturating_sub(start);
+     let priority = agent_loop::priority(false);
+     let cleanup = work.cleanup();
+@@ -216,7 +263,7 @@ pub fn sample(
+         && balanced
+         && cleanup.is_ok()
+         && priority.is_ok()
+-        && (expected == 0 || (run.committed == 1 && run.steps == 1 && c.spawned == 3))
++        && (expected == 0 || (run.committed == 1 && run.steps == 1 && c.spawned == if matches!(policy, Policy::Pooled | Policy::Combined) { 2 } else { 3 }))
+         && (name != "failure" || run.staged == 2)
+         && (name != "retry" || (run.retries == 1 && c.spawned == 6))
+         && (name != "timeout" || c.killed == 1);
+diff --git a/user/src/acg/mod.rs b/user/src/acg/mod.rs
+index 0d0d146..6128f9f 100644
+--- a/user/src/acg/mod.rs
++++ b/user/src/acg/mod.rs
+@@ -21,6 +21,9 @@ use alloc::{format, string::String};
+ enum Policy {
+     Original,
+     Height,
++    Cached,
++    Pooled,
++    Combined,
+     Priority,
+     Barrier,
+     Control,
+@@ -36,6 +39,9 @@ impl Policy {
+         Ok(match mode {
+             "b1" => Self::Original,
+             "b2" => Self::Height,
++            "cache" => Self::Cached,
++            "pool" => Self::Pooled,
++            "both" => Self::Combined,
+             "b3" => Self::Priority,
+             "k" => Self::Barrier,
+             "k0" => Self::Control,
+@@ -103,6 +109,12 @@ fn agent(bench: bool) -> Result<(), isize> {
+     if args.next().is_some() || !(1..=50).contains(&reps) {
+         return Err(-22);
+     }
++    if matches!(policy, Policy::Cached | Policy::Pooled | Policy::Combined) {
++        if !bench || !matches!(case, "chain" | "wide" | "strict" | "diamond" | "patrol" | "failure") {
++            return Err(-22);
++        }
++        return executor::series(case, mode, policy, reps);
++    }
+     if let Policy::Run(selector) = policy {
+         check_run(selector)?;
+         if case == "probe" && !bench && mode == "ka" {
+diff --git a/user/src/acg/worker.rs b/user/src/acg/worker.rs
+index 6f447ab..ccfdd1d 100644
+--- a/user/src/acg/worker.rs
++++ b/user/src/acg/worker.rs
+@@ -11,6 +11,9 @@ use crate::{
+ };
+ use alloc::vec::Vec;
+ 
++mod pool;
++pub use pool::Pool;
++
+ pub fn peer(pid: usize) -> Result<Peer, isize> {
+     let row = invoke(QUERY_AGENT, 0, &[Number(pid as u64)])?;
+     Ok(Peer {
+@@ -42,6 +45,10 @@ impl Job {
+         if req != self.request() {
+             return Err(-5);
+         }
++        self.perform(work, parent, &req)
++    }
++
++    fn perform(self, work: &Workload<'_>, parent: Peer, req: &[u8]) -> Result<(), isize> {
+         let evidence = context_query(Some(self.context))?
+             .matched_node()?
+             .ok_or(-5isize)?;
+@@ -71,7 +78,7 @@ impl Job {
+         out[..8].copy_from_slice(&self.tag.to_le_bytes());
+         out[8..16].copy_from_slice(&value.to_le_bytes());
+         out[16..].copy_from_slice(&(failed as u64).to_le_bytes());
+-        context_push(&req, &out, 0)?;
++        context_push(req, &out, 0)?;
+         parent.send(self.tag, &out)?;
+         Ok(())
+     }
+diff --git a/user/src/acg/workload.rs b/user/src/acg/workload.rs
+index 1426406..84cc2a1 100644
+--- a/user/src/acg/workload.rs
++++ b/user/src/acg/workload.rs
+@@ -11,6 +11,7 @@ const REPORT: &[u8] = b"alerts=disk";
+ pub struct Workload<'a> {
+     pub name: &'a str,
+     pub graph: Graph,
++    pub batches: Option<alloc::vec::Vec<alloc::vec::Vec<usize>>>,
+     files: [u64; 2],
+ }
+ 
+@@ -89,10 +90,12 @@ impl<'a> Workload<'a> {
+             name,
+             graph,
+             files: [0; 2],
++            batches: None,
+         })
+     }
+ 
+     pub fn setup(&mut self) -> Result<(), isize> {
++        self.files = [0; 2];
+         if self.name == "patrol" {
+             for (slot, name) in self.files.iter_mut().zip(["acg.log", "acg.report"]) {
+                 *slot = le_u64(&invoke(FS_CREATE, 0, &[Text(name)])?, 0).ok_or(-5isize)?;
+diff --git a/user/src/acg/worker/pool.rs b/user/src/acg/worker/pool.rs
+new file mode 100644
+index 0000000..c4b33e0
+--- /dev/null
++++ b/user/src/acg/worker/pool.rs
+@@ -0,0 +1,153 @@
++//! A pool lives for one graph only. Each child owns a private context path.
++use super::*;
++use crate::context_clear;
++
++const COMMAND: u64 = 0x504f4f4c;
++const STOP: u64 = 0;
++const LEN: usize = 32;
++
++fn serve(work: &Workload<'_>, parent: Peer, run: u64) -> Result<(), isize> {
++    let mut seen = 0u16;
++    let mut last = 0;
++    loop {
++        let mut bytes = [0u8; MESSAGE_HEADER + LEN];
++        let n = collab::wait_reply(parent.pid, parent.instance, COMMAND, 5000, &mut bytes)?;
++        if n != bytes.len() {
++            return Err(-5);
++        }
++        let data = &bytes[MESSAGE_HEADER..];
++        let tag = le_u64(data, 0).ok_or(-5isize)?;
++        if tag == STOP && data == [0; LEN] {
++            return Ok(());
++        }
++        let id = ((tag >> 8) & 255) as usize;
++        let source = le_u64(data, 8).ok_or(-5isize)?;
++        let input = le_u64(data, 16).ok_or(-5isize)?;
++        let committed = le_u64(data, 24).ok_or(-5isize)?;
++        if tag >> 24 != run
++            || tag & 255 != 1
++            || source < last
++            || source == 0
++            || id >= work.graph.parents.len()
++            || committed > u16::MAX as u64
++            || (seen | committed as u16) & (1 << id) != 0
++            || work.graph.parents[id] & !(committed as u16) != 0
++        {
++            return Err(-22);
++        }
++        last = source;
++        seen |= 1 << id;
++        // Never treat the fork-time path as the next batch's current path.
++        context_clear()?;
++        let context = context_push(
++            &(tag >> 16).to_le_bytes(),
++            &(committed as u16).to_le_bytes(),
++            0,
++        )?;
++        let job = Job {
++            id,
++            attempt: 1,
++            tag,
++            input,
++            context,
++        };
++        job.perform(work, parent, &data[..24])?;
++    }
++}
++
++#[derive(Default)]
++pub struct Pool {
++    slots: Vec<Peer>,
++    pending: Vec<(Peer, u64)>,
++}
++
++impl Pool {
++    pub fn execute(
++        &mut self,
++        work: &Workload<'_>,
++        parent: Peer,
++        jobs: &[Job],
++        committed: u16,
++        counts: &mut Counts,
++    ) -> Result<Vec<Answer>, isize> {
++        let first = jobs.first().ok_or(-22isize)?;
++        let node = context_query(Some(first.context))?
++            .matched_node()?
++            .ok_or(-5isize)?;
++        if node.sequence != first.context
++            || node.request_len != 8
++            || le_u64(&node.request, 0) != Some(first.tag >> 16)
++        {
++            return Err(-5);
++        }
++        while self.slots.len() < jobs.len() {
++            let pid = fork();
++            if pid == 0 {
++                exit(if serve(work, parent, first.tag >> 24).is_ok() {
++                    0
++                } else {
++                    3
++                });
++            }
++            if pid < 0 {
++                return Err(pid);
++            }
++            counts.spawned += 1;
++            match peer(pid as usize) {
++                Ok(child) => self.slots.push(child),
++                Err(e) => {
++                    kill(pid as usize, SignalFlags::SIGINT.bits());
++                    if waitpid(pid as usize, &mut 0) == pid {
++                        counts.reaped += 1;
++                    }
++                    return Err(e);
++                }
++            }
++        }
++        for (&job, &child) in jobs.iter().zip(&self.slots) {
++            let mut data = [0u8; LEN];
++            data[..24].copy_from_slice(&job.request());
++            data[24..].copy_from_slice(&(committed as u64).to_le_bytes());
++            child.send(COMMAND, &data)?;
++            self.pending.push((child, job.tag));
++        }
++        let mut answers = Vec::with_capacity(jobs.len());
++        let end = get_time() + 3000;
++        for (&job, &child) in jobs.iter().zip(&self.slots) {
++            answers.push(receive(job, child, (end - get_time()).max(0) as u64)?);
++        }
++        self.pending.clear();
++        Ok(answers)
++    }
++
++    pub fn finish(&mut self, abort: bool, counts: &mut Counts) -> Result<(), isize> {
++        let mut ok = true;
++        for child in &self.slots {
++            if abort || child.send(COMMAND, &[0; LEN]).is_err() {
++                if !abort {
++                    ok = false;
++                }
++                if kill(child.pid as usize, SignalFlags::SIGINT.bits()) == 0 {
++                    counts.killed += 1;
++                }
++            }
++        }
++        for child in self.slots.drain(..) {
++            let mut code = 1;
++            if waitpid(child.pid as usize, &mut code) == child.pid as isize {
++                counts.reaped += 1;
++            } else {
++                ok = false;
++            }
++            if !abort && code != 0 {
++                ok = false;
++            }
++        }
++        for (peer, tag) in self.pending.drain(..) {
++            if peer.take(tag).is_err() {
++                ok = false;
++            }
++        }
++        if ok { Ok(()) } else { Err(-5) }
++    }
++}

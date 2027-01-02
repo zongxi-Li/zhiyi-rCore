@@ -1,0 +1,51 @@
+{
+  "uname": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "kernel": "6.6.87.2-microsoft-standard-WSL2",
+  "python": "3.12.3",
+  "git_branch": "main",
+  "git_head": "ef6ab1481b40e95426edfb04579c8c3eba0c63ff",
+  "git_status_short": [
+    "M os/Cargo.toml",
+    " M os/src/agent_wait.rs",
+    " M os/src/mm/frame_allocator.rs",
+    " M os/src/mm/memory_set.rs",
+    " M os/src/syscall/mod.rs",
+    " M os/src/task/task.rs",
+    " M user/src/acg/executor.rs",
+    " M user/src/acg/mod.rs",
+    " M user/src/acg/worker.rs",
+    " M user/src/acg/workload.rs",
+    "?? docs/experiments/p15/",
+    "?? docs/experiments/p18/",
+    "?? user/src/acg/worker/"
+  ],
+  "git_remotes": [
+    "contest\thttps://gitlab.eduxiji.net/T2026101109912886/project3328605-422188.git (fetch)",
+    "contest\thttps://gitlab.eduxiji.net/T2026101109912886/project3328605-422188.git (push)",
+    "origin\thttps://github.com/zongxi-Li/zhiyi-rCore.git (fetch)",
+    "origin\thttps://github.com/zongxi-Li/zhiyi-rCore.git (push)"
+  ],
+  "uncommitted_diff_stat": [
+    "os/Cargo.toml                |  2 ++",
+    " os/src/agent_wait.rs         | 12 ++++++++++",
+    " os/src/mm/frame_allocator.rs | 10 +++++++++",
+    " os/src/mm/memory_set.rs      | 15 +++++++++++++",
+    " os/src/syscall/mod.rs        | 14 +++++++++++-",
+    " os/src/task/task.rs          |  4 ++++",
+    " user/src/acg/executor.rs     | 53 +++++++++++++++++++++++++++++++++++++++++---",
+    " user/src/acg/mod.rs          | 12 ++++++++++",
+    " user/src/acg/worker.rs       |  9 +++++++-",
+    " user/src/acg/workload.rs     |  3 +++",
+    " 10 files changed, 129 insertions(+), 5 deletions(-)"
+  ],
+  "nproc": 32,
+  "mem": "15Gi",
+  "docker_images_dev": [
+    "zhiyi-rcore-dev:consolidated|f715f75bd2a1|9.15GB"
+  ],
+  "docker_toolchain": [
+    "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "QEMU emulator version 7.0.0"
+  ]
+}

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="927" viewBox="0 0 1050 927">
+<rect width="100%" height="100%" fill="white"/><g font-family="sans-serif" fill="#163454">
+<text x="22" y="36" font-size="23" font-weight="bold">E3 · E4 · E6　配对耗时差与 95% 区间</text>
+<text x="22" y="70">实验组减基线组，单位 ms　｜　负值表示实验组更快　｜　每行独立启动块数 30</text>
+<path d="M22 131 L1030 131" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 87 L610 132" stroke="#9aacbf" stroke-width="1"/>
+<path d="M606.8868194066557 110 L616.1432063446416 110" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="115">E3　chain　poll → b2</text><circle cx="609.830842547343" cy="110" r="6" fill="#67768c"/><text x="1020" y="115" text-anchor="end">-0.03</text>
+<path d="M22 177 L1030 177" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 133 L610 178" stroke="#9aacbf" stroke-width="1"/>
+<path d="M650.2406784598521 156 L654.2494822663383 156" stroke="#b74819" stroke-width="4"/>
+<text x="22" y="161">E3　strict　poll → b2</text><circle cx="652.7897161008166" cy="156" r="6" fill="#b74819"/><text x="1020" y="161" text-anchor="end">+7.51</text>
+<path d="M22 223 L1030 223" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 179 L610 224" stroke="#9aacbf" stroke-width="1"/>
+<path d="M601.8519645868308 202 L614.240896944391 202" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="207">E4　chain　serial → b2</text><circle cx="607.5816749360886" cy="202" r="6" fill="#67768c"/><text x="1020" y="207" text-anchor="end">-0.42</text>
+<path d="M22 269 L1030 269" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 225 L610 270" stroke="#9aacbf" stroke-width="1"/>
+<path d="M606.7165228465734 248 L611.3922740505726 248" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="253">E4　diamond　serial → b2</text><circle cx="608.7216366919573" cy="248" r="6" fill="#67768c"/><text x="1020" y="253" text-anchor="end">-0.22</text>
+<path d="M22 315 L1030 315" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 271 L610 316" stroke="#9aacbf" stroke-width="1"/>
+<path d="M600.8361655403197 294 L624.0306709342735 294" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="299">E4　patrol　serial → b2</text><circle cx="615.0621933980322" cy="294" r="6" fill="#67768c"/><text x="1020" y="299" text-anchor="end">+0.89</text>
+<path d="M22 361 L1030 361" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 317 L610 362" stroke="#9aacbf" stroke-width="1"/>
+<path d="M608.5516249087314 340 L617.6983727570321 340" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="345">E4　strict　serial → b2</text><circle cx="610.8437938252907" cy="340" r="6" fill="#67768c"/><text x="1020" y="345" text-anchor="end">+0.15</text>
+<path d="M22 407 L1030 407" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 363 L610 408" stroke="#9aacbf" stroke-width="1"/>
+<path d="M598.688378489917 386 L612.5928932768386 386" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="391">E4　wide　serial → b2</text><circle cx="605.3903170266682" cy="386" r="6" fill="#67768c"/><text x="1020" y="391" text-anchor="end">-0.81</text>
+<path d="M22 453 L1030 453" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 409 L610 454" stroke="#9aacbf" stroke-width="1"/>
+<path d="M409.42881232178104 432 L428.25142341743435 432" stroke="#006c62" stroke-width="4"/>
+<text x="22" y="437">E6　chain　host → b2</text><circle cx="414.83444660854104" cy="432" r="6" fill="#006c62"/><text x="1020" y="437" text-anchor="end">-34.27</text>
+<path d="M22 499 L1030 499" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 455 L610 500" stroke="#9aacbf" stroke-width="1"/>
+<path d="M608.1344268142153 478 L614.3491121497945 478" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="483">E6　chain　b2 → k</text><circle cx="610.7965208671409" cy="478" r="6" fill="#67768c"/><text x="1020" y="483" text-anchor="end">+0.14</text>
+<path d="M22 545 L1030 545" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 501 L610 546" stroke="#9aacbf" stroke-width="1"/>
+<path d="M509.7309232185574 524 L520.6985342861998 524" stroke="#006c62" stroke-width="4"/>
+<text x="22" y="529">E6　diamond　host → b2</text><circle cx="515.9829143223151" cy="524" r="6" fill="#006c62"/><text x="1020" y="529" text-anchor="end">-16.51</text>
+<path d="M22 591 L1030 591" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 547 L610 592" stroke="#9aacbf" stroke-width="1"/>
+<path d="M607.4133718140006 570 L613.6123944224819 570" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="575">E6　diamond　b2 → k</text><circle cx="612.2884668174272" cy="570" r="6" fill="#67768c"/><text x="1020" y="575" text-anchor="end">+0.40</text>
+<path d="M22 637 L1030 637" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 593 L610 638" stroke="#9aacbf" stroke-width="1"/>
+<path d="M305.0 616 L337.83562586483464 616" stroke="#006c62" stroke-width="4"/>
+<text x="22" y="621">E6　patrol　host → b2</text><circle cx="322.14783840360633" cy="616" r="6" fill="#006c62"/><text x="1020" y="621" text-anchor="end">-50.54</text>
+<path d="M22 683 L1030 683" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 639 L610 684" stroke="#9aacbf" stroke-width="1"/>
+<path d="M606.2870793472355 662 L625.1079817817507 662" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="667">E6　patrol　b2 → k</text><circle cx="617.6986575338884" cy="662" r="6" fill="#67768c"/><text x="1020" y="667" text-anchor="end">+1.35</text>
+<path d="M22 729 L1030 729" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 685 L610 730" stroke="#9aacbf" stroke-width="1"/>
+<path d="M541.5763799539502 708 L548.6263158091305 708" stroke="#006c62" stroke-width="4"/>
+<text x="22" y="713">E6　strict　host → b2</text><circle cx="545.8827755752959" cy="708" r="6" fill="#006c62"/><text x="1020" y="713" text-anchor="end">-11.26</text>
+<path d="M22 775 L1030 775" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 731 L610 776" stroke="#9aacbf" stroke-width="1"/>
+<path d="M605.9390820288063 754 L619.8028737252735 754" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="759">E6　strict　b2 → k</text><circle cx="610.0831548420468" cy="754" r="6" fill="#67768c"/><text x="1020" y="759" text-anchor="end">+0.01</text>
+<path d="M22 821 L1030 821" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 777 L610 822" stroke="#9aacbf" stroke-width="1"/>
+<path d="M381.9954034214305 800 L414.9651591855942 800" stroke="#006c62" stroke-width="4"/>
+<text x="22" y="805">E6　wide　host → b2</text><circle cx="397.12018703770445" cy="800" r="6" fill="#006c62"/><text x="1020" y="805" text-anchor="end">-37.38</text>
+<path d="M22 867 L1030 867" stroke="#e6edf2" stroke-width="1"/>
+<path d="M610 823 L610 868" stroke="#9aacbf" stroke-width="1"/>
+<path d="M602.2811233093125 846 L613.1635860969137 846" stroke="#67768c" stroke-width="4"/>
+<text x="22" y="851">E6　wide　b2 → k</text><circle cx="610.200767683709" cy="846" r="6" fill="#67768c"/><text x="1020" y="851" text-anchor="end">+0.04</text>
+<text x="610" y="915" text-anchor="middle">0 ms</text></g></svg>

@@ -1,0 +1,155 @@
+diff --git a/apps/agent/app/tools/team_planner.py b/apps/agent/app/tools/team_planner.py
+index 40a35a2e..fafd341c 100644
+--- a/apps/agent/app/tools/team_planner.py
++++ b/apps/agent/app/tools/team_planner.py
+@@ -458,6 +458,24 @@ def compile_graph(plan, graph, mode):
+     return replace(plan, graph=",".join(rows), serial_edge=actual != "parallel", counter_first=reverse)
+ 
+ 
++def _determinate_plan(request: TeamRequest, candidates: list[str], catalog):
++    """Skip inference only when the field and all requested capabilities are fixed."""
++    if (not catalog or request.demo or request.graph_mode or request.adaptive
++            or request.provider or request.prefer or request.min_alerts or len(set(candidates)) != 1):
++        return None
++    if request.triage:
++        needs = ["triage", "count"] if request.save else ["triage"]
++    elif request.checklist and re.search(r"统计|汇总", request.goal):
++        needs = ["count"]
++    else:
++        return None
++    if request.verify:
++        needs.append("verify")
++    if request.save:
++        needs.append("save")
++    return {"field": candidates[0], "capabilities": needs}
++
++
+ async def plan_team(request: TeamRequest, config: dict, catalog=None) -> TeamPlan:
+     if request.triage and not request.demo and "triage" not in (catalog or {}):
+         raise ValueError("当前 Guest 未安装告警分诊能力")
+@@ -475,32 +493,34 @@ async def plan_team(request: TeamRequest, config: dict, catalog=None) -> TeamPla
+         raise ValueError("需要一个英文索引字段，例如「统计 scheduler 相关文件的告警数量」。")
+     if len(set(candidates)) > 1 and re.search(r"[a-zA-Z0-9_]\s*(?:和|与|或|、|以及)\s*[a-zA-Z0-9_]", request.goal):
+         raise ValueError("本次只能检索一个字段，请分别发起团队任务。")
+-    policy = POLICY
+     mission = request.triage and request.save
+-    if mission:
+-        policy = ('本次是告警分诊与处理建议报告。只输出 JSON 对象，键为 capabilities 和 field。'
+-                  'field 必须是 candidates 中的字段。capabilities 必须同时包含 triage、count 和 save。'
+-                  '仅当 verify_requested 为 true 时加 verify。按需委派由 Guest 在执行时决定。')
+-    elif request.triage:
+-        policy = ('本次仅做只读告警分诊。只输出 JSON，格式为 {"capabilities":["triage"],"field":"字段"}。'
+-                  '从 candidates 选择一个原始字段。不得增加其他能力、参数或路径。')
+-    if request.graph_mode:
+-        policy = POLICY.replace("键为 capabilities 和 field", "键为 capabilities、field 和 graph") + "\n" + GRAPH_POLICY
+-    if request.checklist:
+-        policy += ("\n本次为项目任务清单汇总。field 选择项目关键词。必须包含 count，按文件统计仍有待办、"
+-                   "全部完成、无法判定。交叉核验和写入仍严格按 verify_requested、save_requested 选择。")
+-    if request.graph_mode == "reverse":
+-        policy += '\n本次必须先独立计数再汇总。graph 使用 "verify":["check"],"count":["verify"]。'
+-    response = await asyncio.wait_for(generate_with_runtime_model(
+-        text=json.dumps({"goal": task, "candidates": candidates, "save_requested": request.save,
+-                         "verify_requested": request.verify,
+-                         **({"available_agents": list(catalog.values())} if catalog else {})},
+-                        ensure_ascii=False),
+-        context=[{"role": "system", "content": policy}], **config), 40)
+-    try:
+-        data = json.loads(response["text"])
+-    except (KeyError, TypeError, ValueError):
+-        raise ValueError("模型没有返回有效的团队计划") from None
++    data = _determinate_plan(request, candidates, catalog)
++    if data is None:
++        policy = POLICY
++        if mission:
++            policy = ('本次是告警分诊与处理建议报告。只输出 JSON 对象，键为 capabilities 和 field。'
++                      'field 必须是 candidates 中的字段。capabilities 必须同时包含 triage、count 和 save。'
++                      '仅当 verify_requested 为 true 时加 verify。按需委派由 Guest 在执行时决定。')
++        elif request.triage:
++            policy = ('本次仅做只读告警分诊。只输出 JSON，格式为 {"capabilities":["triage"],"field":"字段"}。'
++                      '从 candidates 选择一个原始字段。不得增加其他能力、参数或路径。')
++        if request.graph_mode:
++            policy = POLICY.replace("键为 capabilities 和 field", "键为 capabilities、field 和 graph") + "\n" + GRAPH_POLICY
++        if request.checklist:
++            policy += ("\n本次为项目任务清单汇总。field 选择项目关键词。必须包含 count，按文件统计仍有待办、"
++                       "全部完成、无法判定。交叉核验和写入仍严格按 verify_requested、save_requested 选择。")
++        if request.graph_mode == "reverse":
++            policy += '\n本次必须先独立计数再汇总。graph 使用 "verify":["check"],"count":["verify"]。'
++        response = await asyncio.wait_for(generate_with_runtime_model(
++            text=json.dumps({"goal": task, "candidates": candidates, "save_requested": request.save,
++                             "verify_requested": request.verify,
++                             **({"available_agents": list(catalog.values())} if catalog else {})},
++                            ensure_ascii=False),
++            context=[{"role": "system", "content": policy}], **config), 40)
++        try:
++            data = json.loads(response["text"])
++        except (KeyError, TypeError, ValueError):
++            raise ValueError("模型没有返回有效的团队计划") from None
+     keys = {"capabilities", "field", "graph"} if request.graph_mode else {"capabilities", "field"}
+     if not isinstance(data, dict) or set(data) != keys:
+         raise ValueError("团队计划包含未知操作或缺少字段")
+diff --git a/apps/agent/tests/test_chat_guest_team.py b/apps/agent/tests/test_chat_guest_team.py
+index b54fe43d..596dad02 100644
+--- a/apps/agent/tests/test_chat_guest_team.py
++++ b/apps/agent/tests/test_chat_guest_team.py
+@@ -1126,3 +1126,60 @@ def test_mission_natural_intent_preserves_mandatory_verification():
+     assert request.triage and request.save and not request.verify and not request.demo
+     assert guest.parse_guest_task(goal.replace("必要时", "必须")).verify
+     assert not guest.parse_guest_task("查看 scheduler 告警，不要生成处理建议报告").save
++
++def planning_registry():
++    catalog = {key: {} for key in planner.PRODUCERS}
++    catalog["triage"]["mission_v1"] = True
++    catalog["count"]["flags_v1"] = ["ext_tally"]
++    return catalog
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("goal, capabilities, budget", [
++    ("对 cache 告警分诊并汇总，按需委派核验，保存处理建议报告，最多用6个智能体",
++     ("triage", "count", "save"), 6),
++    ("对 cache 告警分诊并汇总，交叉核验，保存处理建议报告",
++     ("triage", "count", "verify", "save"), None),
++    ("对 cache 告警进行分诊，列出待处理队列", ("triage",), None),
++    ("汇总 cache 项目任务清单，交叉核验并保存报告", ("count", "verify", "save"), None),
++    ("汇总 cache 项目任务清单，只读", ("count",), None),
++])
++async def test_determinate_planning(monkeypatch, goal, capabilities, budget):
++    generate = AsyncMock(side_effect=AssertionError("unexpected model call"))
++    monkeypatch.setattr(planner, "generate_with_runtime_model", generate)
++    req = guest.parse_guest_task(goal)
++    plan = await planner.plan_team(req, {}, planning_registry())
++    assert plan.field == "cache" and plan.capabilities == capabilities and plan.budget == budget
++    assert ("writer" in plan.roles) == req.save
++    generate.assert_not_awaited()
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize("missing", ["save", "verify", "count"])
++async def test_determinate_plan_still_checks_catalog(monkeypatch, missing):
++    catalog = planning_registry()
++    del catalog[missing]
++    generate = AsyncMock(side_effect=AssertionError("invalid registry"))
++    monkeypatch.setattr(planner, "generate_with_runtime_model", generate)
++    req = guest.parse_guest_task("汇总 cache 项目任务清单，交叉核验并保存报告")
++    with pytest.raises(ValueError, match="未注册"):
++        await planner.plan_team(req, {}, catalog)
++    generate.assert_not_awaited()
++
++
++@pytest.mark.asyncio
++async def test_ambiguous_field_uses_validated_model_plan(monkeypatch):
++    req = guest.parse_guest_task("对 cache 相关记录中的 disk 告警进行分诊")
++    generate = AsyncMock(return_value={"text": '{"field":"other","capabilities":["triage"]}'})
++    monkeypatch.setattr(planner, "generate_with_runtime_model", generate)
++    with pytest.raises(ValueError, match="字段"):
++        await planner.plan_team(req, {}, planning_registry())
++    generate.assert_awaited_once()
++
++
++@pytest.mark.parametrize("change", [{"adaptive": "speed"}, {"graph_mode": "reverse"},
++                                    {"provider": "tally"}, {"demo": True}, {"prefer": True}])
++def test_complex_plans_keep_model_path(change):
++    from dataclasses import replace
++    req = guest.parse_guest_task("汇总 cache 项目任务清单")
++    assert planner._determinate_plan(replace(req, **change), ["cache"], planning_registry()) is None
+warning: in the working copy of 'apps/agent/tests/test_chat_guest_team.py', LF will be replaced by CRLF the next time Git touches it

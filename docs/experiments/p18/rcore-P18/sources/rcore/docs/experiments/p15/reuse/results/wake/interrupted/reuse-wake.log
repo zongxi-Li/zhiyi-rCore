@@ -1,0 +1,23 @@
+os/target/yield-paI8p6Jr
+0 k
+0 y
+1 y
+1 k
+2 k
+2 y
+3 y
+3 k
+4 k
+4 y
+5 y
+5 k
+6 k
+6 y
+Traceback (most recent call last):
+  File "docs/experiments/p15/reuse/wake.py", line 16, in <module>
+    for cmd,text in run.boot('/tmp/'+kernel+'.bin',Path('/tmp/k.img'),out/f'{b}-{kernel}',cmds):
+  File "/src/docs/experiments/acg/run.py", line 61, in boot
+    yield command, read_prompt(proc, log, timeout)
+  File "/src/docs/experiments/acg/run.py", line 34, in read_prompt
+    raise RuntimeError(f'Guest stopped or timed out (rc={proc.poll()}) {buf[-1500:]!r}')
+RuntimeError: Guest stopped or timed out (rc=None) bytearray(b'')

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 625" width="1060" height="625"><rect width="1060" height="625" fill="white"/><g font-family="Microsoft YaHei,sans-serif" fill="#163454" font-size="17">
+<text x="36" y="46" font-weight="bold" font-size="28">单图内复用 Worker 的收益</text>
+<text x="36" y="82" >30 个独立启动块  ·  每块每项 3 轮  ·  单 hart RV64 QEMU</text>
+<text x="36" y="127" >图 / 进程数</text>
+<text x="194" y="127" fill="#526980">每节点新建（ms）</text>
+<text x="445" y="127" fill="#00786D">图内复用（ms）</text>
+<text x="893" y="127" >配对降幅</text>
+<text x="36" y="175" font-weight="bold">单链</text>
+<text x="36" y="204" >8 → 1</text>
+<rect x="194" y="160" rx="3" width="195.14669500000005" height="19" fill="#526980"/>
+<text x="400.146695" y="176" >23.51</text>
+<rect x="194" y="188" rx="3" width="49.28664500000001" height="19" fill="#00786D"/>
+<text x="254.28664500000002" y="204" >5.94</text>
+<text x="893" y="191" font-weight="bold" font-size="22">75.1%</text>
+<text x="36" y="260" font-weight="bold">菱形</text>
+<text x="36" y="289" >4 → 2</text>
+<rect x="194" y="245" rx="3" width="99.37382500000001" height="19" fill="#526980"/>
+<text x="304.373825" y="261" >11.97</text>
+<rect x="194" y="273" rx="3" width="58.601735000000005" height="19" fill="#00786D"/>
+<text x="263.601735" y="289" >7.06</text>
+<text x="893" y="276" font-weight="bold" font-size="22">40.4%</text>
+<text x="36" y="345" font-weight="bold">严格汇合</text>
+<text x="36" y="374" >5 → 2</text>
+<rect x="194" y="330" rx="3" width="473.3357200000001" height="19" fill="#526980"/>
+<text x="678.33572" y="346" >57.03</text>
+<rect x="194" y="358" rx="3" width="337.84984000000003" height="19" fill="#00786D"/>
+<text x="542.8498400000001" y="374" >40.70</text>
+<text x="893" y="361" font-weight="bold" font-size="22">27.8%</text>
+<text x="36" y="430" font-weight="bold">宽图</text>
+<text x="36" y="459" >9 → 4</text>
+<rect x="194" y="415" rx="3" width="217.15954000000002" height="19" fill="#526980"/>
+<text x="422.15954" y="431" >26.16</text>
+<rect x="194" y="443" rx="3" width="115.4447" height="19" fill="#00786D"/>
+<text x="320.4447" y="459" >13.91</text>
+<text x="893" y="446" font-weight="bold" font-size="22">45.8%</text>
+<text x="36" y="515" font-weight="bold">文件巡检</text>
+<text x="36" y="544" >7 → 3</text>
+<rect x="194" y="500" rx="3" width="578.3004249999999" height="19" fill="#526980"/>
+<text x="783.3004249999999" y="516" >69.67</text>
+<rect x="194" y="528" rx="3" width="481.10203000000007" height="19" fill="#00786D"/>
+<text x="686.10203" y="544" >57.96</text>
+<text x="893" y="531" font-weight="bold" font-size="22">19.9%</text>
+<text x="36" y="601" >柱长为 Guest 总耗时中位数。降幅先在同一启动块内计算，再取中位数。</text>
+</g></svg>
