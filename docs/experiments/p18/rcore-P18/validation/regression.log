@@ -1,0 +1,59 @@
+P18 offline audit: PASS
+checks=56 pass=56 fail=0
+bootstrap reps=10000 seed=20270102
+[PASS] doc-README.md: present
+[PASS] doc-AUDIT.md: present
+[PASS] doc-BASELINES.md: present
+[PASS] doc-PROTOCOL.md: present
+[PASS] doc-RUNBOOK.md: present
+[PASS] doc-PROGRESS.md: present
+[PASS] doc-EXPERIMENT_MATRIX.csv: present
+[PASS] doc-FINAL_REPORT.md: present
+[PASS] matrix-status: invalid statuses=[]
+[PASS] matrix-experiments: experiments=['E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07', 'E08', 'E09', 'E10', 'E11', 'E12']
+[PASS] matrix-baselines: invalid baselines=[]
+[PASS] no-unfinished-markers: files with TODO/PENDING=[]
+[PASS] E01-completeness: samples rows=600 expected=600
+[PASS] E01-summary-recompute: summary rows checked=60 failed=0
+[PASS] E02-completeness: samples rows=1800 expected=1800
+[PASS] E02-summary-recompute: summary rows checked=180 failed=0
+[PASS] E03-completeness: samples rows=120 expected=120
+[PASS] E03-summary-recompute: summary rows checked=4 failed=0
+[PASS] E05-completeness: samples rows=24 expected=24
+[PASS] E05-summary-recompute: summary rows checked=4 failed=0
+[PASS] E08-completeness: samples rows=24 expected=24
+[PASS] E08-summary-recompute: summary rows checked=4 failed=0
+[PASS] E09-completeness: samples rows=6 expected=6
+[PASS] E09-summary-recompute: summary rows checked=1 failed=0
+[PASS] E01-pairs-complete: groups=60 rows=600
+[PASS] E02-pairs-complete: groups=180 rows=1800
+[PASS] E03-pairs-complete: groups=4 rows=120
+[PASS] E04-count: rows=900 expected=900
+[PASS] E04-blocks: blocks=30
+[PASS] E04-cells: cells=900 dup=1
+[PASS] E04-variants: variants=['b2', 'host', 'inline', 'k', 'pack', 'serial']
+[PASS] E04-row-invariants: bad rows=0
+[PASS] E04-summary-recompute: rows=50 failed=0
+[PASS] E06-count: rows=900 expected=900
+[PASS] E06-blocks: blocks=30
+[PASS] E06-cells: cells=900 dup=1
+[PASS] E06-variants: variants=['b2', 'host', 'inline', 'k', 'pack', 'serial']
+[PASS] E06-row-invariants: bad rows=0
+[PASS] E06-summary-recompute: rows=40 failed=0
+[PASS] E06-rtt-shape: rows=180 blocks=10 levels=[np.int64(0), np.int64(1), np.int64(5), np.int64(10), np.int64(20), np.int64(50)]
+[PASS] E06-rtt-summary-recompute: rows=30 failed=0
+[PASS] E05-launch-pairs: launch summary rows=2
+[PASS] E08-launch-pairs: launch summary rows=2
+[PASS] E12-real-manifest: formal manifest present
+[PASS] E12-manifest-shape: blocks=5 cases=6 arms=5
+[PASS] E12-real-batch: batches=['P18_formal'] models=['deepseek-flash'] arms=['dynamic', 'fixed', 'langgraph', 'python_dag', 'single']
+[PASS] E12-completeness: rows=150 per-arm={'dynamic': 30, 'fixed': 30, 'langgraph': 30, 'python_dag': 30, 'single': 30}
+[PASS] E12-unique-cells: cells=150 max_dup=1
+[PASS] E12-boot-unique: boots unique=150 rows=150
+[PASS] E12-success-flag: mismatched success flags=0
+[PASS] E12-failure-retained: failed rows without reason=0
+[PASS] E12-released: team rows with released!=roles=0
+[PASS] E12-report-hash: body hash mismatch=0; fixed/dynamic pair mismatch=0
+[PASS] E12-summary-recompute: arms checked=5 failed=0
+[PASS] E12-paired-recompute: rows=48 failed=0
+[PASS] checksums: files=338 mismatched=0 missing=0

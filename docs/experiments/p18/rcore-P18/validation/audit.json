@@ -1,0 +1,352 @@
+{
+  "schema": "p18-audit-v1",
+  "root": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18",
+  "verdict": "PASS",
+  "summary": {
+    "checks": 56,
+    "pass": 56,
+    "fail": 0
+  },
+  "bootstrap": {
+    "reps": 10000,
+    "seed": 20270102
+  },
+  "findings": [
+    {
+      "check_id": "doc-README.md",
+      "level": "PASS",
+      "detail": "present",
+      "evidence": []
+    },
+    {
+      "check_id": "doc-AUDIT.md",
+      "level": "PASS",
+      "detail": "present",
+      "evidence": []
+    },
+    {
+      "check_id": "doc-BASELINES.md",
+      "level": "PASS",
+      "detail": "present",
+      "evidence": []
+    },
+    {
+      "check_id": "doc-PROTOCOL.md",
+      "level": "PASS",
+      "detail": "present",
+      "evidence": []
+    },
+    {
+      "check_id": "doc-RUNBOOK.md",
+      "level": "PASS",
+      "detail": "present",
+      "evidence": []
+    },
+    {
+      "check_id": "doc-PROGRESS.md",
+      "level": "PASS",
+      "detail": "present",
+      "evidence": []
+    },
+    {
+      "check_id": "doc-EXPERIMENT_MATRIX.csv",
+      "level": "PASS",
+      "detail": "present",
+      "evidence": []
+    },
+    {
+      "check_id": "doc-FINAL_REPORT.md",
+      "level": "PASS",
+      "detail": "present",
+      "evidence": []
+    },
+    {
+      "check_id": "matrix-status",
+      "level": "PASS",
+      "detail": "invalid statuses=[]",
+      "evidence": []
+    },
+    {
+      "check_id": "matrix-experiments",
+      "level": "PASS",
+      "detail": "experiments=['E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07', 'E08', 'E09', 'E10', 'E11', 'E12']",
+      "evidence": []
+    },
+    {
+      "check_id": "matrix-baselines",
+      "level": "PASS",
+      "detail": "invalid baselines=[]",
+      "evidence": []
+    },
+    {
+      "check_id": "no-unfinished-markers",
+      "level": "PASS",
+      "detail": "files with TODO/PENDING=[]",
+      "evidence": []
+    },
+    {
+      "check_id": "E01-completeness",
+      "level": "PASS",
+      "detail": "samples rows=600 expected=600",
+      "evidence": []
+    },
+    {
+      "check_id": "E01-summary-recompute",
+      "level": "PASS",
+      "detail": "summary rows checked=60 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E02-completeness",
+      "level": "PASS",
+      "detail": "samples rows=1800 expected=1800",
+      "evidence": []
+    },
+    {
+      "check_id": "E02-summary-recompute",
+      "level": "PASS",
+      "detail": "summary rows checked=180 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E03-completeness",
+      "level": "PASS",
+      "detail": "samples rows=120 expected=120",
+      "evidence": []
+    },
+    {
+      "check_id": "E03-summary-recompute",
+      "level": "PASS",
+      "detail": "summary rows checked=4 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E05-completeness",
+      "level": "PASS",
+      "detail": "samples rows=24 expected=24",
+      "evidence": []
+    },
+    {
+      "check_id": "E05-summary-recompute",
+      "level": "PASS",
+      "detail": "summary rows checked=4 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E08-completeness",
+      "level": "PASS",
+      "detail": "samples rows=24 expected=24",
+      "evidence": []
+    },
+    {
+      "check_id": "E08-summary-recompute",
+      "level": "PASS",
+      "detail": "summary rows checked=4 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E09-completeness",
+      "level": "PASS",
+      "detail": "samples rows=6 expected=6",
+      "evidence": []
+    },
+    {
+      "check_id": "E09-summary-recompute",
+      "level": "PASS",
+      "detail": "summary rows checked=1 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E01-pairs-complete",
+      "level": "PASS",
+      "detail": "groups=60 rows=600",
+      "evidence": []
+    },
+    {
+      "check_id": "E02-pairs-complete",
+      "level": "PASS",
+      "detail": "groups=180 rows=1800",
+      "evidence": []
+    },
+    {
+      "check_id": "E03-pairs-complete",
+      "level": "PASS",
+      "detail": "groups=4 rows=120",
+      "evidence": []
+    },
+    {
+      "check_id": "E04-count",
+      "level": "PASS",
+      "detail": "rows=900 expected=900",
+      "evidence": []
+    },
+    {
+      "check_id": "E04-blocks",
+      "level": "PASS",
+      "detail": "blocks=30",
+      "evidence": []
+    },
+    {
+      "check_id": "E04-cells",
+      "level": "PASS",
+      "detail": "cells=900 dup=1",
+      "evidence": []
+    },
+    {
+      "check_id": "E04-variants",
+      "level": "PASS",
+      "detail": "variants=['b2', 'host', 'inline', 'k', 'pack', 'serial']",
+      "evidence": []
+    },
+    {
+      "check_id": "E04-row-invariants",
+      "level": "PASS",
+      "detail": "bad rows=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E04-summary-recompute",
+      "level": "PASS",
+      "detail": "rows=50 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E06-count",
+      "level": "PASS",
+      "detail": "rows=900 expected=900",
+      "evidence": []
+    },
+    {
+      "check_id": "E06-blocks",
+      "level": "PASS",
+      "detail": "blocks=30",
+      "evidence": []
+    },
+    {
+      "check_id": "E06-cells",
+      "level": "PASS",
+      "detail": "cells=900 dup=1",
+      "evidence": []
+    },
+    {
+      "check_id": "E06-variants",
+      "level": "PASS",
+      "detail": "variants=['b2', 'host', 'inline', 'k', 'pack', 'serial']",
+      "evidence": []
+    },
+    {
+      "check_id": "E06-row-invariants",
+      "level": "PASS",
+      "detail": "bad rows=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E06-summary-recompute",
+      "level": "PASS",
+      "detail": "rows=40 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E06-rtt-shape",
+      "level": "PASS",
+      "detail": "rows=180 blocks=10 levels=[np.int64(0), np.int64(1), np.int64(5), np.int64(10), np.int64(20), np.int64(50)]",
+      "evidence": []
+    },
+    {
+      "check_id": "E06-rtt-summary-recompute",
+      "level": "PASS",
+      "detail": "rows=30 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E05-launch-pairs",
+      "level": "PASS",
+      "detail": "launch summary rows=2",
+      "evidence": []
+    },
+    {
+      "check_id": "E08-launch-pairs",
+      "level": "PASS",
+      "detail": "launch summary rows=2",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-real-manifest",
+      "level": "PASS",
+      "detail": "formal manifest present",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-manifest-shape",
+      "level": "PASS",
+      "detail": "blocks=5 cases=6 arms=5",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-real-batch",
+      "level": "PASS",
+      "detail": "batches=['P18_formal'] models=['deepseek-flash'] arms=['dynamic', 'fixed', 'langgraph', 'python_dag', 'single']",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-completeness",
+      "level": "PASS",
+      "detail": "rows=150 per-arm={'dynamic': 30, 'fixed': 30, 'langgraph': 30, 'python_dag': 30, 'single': 30}",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-unique-cells",
+      "level": "PASS",
+      "detail": "cells=150 max_dup=1",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-boot-unique",
+      "level": "PASS",
+      "detail": "boots unique=150 rows=150",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-success-flag",
+      "level": "PASS",
+      "detail": "mismatched success flags=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-failure-retained",
+      "level": "PASS",
+      "detail": "failed rows without reason=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-released",
+      "level": "PASS",
+      "detail": "team rows with released!=roles=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-report-hash",
+      "level": "PASS",
+      "detail": "body hash mismatch=0; fixed/dynamic pair mismatch=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-summary-recompute",
+      "level": "PASS",
+      "detail": "arms checked=5 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "E12-paired-recompute",
+      "level": "PASS",
+      "detail": "rows=48 failed=0",
+      "evidence": []
+    },
+    {
+      "check_id": "checksums",
+      "level": "PASS",
+      "detail": "files=338 mismatched=0 missing=0",
+      "evidence": []
+    }
+  ]
+}
