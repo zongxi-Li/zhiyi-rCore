@@ -1,0 +1,227 @@
+make: Entering directory '/src/os'
+(rustup target list | grep "riscv64gc-unknown-none-elf (installed)") || rustup target add riscv64gc-unknown-none-elf
+riscv64gc-unknown-none-elf (installed)
+(command -v rust-objcopy >/dev/null && command -v rust-objdump >/dev/null) || cargo install cargo-binutils
+rustup component add rust-src
+info: component rust-src is up to date
+rustup component add llvm-tools-preview
+info: component llvm-tools is up to date
+Platform: qemu
+   Compiling autocfg v1.5.1
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling memchr v2.3.4
+   Compiling version_check v0.9.5
+   Compiling az v1.3.0
+   Compiling byteorder v1.5.0
+   Compiling bitflags v1.3.2
+   Compiling spin v0.7.2
+   Compiling spin v0.9.9
+   Compiling static_assertions v1.1.0
+   Compiling micromath v1.1.1
+   Compiling log v0.4.35
+   Compiling pastey v0.2.3
+   Compiling riscv-types v0.1.0
+   Compiling zero v0.1.3
+   Compiling embedded-hal v1.0.0
+   Compiling critical-section v1.2.0
+   Compiling volatile v0.3.0
+   Compiling os v0.1.0 (/src/os)
+   Compiling fdt v0.2.0-alpha3
+   Compiling sbi-spec v0.0.4
+   Compiling lose-net-stack v0.1.0 (https://github.com/yfblock/lose-net-stack?rev=db42380#db423800)
+   Compiling lazy_static v1.5.1
+   Compiling xmas-elf v0.7.0
+   Compiling sbi-rt v0.0.2
+   Compiling virtio-drivers v0.1.0 (https://github.com/rcore-os/virtio-drivers?rev=4ee80e5#4ee80e50)
+   Compiling easy-fs v0.1.0 (/src/easy-fs)
+   Compiling buddy_system_allocator v0.6.0
+   Compiling nom v6.2.2
+   Compiling num-traits v0.2.19
+   Compiling syn v2.0.119
+   Compiling embedded-graphics-core v0.3.3
+   Compiling float-cmp v0.8.0
+   Compiling embedded-graphics v0.7.1
+   Compiling riscv-macros v0.4.1
+   Compiling tinybmp v0.3.3
+   Compiling riscv v0.16.1
+warning: variants `Recovering` and `Failed` are never constructed
+  --> src/agent_domain.rs:25:5
+   |
+21 | pub enum AgentDomainState {
+   |          ---------------- variants in this enum
+...
+25 |     Recovering = 3,
+   |     ^^^^^^^^^^
+26 |     Completed = 4,
+27 |     Failed = 5,
+   |     ^^^^^^
+   |
+   = note: `AgentDomainState` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: methods `begin_recovery` and `mark_recovery_active` are never used
+   --> src/agent_domain.rs:364:12
+    |
+162 | impl AgentDomain {
+    | ---------------- methods in this implementation
+...
+364 |     pub fn begin_recovery(self: &Arc<Self>, new_primary_pid: usize) -> Option<AgentDomainBinding> {
+    |            ^^^^^^^^^^^^^^
+...
+390 |     pub fn mark_recovery_active(&self, generation: u64) -> bool {
+    |            ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `lab_count` is never used
+   --> src/capability.rs:511:15
+    |
+511 | pub(crate) fn lab_count(space: CapabilitySpace) -> u64 {
+    |               ^^^^^^^^^
+
+warning: constant `LAB_WORDS` is never used
+  --> src/../../abi/agent_collab.rs:10:11
+   |
+10 | pub const LAB_WORDS: usize = 48;
+   |           ^^^^^^^^^
+
+warning: constant `LAB_SAMPLE` is never used
+  --> src/../../abi/agent_collab.rs:11:11
+   |
+11 | pub const LAB_SAMPLE: usize = 4507;
+   |           ^^^^^^^^^^
+
+warning: constant `LAB_DOMAIN_WORDS` is never used
+  --> src/../../abi/agent_collab.rs:13:11
+   |
+13 | pub const LAB_DOMAIN_WORDS: usize = 2;
+   |           ^^^^^^^^^^^^^^^^
+
+warning: constant `ACG_GRANTS` is never used
+  --> src/../../abi/agent_collab.rs:23:11
+   |
+23 | pub const ACG_GRANTS: usize = 60;
+   |           ^^^^^^^^^^
+
+warning: constant `ACG_RETURNS` is never used
+  --> src/../../abi/agent_collab.rs:24:11
+   |
+24 | pub const ACG_RETURNS: usize = 61;
+   |           ^^^^^^^^^^^
+
+warning: constant `PROFILE_OBSERVE` is never used
+  --> src/../../abi/agent_collab.rs:58:11
+   |
+58 | pub const PROFILE_OBSERVE: u64 = 0;
+   |           ^^^^^^^^^^^^^^^
+
+warning: constant `PROFILE_HEIGHT` is never used
+  --> src/../../abi/agent_collab.rs:59:11
+   |
+59 | pub const PROFILE_HEIGHT: u64 = 1;
+   |           ^^^^^^^^^^^^^^
+
+warning: constant `PROFILE_WORK` is never used
+  --> src/../../abi/agent_collab.rs:60:11
+   |
+60 | pub const PROFILE_WORK: u64 = 2;
+   |           ^^^^^^^^^^^^
+
+warning: constant `PROFILE_TAIL` is never used
+  --> src/../../abi/agent_collab.rs:61:11
+   |
+61 | pub const PROFILE_TAIL: u64 = 3;
+   |           ^^^^^^^^^^^^
+
+warning: constant `RUN_FIXED` is never used
+  --> src/../../abi/agent_collab.rs:78:11
+   |
+78 | pub const RUN_FIXED: u64 = 0;
+   |           ^^^^^^^^^
+
+warning: constant `RUN_READY` is never used
+  --> src/../../abi/agent_collab.rs:79:11
+   |
+79 | pub const RUN_READY: u64 = 1;
+   |           ^^^^^^^^^
+
+warning: `os` (bin "os") generated 14 warnings
+    Finished `release` profile [optimized + debuginfo] target(s) in 5.30s
+make[1]: Entering directory '/src/user'
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling autocfg v1.5.1
+   Compiling unicode-ident v1.0.27
+   Compiling az v1.3.0
+   Compiling byteorder v1.5.0
+   Compiling pastey v0.2.3
+   Compiling spin v0.9.9
+   Compiling micromath v1.1.1
+   Compiling user_lib v0.1.0 (/src/user)
+   Compiling riscv-types v0.1.0
+   Compiling critical-section v1.2.0
+   Compiling spin v0.7.2
+   Compiling embedded-hal v1.0.0
+   Compiling oorandom v11.1.5
+   Compiling virtio-input-decoder v0.1.4
+   Compiling bitflags v1.3.2
+   Compiling lazy_static v1.5.1
+   Compiling buddy_system_allocator v0.6.0
+   Compiling num-traits v0.2.19
+   Compiling syn v2.0.119
+   Compiling embedded-graphics-core v0.3.3
+   Compiling float-cmp v0.8.0
+   Compiling embedded-graphics v0.7.1
+   Compiling riscv-macros v0.4.1
+   Compiling riscv v0.16.1
+warning: use of deprecated method `core::sync::atomic::Atomic::<u64>::fetch_update`: renamed to `try_update` for consistency
+   --> src/tool.rs:114:10
+    |
+114 |         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
+    |          ^^^^^^^^^^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+help: replace the use of the deprecated method
+    |
+114 -         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
+114 +         .try_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
+    |
+
+warning: `user_lib` (lib) generated 1 warning (run `cargo fix --lib -p user_lib` to apply 1 suggestion)
+    Finished `release` profile [optimized + debuginfo] target(s) in 6.91s
+make[1]: Leaving directory '/src/user'
+   Compiling libc v0.2.191
+   Compiling zerocopy v0.8.63
+   Compiling cfg-if v1.0.5
+   Compiling spin v0.9.9
+   Compiling unicode-width v0.1.14
+   Compiling bitflags v1.3.2
+   Compiling strsim v0.8.0
+   Compiling spin v0.7.2
+   Compiling vec_map v0.8.2
+   Compiling ansi_term v0.12.1
+   Compiling lazy_static v1.5.1
+   Compiling easy-fs v0.1.0 (/src/easy-fs)
+   Compiling textwrap v0.11.0
+   Compiling getrandom v0.2.17
+   Compiling atty v0.2.14
+   Compiling clap v2.34.0
+   Compiling rand_core v0.6.4
+   Compiling ppv-lite86 v0.2.21
+   Compiling rand_chacha v0.3.1
+   Compiling rand v0.8.8
+   Compiling easy-fs-fuse v0.1.0 (/src/easy-fs-fuse)
+warning: unused dependency `rand`
+  --> Cargo.toml:12:1
+   |
+12 | rand = "0.8.0"
+   | ^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `rand`
+warning: `easy-fs-fuse` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 3.37s
+     Running `target/release/easy-fs-fuse -s ../user/src/bin/ -t ../user/target/riscv64gc-unknown-none-elf/release/ --output /tmp/k.img`
+src_path = ../user/src/bin/
+target_path = ../user/target/riscv64gc-unknown-none-elf/release/
+make: Leaving directory '/src/os'
