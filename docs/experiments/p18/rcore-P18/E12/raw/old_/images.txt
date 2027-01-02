@@ -1,0 +1,5 @@
+sha256:4b529a05199ae7bb6dcd1401d69573ca88b94c6db10f7efd7c3c1e26d75de705 [rcore-oscode-guest:p1417]
+sha256:f85295855bad9550073978fbf7b9e8090c1c2f97129ddbfe13e5d01320d024cc [rcore-oscode-guest:p1417-fault]
+sha256:f66029d1a7fd6d98c293a02553542dca8038ed644e3547d601a904b478705afc [rcore-oscode-guest:p1417-readonly]
+sha256:c39b222dc57f313f6bb03c223e8a05afdcdd7693cd035f836447cb8866b874d6 [rcore-oscode-guest:p1417-disagree]
+sha256:1d35278dff0f849e045063729435db8d1f803e76282beeacff6a16d621ad9d71 [rcore-oscode-guest:p1417-minimal]

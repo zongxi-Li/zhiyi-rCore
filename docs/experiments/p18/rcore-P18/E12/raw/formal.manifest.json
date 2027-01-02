@@ -1,0 +1,33 @@
+{
+  "experiment_id": "E12",
+  "script": "ops/scripts/qa/benchmark/p18_e12_framework.py",
+  "started_utc": "2027-01-02T09:15:50.943685+00:00",
+  "model": "deepseek-flash",
+  "base_url": "https://api.deepseek.com",
+  "image": "rcore-oscode-guest:p1417",
+  "image_id": "sha256:4b529a05199ae7bb6dcd1401d69573ca88b94c6db10f7efd7c3c1e26d75de705",
+  "arms": [
+    "single",
+    "fixed",
+    "python_dag",
+    "langgraph",
+    "dynamic"
+  ],
+  "cases": [
+    "healthy",
+    "alert",
+    "unknown",
+    "mixed",
+    "burst",
+    "incomplete"
+  ],
+  "blocks": 5,
+  "blocks_dir": "block = 0..blocks-1",
+  "ordering": "per (block, case), rotate arms by (case_index + block) % len(arms)",
+  "prompt": "按输入顺序分类 scheduler，ready 为 ready，alert 为 alert，其他为 unknown。输出 JSON 对象，status 为三个状态数组，queue 为先 alert 后 unknown 的零基索引数组，组内保持输入顺序。status 必须为长度为 3 的字符串数组，不得按类别分组。例如输入 alert,missing,ready 则返回 {\"status\":[\"alert\",\"unknown\",\"ready\"],\"queue\":[0,1]}。只输出 JSON。",
+  "framework_versions": {
+    "langgraph": "0.6.11",
+    "openai": "2.50.0",
+    "python": "3.14.5"
+  }
+}

@@ -1,0 +1,366 @@
+2027-01-02 17:15:36 - WARNING - [no-trace] [-/-] [app.config] - ��������δ����ģ�� API Key������ ���� �� ģ�͹�Ӧ�� ���� Key ����������������������Ч��
+2027-01-02 17:15:36 - WARNING - [no-trace] [-/-] [kinlin-ai-service.config] - ��������δ����ģ�� API Key������ ���� �� ģ�͹�Ӧ�� ���� Key ����������������������Ч��
+2027-01-02 17:15:53 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 healthy single ok=True ms=2428.2 calls=1 tokens=139 rpc=6 
+2027-01-02 17:15:56 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:15:56 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 healthy fixed ok=True ms=3885.4 calls=2 tokens=173 rpc=23 
+2027-01-02 17:16:01 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 healthy python_dag ok=False ms=1317.6 calls=1 tokens=139 rpc=6 wrong_output
+C:\Users\LZX\AppData\Local\Programs\Python\Python314\Lib\site-packages\langgraph\cache\base\__init__.py:8: LangChainPendingDeprecationWarning: The default value of `allowed_objects` will change in a future version. Pass an explicit value (e.g., allowed_objects='messages' or allowed_objects='core') to suppress this warning.
+  from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+2027-01-02 17:16:05 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 healthy langgraph ok=True ms=3142.1 calls=1 tokens=139 rpc=6 
+2027-01-02 17:16:08 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:16:09 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 healthy dynamic ok=True ms=3940.8 calls=2 tokens=173 rpc=20 
+2027-01-02 17:16:13 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:16:13 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 alert fixed ok=True ms=3734.5 calls=2 tokens=173 rpc=23 
+2027-01-02 17:16:18 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 alert python_dag ok=True ms=1360.6 calls=1 tokens=139 rpc=6 
+2027-01-02 17:16:20 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 alert langgraph ok=True ms=1483.0 calls=1 tokens=139 rpc=6 
+2027-01-02 17:16:23 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:16:24 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 alert dynamic ok=True ms=3960.9 calls=2 tokens=173 rpc=23 
+2027-01-02 17:16:28 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 alert single ok=True ms=1460.2 calls=1 tokens=139 rpc=6 
+2027-01-02 17:16:31 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 unknown python_dag ok=True ms=1426.7 calls=1 tokens=139 rpc=6 
+2027-01-02 17:16:34 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 unknown langgraph ok=True ms=1611.3 calls=1 tokens=139 rpc=6 
+2027-01-02 17:16:37 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:16:37 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 unknown dynamic ok=True ms=4061.6 calls=2 tokens=173 rpc=23 
+2027-01-02 17:16:42 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 unknown single ok=True ms=2057.2 calls=1 tokens=139 rpc=6 
+2027-01-02 17:16:45 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:16:46 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 unknown fixed ok=True ms=4626.4 calls=2 tokens=173 rpc=23 
+2027-01-02 17:16:51 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 mixed langgraph ok=False ms=1390.1 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:16:54 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:16:54 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 mixed dynamic ok=True ms=3968.3 calls=2 tokens=173 rpc=23 
+2027-01-02 17:16:59 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 mixed single ok=True ms=2483.3 calls=1 tokens=141 rpc=6 
+2027-01-02 17:17:03 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:17:03 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 mixed fixed ok=True ms=3910.5 calls=2 tokens=173 rpc=23 
+2027-01-02 17:17:09 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 mixed python_dag ok=False ms=2705.7 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:17:12 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:17:12 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 burst dynamic ok=True ms=4448.6 calls=2 tokens=173 rpc=24 
+2027-01-02 17:17:17 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 burst single ok=True ms=1426.1 calls=1 tokens=143 rpc=6 
+2027-01-02 17:17:20 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:17:20 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 burst fixed ok=True ms=4504.9 calls=2 tokens=173 rpc=23 
+2027-01-02 17:17:25 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 burst python_dag ok=True ms=1469.8 calls=1 tokens=143 rpc=6 
+2027-01-02 17:17:28 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 burst langgraph ok=True ms=2047.2 calls=1 tokens=143 rpc=6 
+2027-01-02 17:17:31 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 incomplete single ok=True ms=1485.2 calls=1 tokens=143 rpc=6 
+2027-01-02 17:17:34 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:17:35 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 incomplete fixed ok=True ms=4201.4 calls=2 tokens=173 rpc=23 
+2027-01-02 17:17:40 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 incomplete python_dag ok=True ms=1547.5 calls=1 tokens=143 rpc=6 
+2027-01-02 17:17:42 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 incomplete langgraph ok=True ms=1466.7 calls=1 tokens=143 rpc=6 
+2027-01-02 17:17:45 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:17:45 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+0 incomplete dynamic ok=True ms=4386.6 calls=2 tokens=173 rpc=24 
+2027-01-02 17:17:51 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:17:51 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 healthy fixed ok=True ms=4188.2 calls=2 tokens=173 rpc=22 
+2027-01-02 17:17:56 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 healthy python_dag ok=True ms=1399.5 calls=1 tokens=139 rpc=6 
+2027-01-02 17:17:59 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 healthy langgraph ok=True ms=1968.1 calls=1 tokens=139 rpc=6 
+2027-01-02 17:18:02 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:18:03 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 healthy dynamic ok=True ms=4021.9 calls=2 tokens=173 rpc=21 
+2027-01-02 17:18:07 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 healthy single ok=True ms=1428.0 calls=1 tokens=139 rpc=6 
+2027-01-02 17:18:10 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 alert python_dag ok=True ms=2413.9 calls=1 tokens=139 rpc=6 
+2027-01-02 17:18:14 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 alert langgraph ok=True ms=1452.4 calls=1 tokens=139 rpc=6 
+2027-01-02 17:18:17 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:18:19 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 alert dynamic ok=True ms=6022.9 calls=2 tokens=173 rpc=23 
+2027-01-02 17:18:24 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 alert single ok=True ms=1672.7 calls=1 tokens=139 rpc=6 
+2027-01-02 17:18:27 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:18:28 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 alert fixed ok=True ms=4963.0 calls=2 tokens=173 rpc=23 
+2027-01-02 17:18:34 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 unknown langgraph ok=True ms=1470.0 calls=1 tokens=139 rpc=6 
+2027-01-02 17:18:36 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:18:37 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 unknown dynamic ok=True ms=4036.6 calls=2 tokens=173 rpc=23 
+2027-01-02 17:18:41 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 unknown single ok=True ms=1458.9 calls=1 tokens=139 rpc=6 
+2027-01-02 17:18:44 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:18:45 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 unknown fixed ok=True ms=4145.5 calls=2 tokens=173 rpc=23 
+2027-01-02 17:18:50 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 unknown python_dag ok=True ms=1503.6 calls=1 tokens=139 rpc=6 
+2027-01-02 17:18:53 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:18:53 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 mixed dynamic ok=True ms=4280.0 calls=2 tokens=173 rpc=23 
+2027-01-02 17:18:58 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 mixed single ok=False ms=1579.1 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:19:01 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:19:01 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 mixed fixed ok=True ms=4713.1 calls=2 tokens=173 rpc=23 
+2027-01-02 17:19:07 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 mixed python_dag ok=False ms=1331.6 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:19:10 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 mixed langgraph ok=False ms=1491.1 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:19:12 - INFO - [no-trace] [-/-] [openai._base_client] - Retrying request to /chat/completions in 0.423008 seconds
+2027-01-02 17:19:15 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 burst single ok=True ms=3731.1 calls=1 tokens=143 rpc=6 
+2027-01-02 17:19:18 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:19:20 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 burst fixed ok=True ms=6155.2 calls=2 tokens=173 rpc=23 
+2027-01-02 17:19:25 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 burst python_dag ok=False ms=1604.2 calls=1 tokens=143 rpc=6 wrong_output
+2027-01-02 17:19:28 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 burst langgraph ok=False ms=1396.4 calls=1 tokens=139 rpc=6 wrong_output
+2027-01-02 17:19:31 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:19:31 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 burst dynamic ok=True ms=4215.2 calls=2 tokens=173 rpc=23 
+2027-01-02 17:19:36 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:19:36 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 incomplete fixed ok=True ms=3583.5 calls=2 tokens=173 rpc=23 
+2027-01-02 17:19:41 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 incomplete python_dag ok=True ms=1403.2 calls=1 tokens=143 rpc=6 
+2027-01-02 17:19:44 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 incomplete langgraph ok=True ms=1570.2 calls=1 tokens=143 rpc=6 
+2027-01-02 17:19:46 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:19:47 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 incomplete dynamic ok=True ms=3966.3 calls=2 tokens=173 rpc=23 
+2027-01-02 17:19:51 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+1 incomplete single ok=True ms=1349.5 calls=1 tokens=143 rpc=6 
+2027-01-02 17:19:54 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 healthy python_dag ok=True ms=1458.2 calls=1 tokens=139 rpc=6 
+2027-01-02 17:19:57 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 healthy langgraph ok=True ms=1521.6 calls=1 tokens=139 rpc=6 
+2027-01-02 17:20:00 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:20:01 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 healthy dynamic ok=True ms=3661.3 calls=2 tokens=173 rpc=20 
+2027-01-02 17:20:06 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 healthy single ok=True ms=1630.7 calls=1 tokens=139 rpc=6 
+2027-01-02 17:20:08 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:20:08 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 healthy fixed ok=True ms=3966.6 calls=2 tokens=173 rpc=23 
+2027-01-02 17:20:13 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 alert langgraph ok=True ms=1438.8 calls=1 tokens=139 rpc=6 
+2027-01-02 17:20:16 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:20:17 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 alert dynamic ok=True ms=4879.3 calls=2 tokens=173 rpc=24 
+2027-01-02 17:20:23 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 alert single ok=True ms=1815.2 calls=1 tokens=139 rpc=6 
+2027-01-02 17:20:26 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:20:27 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 alert fixed ok=True ms=4535.3 calls=2 tokens=173 rpc=23 
+2027-01-02 17:20:32 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 alert python_dag ok=True ms=1466.1 calls=1 tokens=139 rpc=6 
+2027-01-02 17:20:35 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:20:35 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 unknown dynamic ok=True ms=4133.0 calls=2 tokens=173 rpc=23 
+2027-01-02 17:20:40 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 unknown single ok=True ms=1344.8 calls=1 tokens=139 rpc=6 
+2027-01-02 17:20:43 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:20:43 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 unknown fixed ok=True ms=3940.3 calls=2 tokens=173 rpc=23 
+2027-01-02 17:20:48 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 unknown python_dag ok=True ms=1607.1 calls=1 tokens=139 rpc=6 
+2027-01-02 17:20:51 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 unknown langgraph ok=True ms=1631.7 calls=1 tokens=139 rpc=6 
+2027-01-02 17:20:54 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 mixed single ok=True ms=2077.4 calls=1 tokens=141 rpc=6 
+2027-01-02 17:20:57 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:20:58 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 mixed fixed ok=True ms=4068.9 calls=2 tokens=173 rpc=23 
+2027-01-02 17:21:03 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 mixed python_dag ok=True ms=1405.7 calls=1 tokens=141 rpc=6 
+2027-01-02 17:21:05 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 mixed langgraph ok=False ms=2071.5 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:21:09 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:21:10 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 mixed dynamic ok=True ms=4926.6 calls=2 tokens=173 rpc=23 
+2027-01-02 17:21:15 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:21:16 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 burst fixed ok=True ms=4540.6 calls=2 tokens=173 rpc=23 
+2027-01-02 17:21:21 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 burst python_dag ok=True ms=1398.6 calls=1 tokens=143 rpc=6 
+2027-01-02 17:21:24 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 burst langgraph ok=True ms=1459.3 calls=1 tokens=143 rpc=6 
+2027-01-02 17:21:27 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:21:28 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 burst dynamic ok=True ms=4656.1 calls=2 tokens=173 rpc=23 
+2027-01-02 17:21:32 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 burst single ok=True ms=2014.8 calls=1 tokens=143 rpc=6 
+2027-01-02 17:21:35 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 incomplete python_dag ok=True ms=2393.6 calls=1 tokens=143 rpc=6 
+2027-01-02 17:21:39 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 incomplete langgraph ok=True ms=1417.9 calls=1 tokens=143 rpc=6 
+2027-01-02 17:21:42 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:21:43 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 incomplete dynamic ok=True ms=4306.2 calls=2 tokens=173 rpc=23 
+2027-01-02 17:21:47 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 incomplete single ok=True ms=1820.2 calls=1 tokens=143 rpc=6 
+2027-01-02 17:21:51 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:21:51 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2 incomplete fixed ok=True ms=4241.8 calls=2 tokens=173 rpc=23 
+2027-01-02 17:21:56 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 healthy langgraph ok=True ms=1285.3 calls=1 tokens=139 rpc=6 
+2027-01-02 17:21:59 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:21:59 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 healthy dynamic ok=True ms=3709.1 calls=2 tokens=173 rpc=20 
+2027-01-02 17:22:04 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 healthy single ok=True ms=1512.6 calls=1 tokens=139 rpc=6 
+2027-01-02 17:22:07 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:22:07 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 healthy fixed ok=True ms=4021.9 calls=2 tokens=173 rpc=23 
+2027-01-02 17:22:12 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 healthy python_dag ok=True ms=2030.1 calls=1 tokens=139 rpc=6 
+2027-01-02 17:22:15 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:22:16 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 alert dynamic ok=True ms=4677.2 calls=2 tokens=173 rpc=23 
+2027-01-02 17:22:21 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 alert single ok=True ms=1346.0 calls=1 tokens=139 rpc=6 
+2027-01-02 17:22:24 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:22:24 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 alert fixed ok=True ms=4426.8 calls=2 tokens=173 rpc=23 
+2027-01-02 17:22:29 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 alert python_dag ok=False ms=1514.9 calls=1 tokens=139 rpc=6 wrong_output
+2027-01-02 17:22:32 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 alert langgraph ok=False ms=1634.4 calls=1 tokens=139 rpc=6 wrong_output
+2027-01-02 17:22:35 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 unknown single ok=True ms=1280.7 calls=1 tokens=139 rpc=6 
+2027-01-02 17:22:38 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:22:39 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 unknown fixed ok=True ms=4888.3 calls=2 tokens=173 rpc=23 
+2027-01-02 17:22:43 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 unknown python_dag ok=True ms=1350.4 calls=1 tokens=139 rpc=6 
+2027-01-02 17:22:46 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 unknown langgraph ok=True ms=1359.4 calls=1 tokens=139 rpc=6 
+2027-01-02 17:22:49 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:22:49 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 unknown dynamic ok=True ms=3977.5 calls=2 tokens=173 rpc=22 
+2027-01-02 17:22:54 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:22:54 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 mixed fixed ok=True ms=3751.0 calls=2 tokens=173 rpc=23 
+2027-01-02 17:22:59 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 mixed python_dag ok=False ms=1330.7 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:23:01 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 mixed langgraph ok=False ms=1374.0 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:23:04 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:23:05 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 mixed dynamic ok=True ms=4201.3 calls=2 tokens=173 rpc=23 
+2027-01-02 17:23:10 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 mixed single ok=False ms=3033.2 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:23:14 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 burst python_dag ok=True ms=1699.3 calls=1 tokens=143 rpc=6 
+2027-01-02 17:23:17 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 burst langgraph ok=True ms=1352.9 calls=1 tokens=143 rpc=6 
+2027-01-02 17:23:20 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:23:20 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 burst dynamic ok=True ms=4139.7 calls=2 tokens=173 rpc=23 
+2027-01-02 17:23:25 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 burst single ok=True ms=1394.2 calls=1 tokens=143 rpc=6 
+2027-01-02 17:23:28 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:23:29 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 burst fixed ok=True ms=4640.2 calls=2 tokens=173 rpc=23 
+2027-01-02 17:23:34 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 incomplete langgraph ok=False ms=2066.1 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:23:38 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:23:38 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 incomplete dynamic ok=True ms=4116.2 calls=2 tokens=173 rpc=24 
+2027-01-02 17:23:43 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 incomplete single ok=False ms=1411.4 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:23:45 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:23:46 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 incomplete fixed ok=True ms=4460.0 calls=2 tokens=173 rpc=23 
+2027-01-02 17:23:51 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+3 incomplete python_dag ok=False ms=1450.9 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:23:54 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:23:54 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 healthy dynamic ok=True ms=3654.1 calls=2 tokens=173 rpc=20 
+2027-01-02 17:23:58 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 healthy single ok=True ms=1334.9 calls=1 tokens=139 rpc=6 
+2027-01-02 17:24:01 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:24:02 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 healthy fixed ok=True ms=3921.8 calls=2 tokens=173 rpc=23 
+2027-01-02 17:24:06 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 healthy python_dag ok=True ms=1316.3 calls=1 tokens=139 rpc=6 
+2027-01-02 17:24:09 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 healthy langgraph ok=True ms=1505.5 calls=1 tokens=139 rpc=6 
+2027-01-02 17:24:11 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 alert single ok=True ms=1470.6 calls=1 tokens=139 rpc=6 
+2027-01-02 17:24:14 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:24:15 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 alert fixed ok=True ms=3892.3 calls=2 tokens=173 rpc=22 
+2027-01-02 17:24:19 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 alert python_dag ok=True ms=2210.5 calls=1 tokens=139 rpc=6 
+2027-01-02 17:24:23 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 alert langgraph ok=True ms=1664.5 calls=1 tokens=139 rpc=6 
+2027-01-02 17:24:26 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:24:27 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 alert dynamic ok=True ms=4094.0 calls=2 tokens=173 rpc=23 
+2027-01-02 17:24:31 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:24:31 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 unknown fixed ok=True ms=3609.1 calls=2 tokens=173 rpc=22 
+2027-01-02 17:24:37 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 unknown python_dag ok=True ms=1604.7 calls=1 tokens=139 rpc=6 
+2027-01-02 17:24:39 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 unknown langgraph ok=True ms=1872.6 calls=1 tokens=139 rpc=6 
+2027-01-02 17:24:42 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:24:43 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 unknown dynamic ok=True ms=4103.0 calls=2 tokens=173 rpc=24 
+2027-01-02 17:24:47 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 unknown single ok=True ms=2235.7 calls=1 tokens=139 rpc=6 
+2027-01-02 17:24:51 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 mixed python_dag ok=False ms=1371.0 calls=1 tokens=141 rpc=6 wrong_output
+2027-01-02 17:24:54 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 mixed langgraph ok=True ms=1461.2 calls=1 tokens=141 rpc=6 
+2027-01-02 17:24:57 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:24:57 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 mixed dynamic ok=True ms=4203.4 calls=2 tokens=173 rpc=23 
+2027-01-02 17:25:02 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 mixed single ok=True ms=1483.7 calls=1 tokens=141 rpc=6 
+2027-01-02 17:25:05 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:25:05 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 mixed fixed ok=True ms=4215.6 calls=2 tokens=173 rpc=24 
+2027-01-02 17:25:10 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 burst langgraph ok=False ms=1420.4 calls=1 tokens=143 rpc=6 wrong_output
+2027-01-02 17:25:13 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:25:14 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 burst dynamic ok=True ms=5930.5 calls=2 tokens=173 rpc=23 
+2027-01-02 17:25:20 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 burst single ok=False ms=1504.5 calls=1 tokens=143 rpc=6 wrong_output
+2027-01-02 17:25:23 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:25:27 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 burst fixed ok=True ms=7628.9 calls=2 tokens=173 rpc=23 
+2027-01-02 17:25:32 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 burst python_dag ok=True ms=1357.7 calls=1 tokens=143 rpc=6 
+2027-01-02 17:25:35 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:25:35 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 incomplete dynamic ok=True ms=3975.1 calls=2 tokens=173 rpc=23 
+2027-01-02 17:25:40 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 incomplete single ok=True ms=1569.2 calls=1 tokens=143 rpc=6 
+2027-01-02 17:25:43 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+2027-01-02 17:25:43 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 incomplete fixed ok=True ms=4027.6 calls=2 tokens=173 rpc=23 
+2027-01-02 17:25:48 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 incomplete python_dag ok=True ms=1451.5 calls=1 tokens=143 rpc=6 
+2027-01-02 17:25:51 - INFO - [no-trace] [-/-] [httpx] - HTTP Request: POST https://api.deepseek.com/chat/completions "HTTP/1.1 200 OK"
+4 incomplete langgraph ok=True ms=1531.1 calls=1 tokens=143 rpc=6 
+wrote 150 new rows; total 150 to output\rcore-P18\E12\raw\formal.jsonl
