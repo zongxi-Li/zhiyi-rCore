@@ -1,0 +1,10 @@
+﻿domain,method,x_metric,x,y_metric,y,secondary_metric,secondary,n,note
+E12,dynamic,mean_tokens,173.0,success_rate,1.0,median_ms,4124.581,30,real DeepSeek; after input setup
+E12,fixed,mean_tokens,173.0,success_rate,1.0,median_ms,4194.808,30,real DeepSeek; after input setup
+E12,langgraph,mean_tokens,140.46666666666667,success_rate,0.7333,median_ms,1487.08,30,real DeepSeek; after input setup
+E12,python_dag,mean_tokens,140.6,success_rate,0.7333,median_ms,1454.83,30,real DeepSeek; after input setup
+E12,single,mean_tokens,140.6,success_rate,0.8667,median_ms,1508.558,30,real DeepSeek; after input setup
+E03,poll_with_yield,misses,483.5,paired_delta,-483.5,n_blocks,30.0,30,communication tradeoff; CPU time not measured
+E03,blocking_wait,misses,0.0,paired_delta,-483.5,n_blocks,30.0,30,communication tradeoff; CPU time not measured
+E03,poll_with_yield,delivery_us,362.7,paired_delta,362.55,n_blocks,30.0,30,communication tradeoff; CPU time not measured
+E03,blocking_wait,delivery_us,733.9,paired_delta,362.55,n_blocks,30.0,30,communication tradeoff; CPU time not measured
