@@ -1,0 +1,5 @@
+business,arm,n,success,median_ms,mean_tokens,median_plan_ms,mean_plan_calls
+Alerts,local,30,30,3473.3055,173.0,0.094,0.0
+Alerts,original,30,30,4515.366,709.4666666666667,992.0025,1.0
+Checklist,local,15,15,2839.641,167.66666666666666,0.119,0.0
+Checklist,original,15,15,3686.654,909.7333333333333,980.997,1.0

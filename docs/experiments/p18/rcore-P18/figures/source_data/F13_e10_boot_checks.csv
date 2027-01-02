@@ -1,0 +1,101 @@
+boot,suite,assertion,short_label,pass
+0,capability-smoke,delegated query and revocation verified,C1 Query / revocation,1
+0,capability-smoke,epoch fencing and parent-exit cleanup verified,C2 Epoch fence / cleanup,1
+0,capability-smoke,PASS,C3 Capability PASS,1
+0,context-smoke,ordinary process access denied and quota checked,X1 Ordinary access denied,1
+0,context-smoke,both Agents reached sequence 1 in distinct Domains,X2 Distinct domains,1
+0,context-smoke,pages=1 capacity=8 pushes=123 FIFO and wrap PASS,X3 FIFO 1p / 8c,1
+0,context-smoke,"write protection, fork isolation and exec PASS",X4 Write-protect / exec,1
+0,context-smoke,pages=16 capacity=128 pushes=1683 FIFO and wrap PASS,X5 FIFO 16p / 128c,1
+0,context-smoke,two live Agents at the same virtual base kept distinct payloads,X6 Same-VA payloads,1
+0,context-smoke,PASS,X7 Context PASS,1
+1,capability-smoke,delegated query and revocation verified,C1 Query / revocation,1
+1,capability-smoke,epoch fencing and parent-exit cleanup verified,C2 Epoch fence / cleanup,1
+1,capability-smoke,PASS,C3 Capability PASS,1
+1,context-smoke,ordinary process access denied and quota checked,X1 Ordinary access denied,1
+1,context-smoke,both Agents reached sequence 1 in distinct Domains,X2 Distinct domains,1
+1,context-smoke,pages=1 capacity=8 pushes=123 FIFO and wrap PASS,X3 FIFO 1p / 8c,1
+1,context-smoke,"write protection, fork isolation and exec PASS",X4 Write-protect / exec,1
+1,context-smoke,pages=16 capacity=128 pushes=1683 FIFO and wrap PASS,X5 FIFO 16p / 128c,1
+1,context-smoke,two live Agents at the same virtual base kept distinct payloads,X6 Same-VA payloads,1
+1,context-smoke,PASS,X7 Context PASS,1
+2,capability-smoke,delegated query and revocation verified,C1 Query / revocation,1
+2,capability-smoke,epoch fencing and parent-exit cleanup verified,C2 Epoch fence / cleanup,1
+2,capability-smoke,PASS,C3 Capability PASS,1
+2,context-smoke,ordinary process access denied and quota checked,X1 Ordinary access denied,1
+2,context-smoke,both Agents reached sequence 1 in distinct Domains,X2 Distinct domains,1
+2,context-smoke,pages=1 capacity=8 pushes=123 FIFO and wrap PASS,X3 FIFO 1p / 8c,1
+2,context-smoke,"write protection, fork isolation and exec PASS",X4 Write-protect / exec,1
+2,context-smoke,pages=16 capacity=128 pushes=1683 FIFO and wrap PASS,X5 FIFO 16p / 128c,1
+2,context-smoke,two live Agents at the same virtual base kept distinct payloads,X6 Same-VA payloads,1
+2,context-smoke,PASS,X7 Context PASS,1
+3,capability-smoke,delegated query and revocation verified,C1 Query / revocation,1
+3,capability-smoke,epoch fencing and parent-exit cleanup verified,C2 Epoch fence / cleanup,1
+3,capability-smoke,PASS,C3 Capability PASS,1
+3,context-smoke,ordinary process access denied and quota checked,X1 Ordinary access denied,1
+3,context-smoke,both Agents reached sequence 1 in distinct Domains,X2 Distinct domains,1
+3,context-smoke,pages=1 capacity=8 pushes=123 FIFO and wrap PASS,X3 FIFO 1p / 8c,1
+3,context-smoke,"write protection, fork isolation and exec PASS",X4 Write-protect / exec,1
+3,context-smoke,pages=16 capacity=128 pushes=1683 FIFO and wrap PASS,X5 FIFO 16p / 128c,1
+3,context-smoke,two live Agents at the same virtual base kept distinct payloads,X6 Same-VA payloads,1
+3,context-smoke,PASS,X7 Context PASS,1
+4,capability-smoke,delegated query and revocation verified,C1 Query / revocation,1
+4,capability-smoke,epoch fencing and parent-exit cleanup verified,C2 Epoch fence / cleanup,1
+4,capability-smoke,PASS,C3 Capability PASS,1
+4,context-smoke,ordinary process access denied and quota checked,X1 Ordinary access denied,1
+4,context-smoke,both Agents reached sequence 1 in distinct Domains,X2 Distinct domains,1
+4,context-smoke,pages=1 capacity=8 pushes=123 FIFO and wrap PASS,X3 FIFO 1p / 8c,1
+4,context-smoke,"write protection, fork isolation and exec PASS",X4 Write-protect / exec,1
+4,context-smoke,pages=16 capacity=128 pushes=1683 FIFO and wrap PASS,X5 FIFO 16p / 128c,1
+4,context-smoke,two live Agents at the same virtual base kept distinct payloads,X6 Same-VA payloads,1
+4,context-smoke,PASS,X7 Context PASS,1
+5,capability-smoke,delegated query and revocation verified,C1 Query / revocation,1
+5,capability-smoke,epoch fencing and parent-exit cleanup verified,C2 Epoch fence / cleanup,1
+5,capability-smoke,PASS,C3 Capability PASS,1
+5,context-smoke,ordinary process access denied and quota checked,X1 Ordinary access denied,1
+5,context-smoke,both Agents reached sequence 1 in distinct Domains,X2 Distinct domains,1
+5,context-smoke,pages=1 capacity=8 pushes=123 FIFO and wrap PASS,X3 FIFO 1p / 8c,1
+5,context-smoke,"write protection, fork isolation and exec PASS",X4 Write-protect / exec,1
+5,context-smoke,pages=16 capacity=128 pushes=1683 FIFO and wrap PASS,X5 FIFO 16p / 128c,1
+5,context-smoke,two live Agents at the same virtual base kept distinct payloads,X6 Same-VA payloads,1
+5,context-smoke,PASS,X7 Context PASS,1
+6,capability-smoke,delegated query and revocation verified,C1 Query / revocation,1
+6,capability-smoke,epoch fencing and parent-exit cleanup verified,C2 Epoch fence / cleanup,1
+6,capability-smoke,PASS,C3 Capability PASS,1
+6,context-smoke,ordinary process access denied and quota checked,X1 Ordinary access denied,1
+6,context-smoke,both Agents reached sequence 1 in distinct Domains,X2 Distinct domains,1
+6,context-smoke,pages=1 capacity=8 pushes=123 FIFO and wrap PASS,X3 FIFO 1p / 8c,1
+6,context-smoke,"write protection, fork isolation and exec PASS",X4 Write-protect / exec,1
+6,context-smoke,pages=16 capacity=128 pushes=1683 FIFO and wrap PASS,X5 FIFO 16p / 128c,1
+6,context-smoke,two live Agents at the same virtual base kept distinct payloads,X6 Same-VA payloads,1
+6,context-smoke,PASS,X7 Context PASS,1
+7,capability-smoke,delegated query and revocation verified,C1 Query / revocation,1
+7,capability-smoke,epoch fencing and parent-exit cleanup verified,C2 Epoch fence / cleanup,1
+7,capability-smoke,PASS,C3 Capability PASS,1
+7,context-smoke,ordinary process access denied and quota checked,X1 Ordinary access denied,1
+7,context-smoke,both Agents reached sequence 1 in distinct Domains,X2 Distinct domains,1
+7,context-smoke,pages=1 capacity=8 pushes=123 FIFO and wrap PASS,X3 FIFO 1p / 8c,1
+7,context-smoke,"write protection, fork isolation and exec PASS",X4 Write-protect / exec,1
+7,context-smoke,pages=16 capacity=128 pushes=1683 FIFO and wrap PASS,X5 FIFO 16p / 128c,1
+7,context-smoke,two live Agents at the same virtual base kept distinct payloads,X6 Same-VA payloads,1
+7,context-smoke,PASS,X7 Context PASS,1
+8,capability-smoke,delegated query and revocation verified,C1 Query / revocation,1
+8,capability-smoke,epoch fencing and parent-exit cleanup verified,C2 Epoch fence / cleanup,1
+8,capability-smoke,PASS,C3 Capability PASS,1
+8,context-smoke,ordinary process access denied and quota checked,X1 Ordinary access denied,1
+8,context-smoke,both Agents reached sequence 1 in distinct Domains,X2 Distinct domains,1
+8,context-smoke,pages=1 capacity=8 pushes=123 FIFO and wrap PASS,X3 FIFO 1p / 8c,1
+8,context-smoke,"write protection, fork isolation and exec PASS",X4 Write-protect / exec,1
+8,context-smoke,pages=16 capacity=128 pushes=1683 FIFO and wrap PASS,X5 FIFO 16p / 128c,1
+8,context-smoke,two live Agents at the same virtual base kept distinct payloads,X6 Same-VA payloads,1
+8,context-smoke,PASS,X7 Context PASS,1
+9,capability-smoke,delegated query and revocation verified,C1 Query / revocation,1
+9,capability-smoke,epoch fencing and parent-exit cleanup verified,C2 Epoch fence / cleanup,1
+9,capability-smoke,PASS,C3 Capability PASS,1
+9,context-smoke,ordinary process access denied and quota checked,X1 Ordinary access denied,1
+9,context-smoke,both Agents reached sequence 1 in distinct Domains,X2 Distinct domains,1
+9,context-smoke,pages=1 capacity=8 pushes=123 FIFO and wrap PASS,X3 FIFO 1p / 8c,1
+9,context-smoke,"write protection, fork isolation and exec PASS",X4 Write-protect / exec,1
+9,context-smoke,pages=16 capacity=128 pushes=1683 FIFO and wrap PASS,X5 FIFO 16p / 128c,1
+9,context-smoke,two live Agents at the same virtual base kept distinct payloads,X6 Same-VA payloads,1
+9,context-smoke,PASS,X7 Context PASS,1

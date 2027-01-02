@@ -1,0 +1,16 @@
+case,block,ok,ms,tokens,calls,unchanged,released,files
+contract,0,True,4076.871,769,2,True,1,2
+invoice,0,True,2698.131,769,2,True,1,1
+shipment,0,True,2931.872,773,2,True,1,0
+contract,1,True,2400.033,769,2,True,1,2
+invoice,1,True,3971.954,769,2,True,1,1
+shipment,1,True,1783.225,773,2,True,1,0
+contract,2,True,2382.287,769,2,True,1,2
+invoice,2,True,1840.65,769,2,True,1,1
+shipment,2,True,2109.883,773,2,True,1,0
+contract,3,True,1896.835,769,2,True,1,2
+invoice,3,True,2507.315,769,2,True,1,1
+shipment,3,True,2330.867,773,2,True,1,0
+contract,4,True,2735.473,769,2,True,1,2
+invoice,4,True,3000.849,769,2,True,1,1
+shipment,4,True,2671.178,773,2,True,1,0

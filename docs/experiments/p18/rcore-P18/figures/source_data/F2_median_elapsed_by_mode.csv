@@ -1,0 +1,31 @@
+scenario,variant,ms,graph_label
+chain,b2,24.5718,Chain
+chain,host,58.21655,Chain
+chain,inline,24.95125,Chain
+chain,k,24.152900000000002,Chain
+chain,pack,54.7406,Chain
+chain,serial,24.85125,Chain
+diamond,b2,13.126249999999999,Diamond
+diamond,host,28.48865,Diamond
+diamond,inline,13.2518,Diamond
+diamond,k,13.1556,Diamond
+diamond,pack,28.12795,Diamond
+diamond,serial,13.04335,Diamond
+patrol,b2,40.597449999999995,File patrol
+patrol,host,92.55815,File patrol
+patrol,inline,40.80695,File patrol
+patrol,k,40.090900000000005,File patrol
+patrol,pack,92.3818,File patrol
+patrol,serial,40.976299999999995,File patrol
+strict,b2,47.94855,Strict join
+strict,host,58.93605,Strict join
+strict,inline,48.36345,Strict join
+strict,k,48.0394,Strict join
+strict,pack,58.38605,Strict join
+strict,serial,48.5423,Strict join
+wide,b2,27.17635,Wide
+wide,host,58.876949999999994,Wide
+wide,inline,27.18065,Wide
+wide,k,26.769849999999998,Wide
+wide,pack,58.72835,Wide
+wide,serial,27.306849999999997,Wide

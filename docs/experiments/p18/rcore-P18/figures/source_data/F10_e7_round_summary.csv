@@ -1,0 +1,3 @@
+experiment_id,batch,variant,attempts,success,success_rate,median_ms_success,timeouts
+E07,round1_direct,model_planning,60,38,0.6333,10801.16,21
+E07,round2_pooled,model_planning,60,59,0.9833,533.33,0

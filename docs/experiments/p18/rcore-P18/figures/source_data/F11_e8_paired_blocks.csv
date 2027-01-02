@@ -1,0 +1,13 @@
+block,case,elapsed_ms_fixed,elapsed_ms_auto,delta_elapsed_ms,launches_fixed,launches_auto,released_fixed,released_auto,decision_fixed,decision_auto,hash_match
+1,healthy,2544.888,2231.739,-313.1489999999999,6,5,6,5,accepted,skipped,True
+1,mixed,2536.182,2537.51,1.3280000000004293,6,6,6,6,accepted,accepted,True
+2,healthy,2645.903,2158.455,-487.44799999999987,6,5,6,5,accepted,skipped,True
+2,mixed,2574.86,2683.427,108.56700000000001,6,6,6,6,accepted,accepted,True
+3,healthy,2829.995,2066.728,-763.2669999999998,6,5,6,5,accepted,skipped,True
+3,mixed,3474.823,3046.837,-427.9859999999999,6,6,6,6,accepted,accepted,True
+4,healthy,3462.532,3023.61,-438.922,6,5,6,5,accepted,skipped,True
+4,mixed,3368.889,3423.093,54.20399999999972,6,6,6,6,accepted,accepted,True
+5,healthy,3331.461,2933.331,-398.12999999999965,6,5,6,5,accepted,skipped,True
+5,mixed,3305.44,3653.293,347.85300000000007,6,6,6,6,accepted,accepted,True
+6,healthy,3579.653,2604.409,-975.2439999999997,6,5,6,5,accepted,skipped,True
+6,mixed,3225.991,3501.39,275.3989999999999,6,6,6,6,accepted,accepted,True

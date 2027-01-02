@@ -1,0 +1,3 @@
+suite,file,tests,passed,skipped,failures,errors,time_s
+Mission / delegation,mission.xml,16,14,2,0,0,52.337
+Governance / admission,govern.xml,27,27,0,0,0,64.008

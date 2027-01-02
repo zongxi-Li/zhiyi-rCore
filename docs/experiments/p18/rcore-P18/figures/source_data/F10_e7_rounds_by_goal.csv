@@ -1,0 +1,13 @@
+batch,case,attempts,success,success_rate
+round1_direct,check,10,6,0.6
+round1_direct,count,10,6,0.6
+round1_direct,find,10,7,0.7
+round1_direct,mission,10,6,0.6
+round1_direct,save,10,7,0.7
+round1_direct,triage,10,6,0.6
+round2_pooled,check,10,10,1.0
+round2_pooled,count,10,10,1.0
+round2_pooled,find,10,10,1.0
+round2_pooled,mission,10,9,0.9
+round2_pooled,save,10,10,1.0
+round2_pooled,triage,10,10,1.0

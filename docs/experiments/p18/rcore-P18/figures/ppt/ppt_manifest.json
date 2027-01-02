@@ -1,0 +1,311 @@
+{
+  "generator": "export_p18_ppt.py",
+  "slide_size_px": [
+    4000,
+    2250
+  ],
+  "aspect": "16:9",
+  "deck": "P18_figures_slides_13slides.pptx",
+  "slides": [
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig1_dispatch_execution_effects.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig1_dispatch_execution_effects_slide.png",
+      "figure_box_px": [
+        130,
+        276,
+        3740,
+        1798
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        2078
+      ],
+      "page": 1,
+      "key": "P18_Fig1_dispatch_execution_effects",
+      "title": "P18 Fig1 · 执行位置与派发效应（E4/E6）",
+      "notes": "图 P18 Fig1：把任务图执行留在 Guest 本地显著降低编排耗时，内核辅助等待未显示额外收益。a，b2−host 与 b2−pack 在五类图上均为负；背景小点为逐 block 配对差（n = 30），大标记为中位数，横线为配对块 bootstrap 95% 区间（10,000 次，seed 20270102）。b，pack−host、k−b2、inline−b2 的剩余机制对比。",
+      "source_sha256": "58d53e377d6e6fe0a404caf3ed3d8c55f8b2bf0dd2acfee928c6d6a996aa4c83"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig2_absolute_elapsed_by_mode.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig2_absolute_elapsed_by_mode_slide.png",
+      "figure_box_px": [
+        130,
+        316,
+        3740,
+        1717
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        1984
+      ],
+      "page": 2,
+      "key": "P18_Fig2_absolute_elapsed_by_mode",
+      "title": "P18 Fig2 · 六种模式的整图耗时（E4/E6）",
+      "notes": "图 P18 Fig2：五类图上六种执行模式（serial、host、pack、b2、k、inline）的整图耗时中位数（每点 30 个独立 block）。host/pack 位于高耗时区，serial/b2/k/inline 聚集在低耗时区；区间与配对差见 E06/summary.csv 与 Fig1。",
+      "source_sha256": "0c7ea56bd7206717d522fc1f81a6f806fd36547e2c6688e97406e99eeae5249f"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig3_e12_five_arm_comparison.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig3_e12_five_arm_comparison_slide.png",
+      "figure_box_px": [
+        130,
+        276,
+        3740,
+        1798
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        2078
+      ],
+      "page": 3,
+      "key": "P18_Fig3_e12_five_arm_comparison",
+      "title": "P18 Fig3 · 真实 DeepSeek 五臂对照（E12）",
+      "notes": "图 P18 Fig3：真实 DeepSeek Flash 下五种方案的成功率（Wilson 95% 区间）、逐次端到端耗时与单位成功任务成本。dynamic 30/30、fixed 30/30、single 26/30、python_dag 22/30、langgraph 22/30；失败均为 wrong_output。当前 dynamic 对标准 goal 走确定性本地规划（与 fixed 同为 2 次模型调用、173 Token），不包含规划模型调用。",
+      "source_sha256": "d875043d94fa08f9053f143c87de3db8619479e620d817354e3a8be1f78778f4"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig4_bridge_rtt_sensitivity.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig4_bridge_rtt_sensitivity_slide.png",
+      "figure_box_px": [
+        130,
+        337,
+        3740,
+        1676
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        1937
+      ],
+      "page": 4,
+      "key": "P18_Fig4_bridge_rtt_sensitivity",
+      "title": "P18 Fig4 · Bridge RTT 敏感性（E6）",
+      "notes": "图 P18 Fig4：仅 strict 图、10 个 block 的探索性RTT 敏感性实验（与 30 块核心批分开统计）。随注入 RTT 增加，host 与 pack 的 Guest/宿主计时均上升，inline 基本不受影响。样本量仅 10 块，不能替代 30 块正式主批。",
+      "source_sha256": "71f134a867b640f225256d278a7ca795710484aeab85a4bc0812c6acaee2ecf8"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig5_historical_E1_domain_scheduling.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig5_historical_E1_domain_scheduling_slide.png",
+      "figure_box_px": [
+        130,
+        276,
+        3740,
+        1798
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        2078
+      ],
+      "page": 5,
+      "key": "P18_Fig5_historical_E1_domain_scheduling",
+      "title": "P18 Fig5 · 历史 E1 执行域公平调度（P11）",
+      "notes": "图 P18 Fig5（历史证据，P11，每配置 10 个配对 block）：域公平调度使 Jain 公平指数在各 B 规模下接近 1，并把 B 域 CPU 份额从约 95–98%（Burn B64：97.6%）压低到约 1/3；面板 c 给出 B=64 下各域份额的配对变化（百分点，95% 区间）。缺 B1 静态权重与 30 块新批，状态为 PARTIAL。",
+      "source_sha256": "d2c780e047ee428f6847e5b34d68e6dc7c247429ba762aa2dbf474c32e6a1717"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig6_historical_E2_copy_on_write.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig6_historical_E2_copy_on_write_slide.png",
+      "figure_box_px": [
+        130,
+        276,
+        3740,
+        1798
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        2078
+      ],
+      "page": 6,
+      "key": "P18_Fig6_historical_E2_copy_on_write",
+      "title": "P18 Fig6 · 历史 E2 写时复制上下文（P11）",
+      "notes": "图 P18 Fig6（历史证据，P11，30 个配置 × 10 块）：COW 写入帧数为 P + B·d，而完全复制为 P(B+1)；归一化后所有配置落在三条 B 曲线上。端到端耗时差在 30 个配置中仅 P16-B4-d16 的 95% 区间不跨 0（+6.09 ms [1.95, 14.94]）；写入帧数不等同于峰值物理内存。",
+      "source_sha256": "f634e3261c57d6480e2e4786ee0c979cbc294166ee44c2766b3432c0081a9a19"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig7_historical_E3_message_waiting.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig7_historical_E3_message_waiting_slide.png",
+      "figure_box_px": [
+        130,
+        316,
+        3740,
+        1717
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        1984
+      ],
+      "page": 7,
+      "key": "P18_Fig7_historical_E3_message_waiting",
+      "title": "P18 Fig7 · 历史 E3 消息等待机制（P15）",
+      "notes": "图 P18 Fig7（历史证据，P15，30 个配对 block）：阻塞等待把空轮询从中位 483.5 次降到 0，但单条消息送达延迟从 362.7 µs 升到 733.9 µs；整图耗时在 Chain 上区间跨 0，在 Strict join 上增加 7.51 ms（5% 区间均为配对块 bootstrap）。缺 B0 忙轮询与 B2 定时退避基线，状态为 PARTIAL。",
+      "source_sha256": "737b5e30b5b2d6f7a4bd67ab17905cdc2b608f5a85ecbe329c7dbe6a6d3b1655"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig8_E11_continuous_run_trend.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig8_E11_continuous_run_trend_slide.png",
+      "figure_box_px": [
+        130,
+        316,
+        3740,
+        1717
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        1984
+      ],
+      "page": 8,
+      "key": "P18_Fig8_E11_continuous_run_trend",
+      "title": "P18 Fig8 · 历史 E11 连续运行与准入治理（P15）",
+      "notes": "图 P18 Fig8（历史证据，P15）：3 次启动 × 36 个连续团队，共 108/108 成功、288/288 实例释放；按请求顺序时耗无上升趋势（三次启动中位数 1144.6 / 1291.5 / 1287.0 ms）。55 次额外准入请求全部返回 TEAM_BUSY，中位拒绝耗时 48.4 ms。当前 Bridge 仅支持单活动团队，不得将串行 TEAM_BUSY 当作并发吞吐；缺 B0/B1 与 300 轮稳定性测试。",
+      "source_sha256": "a42e7849d1607db90070737f886e9f877ee737119be00fb16de1e4be54baf6d6"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig9_historical_E5_dynamic_assembly.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig9_historical_E5_dynamic_assembly_slide.png",
+      "figure_box_px": [
+        130,
+        316,
+        3740,
+        1717
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        1984
+      ],
+      "page": 9,
+      "key": "P18_Fig9_historical_E5_dynamic_assembly",
+      "title": "P18 Fig9 · 历史 E5 动态异构组装（P15）",
+      "notes": "图 P18 Fig9（历史证据，P15/P14-17，每输入 6 个配对 block）：健康输入下 fixed 2510.2 ms → auto 2027.4 ms（配对差 −527.7 ms [−595.2, −472.0]，启动实例 6→5，6/6 跳过核验）；混合输入下 fixed 2529.8 ms → auto 2527.0 ms（配对差 −36.5 ms [−75.0, +48.3]，启动 6→6，6/6 保留核验）。计时从 Patrol 启动到完成，排除镜像启动与输入准备；12/12 对报告哈希一致、全部成员释放；B1 静态规则组队未运行，状态 PARTIAL。",
+      "source_sha256": "8d90149151ff2d849eb2f01d6e888e98a168daec917dd9a75229aff81ea21d2e"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig10_historical_E7_natural_language_team.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig10_historical_E7_natural_language_team_slide.png",
+      "figure_box_px": [
+        130,
+        276,
+        3740,
+        1798
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        2078
+      ],
+      "page": 10,
+      "key": "P18_Fig10_historical_E7_natural_language_team",
+      "title": "P18 Fig10 · 历史 E7 自然语言组队（P15）",
+      "notes": "图 P18 Fig10（历史证据，真实 DeepSeek Flash）：第一轮直连 38/60（63.3%，21 次超时，成功请求中位 10,801 ms），第二轮连接池 59/60（98.3%，0 次超时，中位 533 ms）；两轮服务时段、超时/重试设置不同，不能单独归因于连接复用。rcore-plan 配对消融：告警分诊 30/30 对（模型 4515.4 vs 本地 3473.3 ms，平均 Token 709.5→173，模型调用 3→2），任务清单 15/15 对（3686.7 vs 2839.6 ms，909.7→167.7 Token）；只读检索 15/15 仅验证检索与文件未改动，不计入加速对比；B0 关键词规则未运行，状态 PARTIAL。",
+      "source_sha256": "cf112098a3e87f8aa0d22137cc13b00301acf979baa25e5a9d22354a7abcd58b"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig11_historical_E8_negotiation_delegation.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig11_historical_E8_negotiation_delegation_slide.png",
+      "figure_box_px": [
+        130,
+        316,
+        3740,
+        1717
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        1984
+      ],
+      "page": 11,
+      "key": "P18_Fig11_historical_E8_negotiation_delegation",
+      "title": "P18 Fig11 · 历史 E8 自主协商与委派（P15）",
+      "notes": "图 P18 Fig11（历史证据，P15/P14-17，每输入 6 个配对 block）：健康输入下 fixed 3080.7 ms → auto 2418.1 ms（配对差 −463.2 ms [−869.3, −355.6]，启动实例 6→5）；混合输入下 fixed 3265.7 ms → auto 3235.0 ms（配对差 +81.4 ms [−213.3, +311.6]，启动 6→6）。12/12 对报告哈希一致、全部成员释放；B1 宿主集中委派基线未运行，状态 PARTIAL。",
+      "source_sha256": "24bba3ac36f8f13fa7ce792f932be503ccfaeb0bcf775756b0d444fe56b2d3a6"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig12_historical_E9_fault_recovery.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig12_historical_E9_fault_recovery_slide.png",
+      "figure_box_px": [
+        130,
+        316,
+        3740,
+        1717
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        1984
+      ],
+      "page": 12,
+      "key": "P18_Fig12_historical_E9_fault_recovery",
+      "title": "P18 Fig12 · 历史 E9 故障恢复与容错（P15）",
+      "notes": "图 P18 Fig12（历史证据，P15/P14-17）：6 个配对 block 的恢复总耗时 restart 10293.2 ms → local 5961.8 ms，配对差 −4211.7 ms [−4926.7, −3800.5]；restart 包含 Docker 启停与环境准备且预算不等，不能单独归因于恢复机制。此外 100/100 治理故障试验（5 类 × 20）均符合预期，240/240 成员实例释放；B1 宿主重试基线未运行，状态 PARTIAL。",
+      "source_sha256": "3d8127b372f3cc21155a5d93153be639dd9809a9c19940e1acc45a6c115135e7"
+    },
+    {
+      "source_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\P18_Fig13_historical_E10_permission_isolation.png",
+      "slide_png": "C:\\Users\\LZX\\Desktop\\kinlin_ai\\output\\rcore-P18\\figures\\ppt\\slides\\P18_Fig13_historical_E10_permission_isolation_slide.png",
+      "figure_box_px": [
+        842,
+        226,
+        2315,
+        1898
+      ],
+      "slide_size_px": [
+        4000,
+        2250
+      ],
+      "source_size_px": [
+        4322,
+        3543
+      ],
+      "page": 13,
+      "key": "P18_Fig13_historical_E10_permission_isolation",
+      "title": "P18 Fig13 · E10 权限与隔离（Ours/B0/B1）",
+      "notes": "图 P18 Fig13（E10）：左上 Ours 10 次独立 QEMU 启动的 10×10 串口 smoke 检查全部 PASS（100/100）；右上归档宿主 pytest 41 passed、2 skipped、0 failed（mission 14+2 skipped，govern 27）。左下 Host-Linux B0（WSL Ubuntu uid=1000）10 场景×10=100 次，70/100；path_escape、symlink_escape、hardlink_alias 均 0/10。右下 B1 用户态工具权限（ChatPermissionService）12 场景×10=120 次，110/120；hardlink_alias 0/10，其余 11 场景 10/10。两组均不支持 capability 委托/epoch；B1 不提供内核内存隔离；延迟不可直接与 QEMU 比较；E10 仍为 PARTIAL。",
+      "source_sha256": "0a7beec5b21b802f1284a0861a6e82174ea483cab539bcdeca9a4949ddc14211"
+    }
+  ],
+  "deck_sha256": "321d87b22dbba557b0dc045af763258791031aa046483b76ee65690d0458f29a"
+}

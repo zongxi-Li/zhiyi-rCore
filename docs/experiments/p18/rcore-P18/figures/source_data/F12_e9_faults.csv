@@ -1,0 +1,101 @@
+case,block,rep,boot,ok,errno,reason,members,released,ms
+-fault,0,0,18f6e4db3cc65730,True,-11.0,团队执行失败，Guest errno -11,4,4,2172.221
+-fault,0,1,18f6e4db3cc65730,True,-11.0,团队执行失败，Guest errno -11,4,4,2326.46
+-fault,0,2,18f6e4db3cc65730,True,-11.0,团队执行失败，Guest errno -11,4,4,1845.345
+-fault,0,3,18f6e4db3cc65730,True,-11.0,团队执行失败，Guest errno -11,4,4,1820.736
+-fault,0,4,18f6e4db3cc65730,True,-11.0,团队执行失败，Guest errno -11,4,4,1667.359
+-fault,1,0,18f6e4dc603a0120,True,-11.0,团队执行失败，Guest errno -11,4,4,1631.459
+-fault,1,1,18f6e4dc603a0120,True,-11.0,团队执行失败，Guest errno -11,4,4,1597.035
+-fault,1,2,18f6e4dc603a0120,True,-11.0,团队执行失败，Guest errno -11,4,4,1639.484
+-fault,1,3,18f6e4dc603a0120,True,-11.0,团队执行失败，Guest errno -11,4,4,1634.399
+-fault,1,4,18f6e4dc603a0120,True,-11.0,团队执行失败，Guest errno -11,4,4,1713.695
+-fault,2,0,18f6e4deaeafbff0,True,-11.0,团队执行失败，Guest errno -11,4,4,1685.338
+-fault,2,1,18f6e4deaeafbff0,True,-11.0,团队执行失败，Guest errno -11,4,4,1870.048
+-fault,2,2,18f6e4deaeafbff0,True,-11.0,团队执行失败，Guest errno -11,4,4,1726.172
+-fault,2,3,18f6e4deaeafbff0,True,-11.0,团队执行失败，Guest errno -11,4,4,1853.022
+-fault,2,4,18f6e4deaeafbff0,True,-11.0,团队执行失败，Guest errno -11,4,4,1870.767
+-fault,3,0,18f6e4e180348158,True,-11.0,团队执行失败，Guest errno -11,4,4,1740.711
+-fault,3,1,18f6e4e180348158,True,-11.0,团队执行失败，Guest errno -11,4,4,1629.575
+-fault,3,2,18f6e4e180348158,True,-11.0,团队执行失败，Guest errno -11,4,4,1756.299
+-fault,3,3,18f6e4e180348158,True,-11.0,团队执行失败，Guest errno -11,4,4,1716.608
+-fault,3,4,18f6e4e180348158,True,-11.0,团队执行失败，Guest errno -11,4,4,1760.832
+-disagree,0,0,18f6e4e4092c6a50,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2135.478
+-disagree,0,1,18f6e4e4092c6a50,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2153.365
+-disagree,0,2,18f6e4e4092c6a50,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2315.341
+-disagree,0,3,18f6e4e4092c6a50,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2177.66
+-disagree,0,4,18f6e4e4092c6a50,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2107.594
+-disagree,1,0,18f6e4e7139baa98,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2113.308
+-disagree,1,1,18f6e4e7139baa98,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2113.951
+-disagree,1,2,18f6e4e7139baa98,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2121.246
+-disagree,1,3,18f6e4e7139baa98,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2198.37
+-disagree,1,4,18f6e4e7139baa98,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2133.692
+-disagree,2,0,18f6e4ebfb02d470,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,1997.424
+-disagree,2,1,18f6e4ebfb02d470,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2103.279
+-disagree,2,2,18f6e4ebfb02d470,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2259.598
+-disagree,2,3,18f6e4ebfb02d470,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2191.416
+-disagree,2,4,18f6e4ebfb02d470,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2195.318
+-disagree,3,0,18f6e4ed1ed4ee28,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2171.155
+-disagree,3,1,18f6e4ed1ed4ee28,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2121.573
+-disagree,3,2,18f6e4ed1ed4ee28,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2178.554
+-disagree,3,3,18f6e4ed1ed4ee28,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2185.64
+-disagree,3,4,18f6e4ed1ed4ee28,True,-74.0,两路统计结果不一致，已阻止报告写入,5,5,2348.67
+budget,0,0,18f6e4f2021912a0,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1249.968
+budget,0,1,18f6e4f2021912a0,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1194.511
+budget,0,2,18f6e4f2021912a0,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1317.989
+budget,0,3,18f6e4f2021912a0,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1104.747
+budget,0,4,18f6e4f2021912a0,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1151.62
+budget,1,0,18f6e4f3e12a27d0,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1239.515
+budget,1,1,18f6e4f3e12a27d0,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1229.079
+budget,1,2,18f6e4f3e12a27d0,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1186.21
+budget,1,3,18f6e4f3e12a27d0,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1137.072
+budget,1,4,18f6e4f3e12a27d0,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1234.035
+budget,2,0,18f6e4f3e00af078,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1133.611
+budget,2,1,18f6e4f3e00af078,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1128.246
+budget,2,2,18f6e4f3e00af078,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1169.479
+budget,2,3,18f6e4f3e00af078,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1131.305
+budget,2,4,18f6e4f3e00af078,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1130.48
+budget,3,0,18f6e4f5bcdc5e78,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1154.457
+budget,3,1,18f6e4f5bcdc5e78,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1090.981
+budget,3,2,18f6e4f5bcdc5e78,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1098.011
+budget,3,3,18f6e4f5bcdc5e78,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1100.01
+budget,3,4,18f6e4f5bcdc5e78,True,-13.0,分诊请求独立核验，实例预算不足，已停止写入,3,3,1122.35
+-minimal,0,0,18f6e4f75caf1160,True,,当前 Guest 未安装告警分诊能力,0,0,49.321
+-minimal,0,1,18f6e4f75caf1160,True,,当前 Guest 未安装告警分诊能力,0,0,44.916
+-minimal,0,2,18f6e4f75caf1160,True,,当前 Guest 未安装告警分诊能力,0,0,50.014
+-minimal,0,3,18f6e4f75caf1160,True,,当前 Guest 未安装告警分诊能力,0,0,36.66
+-minimal,0,4,18f6e4f75caf1160,True,,当前 Guest 未安装告警分诊能力,0,0,39.332
+-minimal,1,0,18f6e4f7d9a418c8,True,,当前 Guest 未安装告警分诊能力,0,0,50.83
+-minimal,1,1,18f6e4f7d9a418c8,True,,当前 Guest 未安装告警分诊能力,0,0,45.759
+-minimal,1,2,18f6e4f7d9a418c8,True,,当前 Guest 未安装告警分诊能力,0,0,48.48
+-minimal,1,3,18f6e4f7d9a418c8,True,,当前 Guest 未安装告警分诊能力,0,0,38.971
+-minimal,1,4,18f6e4f7d9a418c8,True,,当前 Guest 未安装告警分诊能力,0,0,43.749
+-minimal,2,0,18f6e4f88687dcc8,True,,当前 Guest 未安装告警分诊能力,0,0,44.384
+-minimal,2,1,18f6e4f88687dcc8,True,,当前 Guest 未安装告警分诊能力,0,0,44.896
+-minimal,2,2,18f6e4f88687dcc8,True,,当前 Guest 未安装告警分诊能力,0,0,40.158
+-minimal,2,3,18f6e4f88687dcc8,True,,当前 Guest 未安装告警分诊能力,0,0,44.375
+-minimal,2,4,18f6e4f88687dcc8,True,,当前 Guest 未安装告警分诊能力,0,0,45.847
+-minimal,3,0,18f6e4f8fc3657b0,True,,当前 Guest 未安装告警分诊能力,0,0,45.585
+-minimal,3,1,18f6e4f8fc3657b0,True,,当前 Guest 未安装告警分诊能力,0,0,42.979
+-minimal,3,2,18f6e4f8fc3657b0,True,,当前 Guest 未安装告警分诊能力,0,0,38.183
+-minimal,3,3,18f6e4f8fc3657b0,True,,当前 Guest 未安装告警分诊能力,0,0,37.576
+-minimal,3,4,18f6e4f8fc3657b0,True,,当前 Guest 未安装告警分诊能力,0,0,42.806
+-readonly,0,0,18f6e4fb50c50810,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,47.659
+-readonly,0,1,18f6e4fb50c50810,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,38.229
+-readonly,0,2,18f6e4fb50c50810,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,45.674
+-readonly,0,3,18f6e4fb50c50810,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,48.057
+-readonly,0,4,18f6e4fb50c50810,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,46.648
+-readonly,1,0,18f6e4fbc8e51f38,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,55.306
+-readonly,1,1,18f6e4fbc8e51f38,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,37.727
+-readonly,1,2,18f6e4fbc8e51f38,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,39.85
+-readonly,1,3,18f6e4fbc8e51f38,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,39.203
+-readonly,1,4,18f6e4fbc8e51f38,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,45.353
+-readonly,2,0,18f6e4fc40dc6528,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,46.692
+-readonly,2,1,18f6e4fc40dc6528,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,48.651
+-readonly,2,2,18f6e4fc40dc6528,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,51.286
+-readonly,2,3,18f6e4fc40dc6528,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,50.905
+-readonly,2,4,18f6e4fc40dc6528,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,41.069
+-readonly,3,0,18f6e4fcf11cfc40,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,47.544
+-readonly,3,1,18f6e4fcf11cfc40,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,50.691
+-readonly,3,2,18f6e4fcf11cfc40,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,50.158
+-readonly,3,3,18f6e4fcf11cfc40,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,46.547
+-readonly,3,4,18f6e4fcf11cfc40,True,,当前 Guest 缺少分诊协作契约或接替程序,0,0,64.7

@@ -1,0 +1,6 @@
+case,attempts,ok,released,members,median_ms
+-disagree,20,20,100,100,2162.26
+-fault,20,20,80,80,1733.4415
+-minimal,20,20,0,0,44.3795
+-readonly,20,20,0,0,47.117999999999995
+budget,20,20,60,60,1144.346

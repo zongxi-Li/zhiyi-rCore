@@ -1,0 +1,7 @@
+experiment_id,batch,block_id,scenario,metric,baseline,trial,base_value,trial_value,delta
+E09,P15_P14-17_6pairs,0,recovery,total_ms,restart,local,9838.618,5441.824,-4396.794000000001
+E09,P15_P14-17_6pairs,1,recovery,total_ms,restart,local,10574.129,6587.089,-3987.040000000001
+E09,P15_P14-17_6pairs,2,recovery,total_ms,restart,local,11184.853,5728.202,-5456.650999999999
+E09,P15_P14-17_6pairs,3,recovery,total_ms,restart,local,9469.088,5855.079,-3614.009
+E09,P15_P14-17_6pairs,4,recovery,total_ms,restart,local,10198.631,6068.549,-4130.081999999999
+E09,P15_P14-17_6pairs,5,recovery,total_ms,restart,local,10387.675,6094.258,-4293.417
