@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="518.7401574803149pt" height="232.44094488188978pt" viewBox="0 0 518.7401574803149 232.44094488188978">
+<rect width="100%" height="100%" fill="white"/>
+<rect x="49.280" y="40.677" width="204.283" height="147.600" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="51.280" y="50.677" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">a</text>
+<rect x="306.676" y="40.677" width="204.283" height="147.600" fill="none" stroke="#2c7bb6" stroke-width="1.2"/>
+<text x="308.676" y="50.677" font-family="Arial, sans-serif" font-size="8" fill="#2c7bb6">b</text>
+<text x="4" y="227.441" font-family="Arial, sans-serif" font-size="7" fill="#333">PASS: 0 fail, 0 warn</text>
+</svg>
